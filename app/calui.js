@@ -1286,12 +1286,18 @@ async function exportSlot(n){
 // «Normale» segue la curva fino al limite, «Decisa» tutta la banda con 1 dB in più di aumento e 3 dB in più di taglio
 const INTENS={soft:{boost:0,cut:0,nat:true,dz:1},normal:{boost:0,cut:0,dz:1},strong:{boost:1,cut:3,full:true,dz:0.5}};
 // bassi per canale: scelta, sub indipendenti per lato e risultato dell'ultimo calcolo
+function cleanSupport(c,mode){
+ const all=A.chList();
+ c.art.exclude=RCArtMatrix.exclusions(c.art,all.filter(k=>k===3||xoFor(k)!=='large'),[3,...extraSubs()],all,mode);
+ c.artStats=null;c.artMsg=null;A.syncBassCoord()
+}
 function artChBox(){const c=C(),xs=extraSubs(),subs=[3,...xs],NM=k=>k===3?'Sub 1':'Sub '+(k-6);
  const st=c.artStats?Object.entries(c.artStats).map(([j,x])=>`<li>${esc(NAMES[j])}: ${x.used?`differenza tra i posti ${x.before.sdSeats.toFixed(1)} → ${x.after.sdSeats.toFixed(1)} dB, rimbombo ${Math.round(x.before.edt)} → ${Math.round(x.after.edt)} ms`:'nessun miglioramento, resta come prima'}</li>`).join(''):'';
  return`<div class="artch"><label class="lbl">Come escono i bassi</label><select data-v="artmode"><option value="sum"${c.art.mode!=='perch'?' selected':''}>Somma di tutti i canali al sub (classico)</option><option value="perch"${c.art.mode==='perch'?' selected':''}>Per canale (sperimentale)</option></select>
  ${c.art.mode==='perch'?`<p class="note">Ogni canale porta i suoi bassi a tutti i sub${c.art.on?' e alle casse scelte qui sotto':''}, ognuno con un filtro calcolato sulle misure di tutti i punti: bassi più uguali tra i posti, senza allungare il rimbombo (dove può lo accorcia). Parte dai bassi coordinati classici e si tiene solo se è meglio. Si calcola quando salvi nel banco (qualche secondo). Funziona con il motore di RoomCurve e con CamillaDSP. I risultati dipendono molto dalla stanza e da quanti posti misuri, meglio se distanti: confronta sempre con Prima/Dopo.</p><p class="note keep">Aggiunge circa 45 ms di ritardo a tutto l'audio (se serve, sposta l'audio nel lettore video).</p>
  ${subs.length>1?`<label class="chk"><input type="checkbox" data-v="artst"${c.art.stereo?' checked':''}> Sub indipendenti: i canali di sinistra usano solo i sub a sinistra, quelli di destra solo i sub a destra</label>${c.art.stereo?`<div class="xog">${subs.map(k=>`<span>${NM(k)}</span><select data-side="${k}">${[['C','Al centro (tutti i canali)'],['L','A sinistra'],['R','A destra']].map(([v,n])=>`<option value="${v}"${((c.art.sides||{})[k]||'C')===v?' selected':''}>${n}</option>`).join('')}</select>`).join('')}</div><p class="note">Centrale e LFE vanno sempre a tutti i sub.</p>`:''}`:''}
- ${c.artMsg?`<p class="note bad">${esc(c.artMsg)}</p>`:''}${st?`<p class="note">Ultimo calcolo:</p><ul class="note">${st}</ul>`:''}`:''}</div>`}
+ ${RCArtMatrix.table(c.art,A.chList().filter(k=>k===3||xoFor(k)!=='large'),subs,k=>k===3?'LFE':k>=8?NM(k):NAMES[k],window.RC_LANG==='it',A.chList())}
+  ${c.artMsg?`<p class="note bad">${esc(c.artMsg)}</p>`:''}${st?`<p class="note">Ultimo calcolo:</p><ul class="note">${st}</ul>`:''}`:''}</div>`}
 /* bassi per canale: calcolati sul preset appena esportato (livelli, ritardi, EQ e FIR veri di ogni cassa) */
 function artPerCh(p,fir){
  const c=C(),fs=R.fs,chs=A.chList().filter(k=>M.positions.some(q=>q&&q.ch[k]));if(!chs.includes(3)||!p.bm.on)return{err:'Servono il sub e la gestione dei bassi accesa.'};
@@ -1306,8 +1312,7 @@ function artPerCh(p,fir){
   for(const q of DSP.allPeq(ch))if(q.on!==false)v=mul(v,DSP.biquadH(DSP.biquadCoefs(q.type,q.f,q.q,q.g||0,fs),f,fs));
   const h=p.useFir&&fir[k];if(h){let re=0,im=0;const w=2*Math.PI*f/fs;for(let n=0;n<h.length;n++){const x=h[n];if(x){re+=x*Math.cos(w*n);im-=x*Math.sin(w*n)}}v=mul(v,[re,im])}
   cache.set(key,v);return v};
- const side=s=>(c.art.sides||{})[s]||'C',lSide=j=>[0,4,6].includes(j),rSide=j=>[1,5,7].includes(j);
- const allowed=(j,s)=>{if(!isSub(s))return mainsOut.includes(s);/* solo le casse scelte in «Casse che aiutano»: prima le usava tutte */if(!c.art.stereo||j===2||j===3)return true;const d=side(s);return d==='C'||(lSide(j)&&d==='L')||(rSide(j)&&d==='R')};
+ const allowed=(j,s)=>RCArtMatrix.allowed(c.art,j,s,mainsOut,subs);
  // sub indipendenti: un canale che usa solo una parte dei sub parte con quei sub più forti, così il livello dei bassi resta uguale
  const kSide=j=>{const n=subs.filter(s=>allowed(j,s)).length;return n?Math.sqrt(subs.length/n):1};
  const sg=Math.pow(10,(+p.bm.subGain||0)/20),own=+p.subOwn||0,sx=Object.fromEntries((DSP.subsOf(p)||[]).map(x=>[x.ch,x]));
@@ -2402,6 +2407,7 @@ document.addEventListener('click',window.RCLavoro.su('c',async e=>{const t=e.tar
   case'step':if(busy){A.toast('Aspetta la fine della misura');return}stopLevel();msg='';zMsg='';nMsg='';selPt=null;c.seen[c.step]=true;if(c.step==='geo'&&t.dataset.s!=='geo')c.hasMic=true;c.step=t.dataset.s;A.save();if(!['mic','vol','mis','chk'].includes(c.step))closeMics();break;
   case'finish':if(c.express){expressFinish();return}stopLevel();msg='';c.seen[c.step]=true;c.step='fil';A.save();break;
   case'lay':A.D.dsp.layout=t.dataset.v;A.save();A.applyDSP();R=null;A.tryAuto();if(c.prima&&!c.seen.imp){c.seen.imp=true;c.layAuto=1;goTo('via');return}break;
+  case'artPreset':cleanSupport(c,t.dataset.v);A.save();render();document.querySelector('[data-c="artPreset"][data-v="'+t.dataset.v+'"]')?.focus();return
   case'subn':{const s=C().subs;s.n=+t.dataset.v;s.out=(s.out||[]).slice(0,s.n-1);A.save();R=null;break}
   case'calfile':{const i=+t.dataset.i,r=await A.X.openText(['txt','cal','frd']);if(!r)return;const p=CAL.parseCal(r.text);if(p.pts.length<10){A.toast('File di calibrazione non riconosciuto');return}
    const m=c.mics[i];Object.assign(m,{pts:p.pts,sens:p.sens,serial:p.serial,file:r.name});delete m.sensUser;if(/90/.test(r.name))m.orient='90';A.save();R=null;A.toast('File caricato'+(p.serial?' (n. '+p.serial+')':''));break}
@@ -2577,7 +2583,15 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.closest('#calView'
   A.save();if(!levelTest&&!busy)A.applyDSP();return
  }
  if(t.dataset.mic!=null){const m=c.mics[+t.dataset.mic];m[t.dataset.k]=t.value;if(t.dataset.k==='deviceId')m.label=t.options[t.selectedIndex].text;closeMics();A.save();render();return}
- if(t.dataset.side!=null){c.art.sides=c.art.sides||{};c.art.sides[t.dataset.side]=t.value;A.syncBassCoord();A.save();render();return}
+ if(t.dataset.support!=null){
+  const key=t.dataset.support;
+  if(t.disabled||!/^\d+-\d+$/.test(key))return;
+  c.art.exclude={...c.art.exclude};
+  if(t.checked)delete c.art.exclude[key];else c.art.exclude[key]=true;
+  cleanSupport(c);A.save();render();
+  document.querySelector('[data-support="'+key+'"]')?.focus();return
+ }
+ if(t.dataset.side!=null){c.art.sides=c.art.sides||{};c.art.sides[t.dataset.side]=t.value;cleanSupport(c);A.save();render();return}
  if(t.dataset.bmx!=null){c.bmx=c.bmx||{};c.bmx[t.dataset.bmx]=t.value==='g'?null:t.value==='large'?'large':+t.value;A.save();R=null;msg='Ricalcolo…';render();return}
  if(t.dataset.ex!=null){const k=+t.dataset.ex;c.excl=t.checked?c.excl.filter(x=>x!==k):[...c.excl,k];R=null;A.save();return}
  if(t.dataset.view){view[t.dataset.view]=t.checked;render();return}
@@ -2596,13 +2610,13 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.closest('#calView'
   case'bm':c.bm.on=t.checked;break;case'xo':c.bm.xover=+t.value;break;
   case'camout':if(A.camPick)A.camPick(t.value);render();return;case'zch':c.zeroCh=+t.value;A.save();return;case'zcm':c.zeroCm=clamp(+t.value||0,0,20);A.save();return;
   case'subo':c.subOffset=clamp(+t.value,0,15);break;case'basst':c.bassTrim=clamp(+t.value,-10,10);break;case'subn':c.subNudge=clamp(+t.value||0,-10,10);R=null;break;case'subf':c.subFlip=t.checked;R=null;break;
-  case'art':c.art.on=t.checked;A.syncBassCoord();break;case'artmode':c.art.mode=t.value;A.syncBassCoord();c.artMsg=null;c.artStats=null;break;case'artst':c.art.stereo=t.checked;A.syncBassCoord();break;
+  case'art':c.art.on=t.checked;A.syncBassCoord();break;case'artmode':c.art.mode=t.value;A.syncBassCoord();c.artMsg=null;c.artStats=null;break;case'artst':c.art.stereo=t.checked;cleanSupport(c);break;
   case'vbpt':vbPt=+t.value;return;
   case'rooml':case'roomw':case'roomh':{c.room=c.room||{};const x=parseFloat(String(t.value).replace(',','.'));c.room[v.slice(4)]=x>1&&x<40?x:null;A.save();render();return}
   case'roomdist':{c.room=c.room||{};const x=parseFloat(String(t.value).replace(',','.'));c.room.dist=x>0.3&&x<60?x:null;A.save();render();return}
   case'roomspk':c.room=c.room||{};c.room.spk=CAL.SPK[t.value]?t.value:null;A.save();render();return;
   case'roomfurn':c.room=c.room||{};c.room.furn=CAL.FURN[t.value]?t.value:null;A.save();render();return;
-  case'subout':{const s=c.subs;s.out=s.out||[];s.out[+t.dataset.j]=t.value===''?null:+t.value;break}case'artset':c.art.set=t.value;A.syncBassCoord();break;case'arthp':c.art.hp=+t.value;A.syncBassCoord();break;
+  case'subout':{const s=c.subs;s.out=s.out||[];s.out[+t.dataset.j]=t.value===''?null:+t.value;break}case'artset':c.art.set=t.value;cleanSupport(c);break;case'arthp':c.art.hp=+t.value;A.syncBassCoord();break;
   case'mode':c.mode=t.value;break;case'intens':c.intensity=t.value;break;case'wlim':c.limit=+t.value;c.zs=1;break;case'mb':c.maxBoost=clamp(+t.value,0,bigOn()?CAL.SAFE_MAX:9);break;case'mc':c.maxCut=clamp(+t.value,3,20);break;case'amppct':c.ampPct=clamp(+t.value,0,100);if(c.ampPct===100)delete c.ampPct;break;case'phpct':c.phasePct=clamp(+t.value,0,100);if(c.phasePct===100)delete c.phasePct;break;case'minhz':c.loB=clamp(+t.value,0,200)||null;if(!c.loB)delete c.loB;break;case'res':c.res=+t.value||null;if(!c.res)delete c.res;break;
   case'fmix':c.fMix=clamp(+t.value,80,1000);break;case'pre':c.pre=+t.value;break;
   default:return}
