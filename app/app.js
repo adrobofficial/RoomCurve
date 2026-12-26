@@ -18,7 +18,7 @@ $('#nav').innerHTML=`<div class="shbrand"><div class="wzlogo"><img src="icon.png
  <div class="wzpfoot"><button class="wzplink kofi" data-a="url" data-u="https://ko-fi.com/roomcurve" title="RoomCurve è gratis: le donazioni sono facoltative">☕ Sostieni RoomCurve</button></div>`;
 
 /* ---------- dati ---------- */
-const DEF={slotKeys:false,volumeOsd:false,vol:0,balance:0,volMax:6,abMatch:true,loud:false,loudRef:0,remote:{on:false,key:'',port:8780},mute:false,auto:true,ui:'',profile:'film',autoProf:true,tone:null,guide:{on:true},eng:{kind:'',in:'',out:'',inName:'',outName:'',mode:'exclusive',asio:''},
+const DEF={stz:null,slotKeys:false,volumeOsd:false,vol:0,balance:0,volMax:6,abMatch:true,loud:false,loudRef:0,remote:{on:false,key:'',port:8780},mute:false,auto:true,ui:'',profile:'film',autoProf:true,tone:null,guide:{on:true},eng:{kind:'',in:'',out:'',inName:'',outName:'',mode:'exclusive',asio:''},
  cam:{path:'',backend:'',capture:'',playback:'',inCh:8,outCh:8,rate:48000,inOrder:'wav',outOrder:'wav',port:1234,chunk:1024,makeDefault:true},
  dsp:{on:true,layout:'5.1',cur:'',presets:[]},proc:{type:'none'},
  calib:{target:'music',custom:[{f:20,db:3},{f:200,db:0},{f:2000,db:0},{f:20000,db:-4}],fmin:20,fmax:20000,maxBoost:3,mode:'peq',subOffset:10,positions:5,mic:null,firstWeight:2}};
@@ -40,12 +40,12 @@ function merge(d){d=d||{};const o={...DEF,...d};for(const k of ['eng','cam','dsp
  for(const q of o.dsp.presets){q.bassCoord=bassCoordOf(q,q.id===o.dsp.cur?o.calib.art:null);q.calChoice=calChoiceOf(q,q.id===o.dsp.cur?o.calib:null)}Object.assign(o.calib,calChoiceOf(o.dsp.presets.find(q=>q.id===o.dsp.cur)||o.dsp.presets[0]));
   if(o.ui)o.ui='expert';return o}   // 3.21.0: una modalità sola (tolta «Semplice»). Le misure, le calibrazioni e le scelte restano com'erano
 let D=null,svT=null;
-function listenSnapshot(){return{profile:D.profile||'film',tone:JSON.parse(JSON.stringify(D.tone||{})),vol:D.vol,balance:D.balance||0,mute:!!D.mute,loud:!!D.loud,loudRef:D.loudRef||0}}
+function listenSnapshot(){return{profile:D.profile||'film',tone:JSON.parse(JSON.stringify(D.tone||{})),vol:D.vol,balance:D.balance||0,stz:{...(D.stz||{})},mute:!!D.mute,loud:!!D.loud,loudRef:D.loudRef||0}}
 function syncListen(profile){if(D&&curPreset()){curPreset().listen=listenSnapshot();if(profile)curPreset().listen.profile=profile}}
-function restoreListen(p,keepProfile){const l=p&&p.listen;if(!l)return;D.profile=keepProfile||l.profile||D.profile||'film';if(l.tone)D.tone=JSON.parse(JSON.stringify(l.tone));if(isFinite(l.vol))D.vol=l.vol;D.balance=+l.balance||0;D.mute=!!l.mute;D.loud=!!l.loud;D.loudRef=+l.loudRef||0;syncListen()}
+function restoreListen(p,keepProfile){const l=p&&p.listen;if(!l)return;D.profile=keepProfile||l.profile||D.profile||'film';if(l.tone)D.tone=JSON.parse(JSON.stringify(l.tone));if(isFinite(l.vol))D.vol=l.vol;D.balance=+l.balance||0;D.stz={...(l.stz||{})};D.mute=!!l.mute;D.loud=!!l.loud;D.loudRef=+l.loudRef||0;syncListen()}
 function bassCoordOf(p,fallback){const a=p&&p.bassCoord,derived=!!(p&&(p.bassMimo||p.artch||(p.bassSup||[]).some(x=>x&&x.ch<8))),src=a||(derived?{on:true}:fallback)||{};
  return{on:a?!!a.on:derived||!!src.on,set:src.set==='all'?'all':'front',hp:+src.hp||40,mimo:src.mimo!==false,mode:src.mode==='perch'?'perch':'sum',stereo:!!src.stereo,sides:src.sides?JSON.parse(JSON.stringify(src.sides)):{}}}
-const CAL_KEYS=['target','custom','groups','same','perCh','mode','intensity','limit','maxBoost','bigBoost','maxCut','fMix','pre','subOffset','bassTrim','subNudge','subFlip','bm','bmx','art','subs','excl','positions','arr','firstWeight','zero','nullT'];
+const CAL_KEYS=['target','custom','groups','same','perCh','mode','intensity','limit','maxBoost','bigBoost','maxCut','fMix','pre','subOffset','bassTrim','subNudge','subFlip','bm','bmx','art','subs','excl','positions','arr','firstWeight','zero','nullT','loB','ampPct','phasePct','res'];
 function calChoiceOf(p,fallback){const src=p&&p.calChoice||fallback||{},cal=p&&p.calib||{},o={};
  for(const k of CAL_KEYS)if(src[k]!==undefined)o[k]=JSON.parse(JSON.stringify(src[k]));
  if(!p||!p.calChoice){if(cal.target)o.target=cal.target;if(cal.mode)o.mode=cal.mode;if(cal.positions)o.positions=cal.positions;if(cal.arr)o.arr=cal.arr;
@@ -108,6 +108,14 @@ function profiled(p){if(E.plain)return{...p,night:false};const f=D.profile||'fil
  const bal=clamp(+D.balance||0,-6,6);if(bal)q.ch=(q.ch||p.ch).map((c,k)=>{const side=[0,4,6].includes(k)?1:[1,5,7].includes(k)?-1:0;
    const att=side?Math.max(0,side*bal):k===2?Math.abs(bal)/2:0;return att?{...c,gain:(+c.gain||0)-att}:c});
  return q}
+// gli effetti di StanzaEQ girano solo nel motore di Windows; livelli, centratura e tempi valgono ovunque
+const stzWin=()=>PLAT==='win32'&&!camMode();
+function renderStz(){const b=$('#stzBox');if(!b||!D)return;const S=window.RCStanza,s=S.norm(D.stz),win=stzWin();
+ const row=([k,l,mn,mx,st,,w])=>w&&!win?'':`<label class="tone"><span>${l}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${s[k]}" data-stz="${k}" aria-label="${l}"><output class="tc">${S.text(k,s[k])}</output></label>`;
+ const h=S.CTRL.map(row).join('')+`<small class="note tonenote">Dal programma StanzaEQ di Mauro Ottonello. Tutto parte da zero: finché non tocchi niente il suono non cambia. Centratura e tempi: positivo sposta il suono a destra. Con «Audio senza correzione» vale solo il suo livello.${win?'':' Bassi, spazialità, voce e fase ci sono solo con il motore di Windows.'}</small><button class="sm" data-a="stz-reset" style="grid-column:1/-1;grid-row:auto;justify-self:start;height:auto">Azzera</button>`;
+ if(b.__h!==h&&!b.contains(document.activeElement)){b.__h=h;b.innerHTML=h}
+ const n=$('#stzRegN'),on=S.CTRL.filter(([k,,,,,d,w])=>s[k]!==d&&(!w||win)).map(([k,l])=>`<span class="on"><span>${l}</span> ${S.text(k,s[k])}</span>`).join(''),nh=on||'<span>Livelli, bassi, spazialità, voce, fase e tempi</span>';
+ if(n&&n.__h!==nh){n.__h=nh;n.innerHTML=nh}}
 // sotto il volume di riferimento (0 dB = quello della calibrazione): bassi +0,35 dB e alti +0,08 dB per ogni dB in meno, al massimo +10 e +3 dB
 function loudGains(){if(!D||!D.loud)return{b:0,t:0};const a=Math.max(0,(+D.loudRef||0)-D.vol);return{b:Math.round(Math.min(10,a*0.35)*2)/2,t:Math.round(Math.min(3,a*0.08)*2)/2}}
 let loudKey='',loudT=null;
@@ -148,7 +156,12 @@ function spkWarn(){const b=$('#spkWarn');if(!b||!D)return;const p=curPreset(),no
  if(b.__h!==h){b.__h=h;b.innerHTML=h}b.hidden=!h}
 // p.tetto (calibrazioni salvate dalla 3.21.0): il margine contro la saturazione è un volume massimo e non un abbassamento. Chi ascolta già sotto quel punto
 // ha lo stesso volume di prima, senza perdere niente; chi sta più in alto si ferma lì. Le calibrazioni salvate prima sottraggono il margine, com'erano
-const outVol=()=>{if(soundPreset().tetto!==true)return D.vol+abOff()+slotTrim()+toneLvl()-HR-spkHR();const v=D.vol+slotTrim()+toneLvl(),h=HR+(D.dsp.layout[0]==='2'?3.0103:0);return(v>0?v-h:Math.min(v,-h))+abOff()-spkHR()};
+// regolazioni del suono (StanzaEQ, di Mauro Ottonello): livelli con e senza correzione, mai durante una misura e mai sopra il volume massimo di sicurezza
+const stzTrim=()=>E.measuring||E.plain?0:window.RCStanza.trim(D.stz,!!D.dsp.on,D.vol,vmax());
+// quanto possono alzare gli effetti accesi: anche questo è un volume massimo, così non serve nessun limitatore che schiacci la musica
+const stzTop=()=>E.measuring||E.plain||!D.dsp.on||!stzWin()?0:window.RCStanza.margin(D.stz);
+const outVol=()=>{const t=stzTrim(),x=stzTop(),old=soundPreset().tetto!==true,v=D.vol+slotTrim()+toneLvl(),o=D.vol+abOff()+slotTrim()+toneLvl()-HR-spkHR();if(old&&!x)return t?o+t:o;
+ const h=HR+x+(!old&&D.dsp.layout[0]==='2'?3.0103:0);if(old)return Math.min(o+t,-h);return(v>0?v-h+Math.min(t,0):Math.min(v+t,-h))+abOff()-spkHR()};
 function goDsp(){location.hash='#dsp'}
 // Il comando immediato e la configurazione differita devono usare lo stesso
 // livello. In misura conserviamo le attenuazioni, senza amplificare il segnale.
@@ -185,10 +198,10 @@ async function compile(){
   if(D.dsp.on)p=layer.preset;HR+=layer.margin;
  }
  await loadSpk();const spkB64={};for(const [k,h] of Object.entries(spkFirs(fs)))spkB64[k]=b64f(h);
- return DSP.engineConfig(p,{spkB64,art:true,layout:D.dsp.layout,fs,dspOn:D.dsp.on,...engineVolume(),firB64:fir?fir.map(a=>a?b64f(a):null):null,bypass:E.measuring&&viaVirt(),measuring:(E.measuring&&viaVirt())||!!E.verPure,   // il motore tiene fermo l'orologio (ClockReg in Engine.cs): gli arrivi delle casse restano veri
+ return window.RCStanza.apply(DSP.engineConfig(p,{spkB64,art:true,layout:D.dsp.layout,fs,dspOn:D.dsp.on,...engineVolume(),firB64:fir?fir.map(a=>a?b64f(a):null):null,bypass:E.measuring&&viaVirt(),measuring:(E.measuring&&viaVirt())||!!E.verPure,   // il motore tiene fermo l'orologio (ClockReg in Engine.cs): gli arrivi delle casse restano veri
   
   // misura di un sub in più: il segnale LFE va solo a lui, sull'uscita scelta in Calibra
-  bypassSub:E.measSub||0,subOut:E.measSub&&D.calib.subs&&D.calib.subs.out?[[D.calib.subs.out[E.measSub-8],E.measSub]]:undefined})}
+  bypassSub:E.measSub||0,subOut:E.measSub&&D.calib.subs&&D.calib.subs.out?[[D.calib.subs.out[E.measSub-8],E.measSub]]:undefined}),E.plain?null:D.stz,{fs,windows:stzWin(),b64:b64f})}
 // motore: quello di Windows (engine/*.cs) oppure CamillaDSP (camengine.js), stessi comandi ed eventi
 let PLAT='win32';
 const camMode=()=>!!D&&D.eng.kind==='camilla';
@@ -667,7 +680,7 @@ function renderStatus(){if(!D)return;syncSlotKeys();syncVolumeKeys();renderAuto(
 // manopola come sui processori cinema: 7.0 = livello di riferimento tarato con il microfono
 const faderTxt=()=>D.ref&&D.ref.vol!=null&&D.showFader!==false?window.CinemaCal.faderOf(D.vol-D.ref.vol).toFixed(1):'';
 // bassi, alti e dialoghi del profilo attivo
-function renderTones(){const b=$('#tones');if(!b)return;const f=D.profile||'film',T=D.tone[f],pn=(PROFILES.find(x=>x[0]===f)||PROFILES[0])[1];$('#eAutoProf').checked=!!D.autoProf;
+function renderTones(){renderStz();const b=$('#tones');if(!b)return;const f=D.profile||'film',T=D.tone[f],pn=(PROFILES.find(x=>x[0]===f)||PROFILES[0])[1];$('#eAutoProf').checked=!!D.autoProf;
  const row=(k,l,mn,mx,st)=>`<label class="tone"><span>${l}</span><input type="range" min="${mn}" max="${mx}" step="${st||0.5}" value="${+T[k]||0}" data-tone="${k}" aria-label="${l}"><output class="tc">${(+T[k]>0?'+':'')+(+T[k]||0).toFixed(1)} dB</output></label>`;
  const h=`<div class="tonesh">Regolazioni del profilo <b>${pn}</b></div>${row('b','Bassi',-6,6)}${row('t','Alti',-6,6)}${row('d','Dialoghi',0,6)}${+T.l?`<p class="note oldlvl">Livello del profilo impostato in una versione precedente: <b class="tc">${(+T.l>0?'+':'')+(+T.l).toFixed(1).replace('.',',')} dB</b> <button class="sm" data-a="lvl-off">Riporta a 0</button></p>`:''}<small class="note tonenote">Valgono solo con la correzione: «Audio senza correzione» resta piatto.</small><button class="sm" data-a="tone-reset">Azzera</button><label class="loud"><input type="checkbox" id="eLoud"${D.loud?' checked':''}> <span>Volume basso più pieno</span><small class="note">${D.loud?(()=>{const L=loudGains();return L.b||L.t?'ora: bassi +'+L.b.toFixed(1)+' dB, alti +'+L.t.toFixed(1)+' dB':'al volume della calibrazione non cambia niente'})():'alza bassi e alti quando abbassi il volume'}</small></label>${profSlotHtml()}`;
  if(b.__h!==h&&!b.contains(document.activeElement)){b.__h=h;b.innerHTML=h}
@@ -978,6 +991,7 @@ document.addEventListener('click',window.RCLavoro.su('a',async e=>{const b=e.tar
   case'sum-open':window.__calGo&&window.__calGo('esp');location.hash='calibrazione';break;
   case'g-go':guideGo(+b.dataset.v);break;
   case'lvl-off':{const f=D.profile||'film';if(D.tone[f])D.tone[f].l=0;$('#tones').__h='';renderTones();save();applyVol();break}
+  case'stz-reset':{D.stz={};try{document.activeElement&&document.activeElement.blur()}catch(e){}$('#stzBox').__h='';renderStz();save();applyDSP();applyVol();toast('Regolazioni del suono azzerate');break}
   case'tone-reset':{const f=D.profile||'film';D.tone[f]={b:0,t:0,d:f==='night'?3:0};try{document.activeElement&&document.activeElement.blur()}catch(e){}$('#tones').__h='';renderTones();save();applyDSP();toast('Bassi, alti e dialoghi azzerati');break}
   case'vlc-copy':try{await navigator.clipboard.writeText(b.dataset.v);toast('Copiato: '+b.dataset.v+' s (in VLC si scrive in secondi)')}catch(e){toast('Valore: '+b.dataset.v+' s')}break;
   case'vib':vibStart();break;
@@ -1034,6 +1048,7 @@ case'cfg-imp':{const f=await X.openText(['json']);if(!f)break;try{const o=JSON.p
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='volRange'){D.vol=clamp(Math.round(+t.value*10)/10,-60,12);applyVol();showVolume();save();return}
  if(t.id==='balRange'){D.balance=clamp(+t.value||0,-6,6);save();applyDSP();renderStatus();return}
+ if(t.dataset&&t.dataset.stz){const k=t.dataset.stz;D.stz={...(D.stz||{}),[k]:+t.value};const o=t.nextElementSibling;if(o)o.textContent=window.RCStanza.text(k,+t.value);save();applyDSP();applyVol();return}
  if(t.dataset&&t.dataset.tone){const f=D.profile||'film';D.tone[f][t.dataset.tone]=+t.value;const o=t.nextElementSibling;if(o)o.textContent=(+t.value>0?'+':'')+(+t.value).toFixed(1)+' dB';save();applyDSP()}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='sVolMax'){D.volMax=clamp(t.value===''?12:+t.value,-40,12);save();applyVol();toast('Volume massimo: '+D.volMax+' dB');return}

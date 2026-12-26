@@ -1013,6 +1013,7 @@ for (const fsP of [44100, 48000]) { const lev = s => { const rec = new Float32Ar
     const src = require('fs').readFileSync(require('path').join(__dirname, '../app/calui.js'), 'utf8'), tr = require('fs').readFileSync(require('path').join(__dirname, '../app/i18n-strada.js'), 'utf8');
     ok(/subDoubt\(\)\.filter/.test(src) && /CAL\.pointShift\(/.test(src) && tr.includes('["punto {}: tutte le casse arrivano'), 'Arrivo del sub e distanza: avvisi collegati (sub principale e sub in più) e tradotti');
   }
+require('./stanza.js')(ok);
   console.log(`\n${n - fail}/${n} controlli superati`);
   process.exit(fail ? 1 : 0);
 })().catch(err => { console.error(err); process.exit(1); });
@@ -1277,7 +1278,7 @@ for (const fsP of [44100, 48000]) { const lev = s => { const rec = new Float32Ar
         const tl = AJ4.match(/function toneLvl\(\)\{[^\n]*/)[0];
         const run2 = (on, meas, l) => new Function('D', 'E', tl + ';return toneLvl()')({ dsp: { on }, profile: 'film', tone: { film: { l } } }, { measuring: meas });
         ok(run2(true, false, -2.3) === -2.3 && run2(false, false, -2.3) === 0 && run2(true, true, -2.3) === 0 && run2(true, false, 9) === 6, 'livello: solo con la correzione, non in misura, tra -6 e +6 dB');
-        ok(/soundPreset\(\)\.tetto!==true\)return D\.vol\+abOff\(\)\+slotTrim\(\)\+toneLvl\(\)-HR-spkHR\(\);/.test(AJ4) && !/row\('l','Livello'/.test(AJ4) && /case'lvl-off':/.test(AJ4), 'Sinottico: un solo volume; il livello di profilo salvato prima vale ancora, si vede e si può riportare a 0');
+        ok(/o=D\.vol\+abOff\(\)\+slotTrim\(\)\+toneLvl\(\)-HR-spkHR\(\);if\(old&&!x\)return t\?o\+t:o;/.test(AJ4) && !/row\('l','Livello'/.test(AJ4) && /case'lvl-off':/.test(AJ4), 'Sinottico: un solo volume; il livello di profilo salvato prima vale ancora, si vede e si può riportare a 0');
         ok(/id="volRange" min="-40" max="6" step="0\.1"/.test(IH) && /step="0\.1" min="-30" max="12" value="\$\{c\.gain\}" data-ch=/.test(require('fs').readFileSync(require('path').join(__dirname, '../app/dspui.js'), 'utf8')), 'volume e livelli dei canali (pagina DSP) a passi di 0,1 dB');
       }
       { // 3.16.13: uscita codificata AC3 / E-AC-3 (sperimentale, Windows): spenta di serie, il percorso normale non cambia
@@ -1541,7 +1542,8 @@ const n20 = new Function('return {' + AJ3.slice(AJ3.indexOf("'3.16.20':{"), AJ3.
   ok(a.range[0] > 95 && Math.abs(a.correction[at(65)]) < .1 && b.range[0] === 40 && b.correction[at(65)] >= 1.9 && b.correction.every((v, i) => v <= C.safeCap(G[i]) + 1e-6), `bassi: di serie si ferma dove la cassa scende; con la scelta corregge anche a 65 Hz (+${b.correction[at(65)].toFixed(1)} dB), sempre sotto le protezioni`);
   ok(/const MB0=6;/.test(CU) && /if\(!c\.mb3\)\{c\.mb3=1;if\(c\.maxBoost===2\)c\.maxBoost=MB0\}/.test(CU) && (CU.match(/newBase\(\)/g) || []).length === 3, 'aumento di serie 6 dB solo con misure nuove');
   ok(/p\.tetto=true;if\(protOn\(\)\)p\.safeBoost=true/.test(CU) && /if\(!p\.tetto\)delete old\.tetto/.test(CU) && /if\(!p\.tetto\)delete cur\.tetto/.test(CU), 'volume massimo al posto dell\'abbassamento solo nelle calibrazioni nuove');
-  const mk = q => new Function('D', 'HR', 'soundPreset', 'abOff', 'slotTrim', 'toneLvl', 'spkHR', AP.match(/const outVol=.*;/)[0].replace(/\}\};$/, '}};') + 'return outVol()')({ vol: q.v, dsp: { layout: q.l || '5.1' } }, q.h, () => ({ tetto: q.t }), () => q.a || 0, () => 0, () => 0, () => 0);
+  const mk = q => new Function('D', 'HR', 'soundPreset', 'abOff', 'slotTrim', 'toneLvl', 'spkHR', 'stzTrim', 'stzTop', AP.match(/const outVol=[\s\S]*?-spkHR\(\)\};/)[0] + 'return outVol()')({ vol: q.v, dsp: { layout: q.l || '5.1' } }, q.h, () => ({ tetto: q.t }), () => q.a || 0, () => 0, () => 0, () => 0, () => q.s || 0, () => q.x || 0);
+  ok(mk({ v: -20, h: 3, s: 2 }) === -21 && mk({ v: 0, h: 0, x: 9 }) === -9 && mk({ v: -20, h: 0, x: 9 }) === -20 && mk({ v: -20, h: 4, t: true, x: 9, s: 3 }) === -17, 'effetti del suono: solo un volume massimo, mai un abbassamento sotto quel punto');
   ok(mk({ v: -10, h: 4, t: true }) === -10 && mk({ v: 0, h: 4, t: true }) === -4 && mk({ v: 0, h: 0, t: true }) === 0 && mk({ v: -10, h: 3.5 }) === -13.5 && mk({ v: 3, h: 4, t: true }) === -1 && Math.abs(mk({ v: 0, h: 0, t: true, l: '2.0' }) + 3.0103) < 1e-9 && mk({ v: -10, h: 0, t: true, l: '2.0' }) === -10, 'volume: a −10 resta −10, a 0 si ferma al margine; le calibrazioni della 3.20.0 scendono come prima');
   ok(/xp&&\['dsp','DSP'\]/.test(AP) && /\$\{baBig\(\)\}/.test(CU) && (CU.match(/\$\{baBig\(\)\}/g) || []).length === 2, 'DSP sempre a sinistra in Esperto; grafico prima e dopo in Ascolta e in Salva'); }
 console.log('Importazione dei filtri: Q degli shelf, notch, separatore delle migliaia');

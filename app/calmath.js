@@ -507,6 +507,11 @@
     harman: { name: 'Da ascolto in casa (bassi +6 dB, alti in discesa)', pts: [[20, 6], [40, 5.8], [70, 4.8], [120, 2.8], [200, 1.2], [400, 0.4], [1000, 0], [3000, -1], [10000, -3], [20000, -5]] },
     tilt: { name: 'In discesa costante (-1 dB per ottava)', pts: [[20, 5], [100, 2.7], [1000, 0], [10000, -3.3], [20000, -4.3]] },
     flat: { name: 'Piatta', pts: [[20, 0], [200, 0], [2000, 0], [20000, 0]] },
+    // curve di StanzaEQ
+    bk: { name: 'Tipo B&K (alti morbidi)', pts: [[20, 2], [200, 1], [1000, 0], [2000, -1], [5000, -2.5], [10000, -4], [20000, -6]] },
+    warm: { name: 'Calda', pts: [[20, 4], [100, 3], [300, 1.5], [1000, 0], [4000, -2], [20000, -6]] },
+    bright: { name: 'Brillante', pts: [[20, 1], [200, 0], [1000, 0], [4000, 1.5], [10000, 3], [20000, 3]] },
+    loud: { name: 'Loudness (basso volume)', pts: [[20, 9], [60, 7], [150, 3], [500, 0], [2000, 0], [6000, 2], [12000, 4], [20000, 4]] },
     // per il cinema in casa: bassi pieni raccolti sotto i 100 Hz (niente "rimbombo" tra 150 e 300 Hz), alti in leggera discesa
     home: { name: 'Cinema in casa (bassi pieni, alti in leggera discesa)', pts: [[20, 4], [50, 4], [80, 3], [120, 1.5], [200, 0.3], [300, 0], [2000, 0], [10000, -3], [20000, -4.5]] },
     // solo per sale cinema vere: tabella 1 della norma SMPTE ST 202:2010 (sala media; la norma vale per sale oltre 125 m³).
@@ -536,9 +541,9 @@
   const PEQ_FIT = { over: 0.05, overCut: 0.5, rms: 0.1, peak: 0.25 };
   function autoPEQ(meas, opts) {
     const fs = opts.fs || 48000, maxF = opts.maxFilters || 10, maxCut = opts.maxCut ?? 12;
-    const sm0 = opts.isSub ? smooth(meas, 6) : smoothHF(meas, 6); let sm = sm0;
+    const sm0 = opts.isSub ? smooth(meas, 6) : smoothHF(meas, opts.res || 6); let sm = sm0;
     // sopra i 300-500 Hz si segue l'andamento largo (1 ottava), non i picchi e i buchi stretti (come nei FIR)
-    if (!opts.isSub) { const w2 = smooth(meas, 1); sm = sm.map((v, i) => { const k = Math.min(1, Math.max(0, LOG2(GRID[i] / 300) / LOG2(500 / 300))); return v * (1 - k) + w2[i] * k; }); }
+    if (!opts.isSub && !opts.res) { const w2 = smooth(meas, 1); sm = sm.map((v, i) => { const k = Math.min(1, Math.max(0, LOG2(GRID[i] / 300) / LOG2(500 / 300))); return v * (1 - k) + w2[i] * k; }); }
     // «Delicata» (natural): come con i FIR, si segue l'andamento delle casse e si tagliano solo i picchi (niente aumenti)
     const nat = opts.natural && !opts.isSub ? naturalCurve(sm) : null, maxBoost = nat ? 0 : (opts.maxBoost ?? 3);
     const cap = capOf(opts, maxBoost, meas);
@@ -611,6 +616,8 @@
         if (!again) set(all);
       }
     }
+    // quantità di correzione di ampiezza (StanzaEQ): 1 = tutta
+    if (opts.amp != null && opts.amp < 1) filters.forEach(x => { x.g *= Math.max(0, opts.amp); });
     filters.forEach(x => { x.f = Math.round(x.f * 10) / 10; x.g = Math.round(x.g * 10) / 10; x.q = Math.round(x.q * 100) / 100; });
     const pred = DSP.peqResponse(filters, GRID, fs).map((v, i) => sm[i] + v);
     return { filters, target: T0, smoothed: sm, predicted: pred, range: [lo, hi], offset: off };
@@ -626,7 +633,7 @@
     const peq = autoPEQ(meas, { ...opts, maxFilters: 0, limit: 20000, natural: false });   // qui serve solo per obiettivo e zona corretta
     const cap = capOf(opts, maxBoost, meas);
     const lo = peq.range[0], hi = peq.range[1];
-    const sm = opts.isSub ? smooth(meas, 3) : smoothHF(meas, 6);
+    const sm = opts.isSub ? smooth(meas, opts.res || 3) : smoothHF(meas, opts.res || 6);
     // per gli aumenti conta la risposta lisciata a 1/2 ottava (media di potenza): un buco stretto (cancellazione, riflessione
     // sulla parete dietro o sul pavimento) lì quasi sparisce, quindi non si riempie; i tagli seguono invece i picchi veri
     const wide = smooth(meas, 2), wideB = smooth(meas, 1);   // nei bassi (sotto i 500 Hz) un'ottava intera: lì le cancellazioni sono più larghe
@@ -639,7 +646,7 @@
     // quelli dipendono dal punto del microfono e dalle riflessioni, e inseguirli suona peggio. tagli e aumenti su 1 ottava
     const hfW = f => Math.min(1, Math.max(0, LOG2(f / 300) / LOG2(500 / 300)));
     const C = GRID.map((f, i) => {
-      const k = opts.isSub ? 0 : hfW(f), ref = sm[i] * (1 - k) + wideB[i] * k;
+      const k = opts.isSub || opts.res ? 0 : hfW(f), ref = sm[i] * (1 - k) + wideB[i] * k;
       let want = (nat ? nat[i] : peq.target[i]) - ref;
       if (nat) want = Math.min(0, want);
       else if (want > 0) want = Math.min(want, Math.max(0, peq.target[i] - (f < 500 ? wideB : k ? wideB : wide)[i]));
@@ -650,7 +657,7 @@
       let c = Math.max(-cutCap(f, maxCut), Math.min(cap(f), want));
       // i tagli (picchi della stanza) valgono pieni già dal limite basso e sfumano sotto; gli aumenti partono piano sopra il limite
       const fadeLo = Math.min(1, Math.max(0, LOG2(f / (c < 0 ? lo / 1.26 : lo)) * 3)), fadeHi = Math.min(1, Math.max(0, LOG2(hi / f) * 3));
-      return c * Math.min(fadeLo, fadeHi);
+      return c * Math.min(fadeLo, fadeHi) * (opts.amp == null ? 1 : Math.max(0, Math.min(1, opts.amp)));
     });
     const N = 4 * pow2(taps), ptsC = lowPts(GRID.map((g, i) => [g, C[i]]), opts.low0);
     const lr = new Float64Array(N), li = new Float64Array(N);
@@ -1248,7 +1255,8 @@
     return fir; };
     // opts.maxStrength: con L e R collegati tutte e due le casse devono avere la stessa correzione di fase (altrimenti il centro si sposta)
     const top = opts.maxStrength == null ? 1 : opts.maxStrength;
-    for (const st of [1, 0.5].filter(v => v <= top)) { const fir = build(st), pr = preRingDb(fir, fs); if (pr <= PRE_MAX_DB) return { ...mp, fir, mixed: true, pre, preDb: Math.round(pr * 10) / 10, phaseStrength: st }; }
+    const amt = opts.phaseAmt == null ? 1 : Math.max(0, Math.min(1, opts.phaseAmt));   // quantità di correzione di fase (StanzaEQ)
+    for (const st of amt > 0 ? [1, 0.5].filter(v => v <= top) : []) { const fir = build(st * amt), pr = preRingDb(fir, fs); if (pr <= PRE_MAX_DB) return { ...mp, fir, mixed: true, pre, preDb: Math.round(pr * 10) / 10, phaseStrength: st }; }
     // troppo pre-ringing anche a metà: fase minima con lo stesso ritardo (allineata agli altri canali)
     return { ...mp, fir: delayFir(mp.fir, pre, taps), mixed: false, pre, preDb: null, phaseStrength: 0 };
   }
