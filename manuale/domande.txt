@@ -88,14 +88,14 @@ de: Muss ich die Korrektur des Verstärkers ausschalten?; Audyssey zusammen mit 
 it: Il mio amplificatore accetta solo l'ottico o Dolby Digital; i film si sentono solo in stereo dall'uscita ottica; uscita AC3; amplificatore vecchio con ingresso ottico
 en: My amplifier only takes optical or Dolby Digital; films play only in stereo from the optical output; AC3 output; old receiver with optical input
 de: Mein Verstärker nimmt nur optisch oder Dolby Digital; Filme kommen optisch nur in Stereo; AC3-Ausgang; alter Verstärker mit optischem Eingang
-> Semplice: una domanda
-it: Che differenza c'è tra Semplice ed Esperto?; quale interfaccia scelgo; passare a Esperto
-en: What is the difference between Simple and Expert?; which interface should I choose; switch to Expert
-de: Was ist der Unterschied zwischen Einfach und Experte?; welche Oberfläche soll ich wählen; zu Experte wechseln
-> Si sceglie in basso a sinistra
-it: Come passo da Semplice a Esperto?; non trovo la pagina DSP; se chiudo la finestra la correzione resta; dove sono le pagine; tornare a Semplice
-en: How do I switch from Simple to Expert?; I cannot find the DSP page; does the correction stay on if I close the window; where are the pages; back to Simple
-de: Wie wechsle ich von Einfach zu Experte?; ich finde die DSP-Seite nicht; bleibt die Korrektur an, wenn ich das Fenster schließe; wo sind die Seiten; zurück zu Einfach
+> Una modalità sola
+it: Dove sono finiti Semplice ed Esperto?; non trovo la modalità Esperto; passare a Esperto; tornare alla modalità Semplice; quale interfaccia scelgo
+en: Where did Simple and Expert go?; I cannot find Expert mode; switch to Expert; back to Simple; which interface should I choose
+de: Wo sind Einfach und Experte geblieben?; ich finde den Expertenmodus nicht; zu Experte wechseln; zurück zu Einfach; welche Oberfläche soll ich wählen
+> Nel menu a sinistra ci sono
+it: Dove sono le pagine?; non trovo la pagina DSP; se chiudo la finestra la correzione resta
+en: Where are the pages?; I cannot find the DSP page; does the correction stay on if I close the window
+de: Wo sind die Seiten?; ich finde die DSP-Seite nicht; bleibt die Korrektur an, wenn ich das Fenster schließe
 > RoomCurve propone la scheda collegata
 it: Come scelgo la scheda delle casse?; dire quante casse ho; cambiare impianto da 2.0 a 5.1; la mia scheda o il mio DAC non è nell'elenco
 en: How do I choose the speakers' sound card?; tell it how many speakers I have; change the system from 2.0 to 5.1; my card or DAC is not in the list
@@ -153,9 +153,9 @@ it: Come sento la differenza prima di salvare?; confrontare prima e dopo; provar
 en: How do I hear the difference before saving?; compare before and after; try the correction; listen before and after
 de: Wie höre ich den Unterschied vor dem Speichern?; vorher und nachher vergleichen; Korrektur ausprobieren; vorher und nachher anhören
 > Curva: Musica
-it: Quale curva scelgo?; differenza tra Musica, Cinema e Piatta; spostare i punti della curva; risposta piatta; disegnare la mia curva
-en: Which curve should I choose?; difference between Music, Cinema and Flat; drag the points of the curve; flat response; draw my own curve
-de: Welche Kurve soll ich wählen?; Unterschied zwischen Musik, Kino und Linear; Punkte der Kurve ziehen; linearer Klang; eigene Kurve zeichnen
+it: Quale curva scelgo?; differenza tra Musica, Cinema e Piatta; spostare i punti della curva; risposta piatta; disegnare la mia curva; curva consigliata per la musica o per i film
+en: Which curve should I choose?; difference between Music, Cinema and Flat; drag the points of the curve; flat response; draw my own curve; recommended curve for music or films
+de: Welche Kurve soll ich wählen?; Unterschied zwischen Musik, Kino und Linear; Punkte der Kurve ziehen; linearer Klang; eigene Kurve zeichnen; empfohlene Kurve für Musik oder Filme
 > Quanto correggere
 it: Delicata, Normale o Decisa?; la correzione è troppo forte; correggere di meno
 en: Gentle, Normal or Strong?; the correction is too strong; correct less
@@ -172,7 +172,7 @@ de: Was ist die Kurve für deinen Raum?; die hellblaue gestrichelte Linie; vorge
 it: Che cos'è il voto della stanza?; il voto è basso; come leggo il punteggio
 en: What is the room rating?; the score is low; how do I read the score
 de: Was ist die Raumnote?; die Note ist niedrig; wie lese ich die Bewertung
-> In Semplice RoomCurve usa il FIR
+> Di serie RoomCurve usa il FIR
 it: Quale tipo di correzione scelgo?; fase mista o fase minima; che filtri usa
 en: Which type of correction should I choose?; mixed phase or minimum phase; which filters does it use
 de: Welche Art der Korrektur soll ich wählen?; Mischphase oder Minimalphase; welche Filter nutzt es
@@ -180,8 +180,8 @@ de: Welche Art der Korrektur soll ich wählen?; Mischphase oder Minimalphase; we
 it: Quale correzione per i giochi, senza ritardo?; meno latenza per giocare
 en: Which correction for games, without delay?; less latency for gaming
 de: Welche Korrektur für Spiele, ohne Verzögerung?; weniger Latenz beim Spielen
-> Calibrazioni fatte prima della 3.20.0
-it: Le vecchie calibrazioni cambiano suono?; calibrazione fatta con una versione vecchia; le mie calibrazioni salvate suonano uguali
+> Calibrazioni fatte prima della 3.21.0
+it: Le vecchie calibrazioni cambiano suono?; calibrazione fatta con una versione vecchia; le mie calibrazioni salvate suonano uguali; dopo l'aggiornamento le calibrazioni vecchie suoneranno come prima
 en: Do old calibrations sound different?; calibration made with an older version; do my saved calibrations sound the same
 de: Klingen alte Kalibrierungen anders?; Kalibrierung mit einer älteren Version; klingen meine gespeicherten Kalibrierungen gleich
 > Esporta per altri programmi
@@ -220,10 +220,10 @@ de: Der Bass dröhnt: Was kann ich tun?; Bass ist an jedem Platz anders; was ist
 it: Come collego due subwoofer?; ho più di un sub; usare due sub
 en: How do I connect two subwoofers?; I have more than one sub; use two subs
 de: Wie schließe ich zwei Subwoofer an?; ich habe mehr als einen Sub; zwei Subs nutzen
-> Di serie la correzione alza
-it: Come sblocco l'aumento fino a 12 dB?; alzare di più i buchi; aumento massimo
-en: How do I unlock the boost up to 12 dB?; fill the dips more; maximum boost
-de: Wie schalte ich die Anhebung bis 12 dB frei?; Löcher stärker auffüllen; maximale Anhebung
+> Dalla 3.21.0 una calibrazione nuova alza
+it: Come sblocco l'aumento fino a 12 dB?; alzare di più i buchi; aumento massimo; quanto alza i bassi la correzione
+en: How do I unlock the boost up to 12 dB?; fill the dips more; maximum boost; how much does the correction raise the bass
+de: Wie schalte ich die Anhebung bis 12 dB frei?; Löcher stärker auffüllen; maximale Anhebung; wie viel hebt die Korrektur den Bass an
 > 12 dB in più chiedono
 it: Il suono distorce: cosa faccio?; sento colpi secchi o fruscii; le casse gracchiano
 en: The sound distorts: what do I do?; I hear pops or rustling; the speakers crackle
@@ -244,7 +244,7 @@ de: Wie spiele ich Stereo auf allen Lautsprechern?; was ist All Channels; Musik 
 it: Come sposto il suono a destra o a sinistra?; bilanciare le casse; destra e sinistra: bilanciare
 en: How do I move the sound right or left?; balance the speakers; balance left and right
 de: Wie verschiebe ich den Ton nach rechts oder links?; Balance der Lautsprecher; Balance links und rechts
-> Regolazioni: è chiusa
+> Regolazioni: contiene
 it: Come alzo i bassi e gli alti?; regolare i toni; più acuti; voglio più bassi; bassi più forti nella musica
 en: How do I raise bass and treble?; tone controls; more treble; I want more bass; stronger bass in music
 de: Wie hebe ich Bass und Höhen an?; Klangregler; mehr Höhen; ich will mehr Bass; stärkerer Bass bei Musik
@@ -336,3 +336,23 @@ de: Wie installiere ich es unter Windows?; für Windows herunterladen; welches W
 it: Come segnalo un problema?; aprire un ticket; a chi segnalo un problema; ho trovato un errore nel programma; mandare un messaggio vocale; scrivere agli sviluppatori
 en: How do I report a problem?; open a ticket; where do I report a problem; I found a bug; send a voice message; contact the developers
 de: Wie melde ich ein Problem?; ein Ticket öffnen; wo melde ich ein Problem; ich habe einen Fehler gefunden; Sprachnachricht schicken; die Entwickler kontaktieren
+> Banchi di memoria
+it: Come uso i banchi di memoria?; cambiare banco; che cos'è lo scarto dalla curva; dove vedo le calibrazioni salvate; cruscotto
+en: How do I use the memory banks?; change bank; what is the distance from the curve; where do I see the saved calibrations; dashboard
+de: Wie benutze ich die Speicherplätze?; Platz wechseln; was ist die Abweichung von der Kurve; wo sehe ich die gespeicherten Kalibrierungen; Übersicht
+> Ingresso e uscita
+it: Come leggo il grafico di ingresso e uscita?; confrontare due calibrazioni sul grafico; quanto alza e quanto abbassa la correzione
+en: How do I read the input and output graph?; compare two calibrations on the graph; how much does the correction raise and lower
+de: Wie lese ich die Grafik von Eingang und Ausgang?; zwei Kalibrierungen in der Grafik vergleichen; wie viel hebt und senkt die Korrektur
+> Regolazioni del suono
+it: Come regolo spazialità, bassi e voce?; regolazioni StanzaEQ; allargare la scena sonora; voce più chiara; centrare la voce
+en: How do I adjust width, bass and voice?; StanzaEQ settings; widen the sound stage; clearer voice; centre the voice
+de: Wie stelle ich Räumlichkeit, Bass und Stimme ein?; StanzaEQ-Einstellungen; Klangbühne breiter machen; klarere Stimme; Stimme zentrieren
+> Bassi: da dove correggere
+it: La correzione non alza i bassi: cosa faccio?; bassi deboli dopo la calibrazione; non sento differenza nei bassi; la cassa arriva più in basso
+en: The correction does not raise the bass: what do I do?; weak bass after the calibration; I hear no difference in the bass; the speaker goes lower
+de: Die Korrektur hebt den Bass nicht an: Was tue ich?; schwacher Bass nach der Kalibrierung; ich höre keinen Unterschied im Bass; der Lautsprecher reicht tiefer
+> C'è un solo metodo di misura
+it: Dove è finito lo sweep?; scegliere sweep o rumore rosa; perché le casse suonano tutte insieme; suono di misura
+en: Where did the sweep go?; choose sweep or pink noise; why do the speakers all play together; measuring sound
+de: Wo ist der Sweep geblieben?; Sweep oder rosa Rauschen wählen; warum spielen alle Lautsprecher gleichzeitig; Messton
