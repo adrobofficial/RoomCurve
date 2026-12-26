@@ -188,6 +188,9 @@
     if (noSub) { const M = CL.filter(k => k !== 3), sc = lay.startsWith('2') ? Math.SQRT1_2 : 1, g = sc * Math.pow(10, (10 - 20 * Math.log10(M.length)) / 20);
       // l'LFE va a tutte le casse in ogni matrice: prima con All Channels acceso spariva del tutto senza sub
       for (const Mx of [pass, up, fill]) { for (const k of M) Mx[k][3] = g; for (let j = 0; j < 8; j++) Mx[3][j] = 0; } }
+    // calibrazioni dalla 3.21.0 (p.tetto), impianti stereo: L e R escono a livello pieno, come senza correzione. I 3 dB di margine per i film a più canali
+    // riportati su due casse restano, ma come volume massimo (outVol in app.js) e non come abbassamento fisso: con la musica la correzione suonava 3 dB più piano
+    if (p.tetto === true && lay.startsWith('2')) for (const Mx of new Set([pass, up, fill])) for (const r of Mx) for (let j = 0; j < 8; j++) r[j] *= Math.SQRT2;
     const anySolo = p.ch.some((c, k) => CL.includes(k) && c.solo), coef = (t, f, q, g) => biquadCoefs(t, f, q, g || 0, fs);
     const ch = p.ch.map((c, k) => {
       let g = Math.pow(10, (c.gain + (k === 2 ? (p.dialog || 0) : 0)) / 20) * (c.inv ? -1 : 1);

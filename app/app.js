@@ -148,7 +148,7 @@ function spkWarn(){const b=$('#spkWarn');if(!b||!D)return;const p=curPreset(),no
  if(b.__h!==h){b.__h=h;b.innerHTML=h}b.hidden=!h}
 // p.tetto (calibrazioni salvate dalla 3.21.0): il margine contro la saturazione è un volume massimo e non un abbassamento. Chi ascolta già sotto quel punto
 // ha lo stesso volume di prima, senza perdere niente; chi sta più in alto si ferma lì. Le calibrazioni salvate prima sottraggono il margine, com'erano
-const outVol=()=>soundPreset().tetto===true&&HR>0?Math.min(D.vol+slotTrim()+toneLvl(),-HR)+abOff()-spkHR():D.vol+abOff()+slotTrim()+toneLvl()-HR-spkHR();
+const outVol=()=>{if(soundPreset().tetto!==true)return D.vol+abOff()+slotTrim()+toneLvl()-HR-spkHR();const v=D.vol+slotTrim()+toneLvl(),h=HR+(D.dsp.layout[0]==='2'?3.0103:0);return(v>0?v-h:Math.min(v,-h))+abOff()-spkHR()};
 function goDsp(){location.hash='#dsp'}
 // Il comando immediato e la configurazione differita devono usare lo stesso
 // livello. In misura conserviamo le attenuazioni, senza amplificare il segnale.

@@ -795,9 +795,6 @@ Object.assign(window.RC_I18N_EN_EXTRA,{
 "Usati davvero: {} dB. Il volume più alto possibile è −{} dB.": "Actually used: {} dB. The highest possible volume is −{} dB.",
 "Sempre acceso: il volume più alto possibile è −{} dB, quanto alzano i filtri. Sotto quel punto il volume resta quello che scegli.": "Always on: the highest possible volume is −{} dB, as much as the filters raise. Below that point the volume stays what you choose.",
 "Sempre acceso: i filtri non alzano niente, il volume resta quello che scegli.": "Always on: the filters raise nothing, the volume stays what you choose.",
-"Punto {}: tutte le casse insieme, controllo dei tempi…": "Point {}: all speakers together, timing check…",
-"punto {}: tra una cassa e l'altra il tempo è scivolato fino a {} ms, corretto con le casse che suonano insieme": "point {}: time slipped by up to {} ms from one speaker to the next, corrected with the speakers playing together",
-"differenze d'arrivo prese con le casse che suonano insieme, spostamento massimo {} ms": "arrival differences taken with the speakers playing together, largest shift {} ms",
 "Punto {}: {} suona di nuovo, controllo del tempo (è normale)…": "Point {}: {} plays again, timing check (this is normal)…",
 "Il computer ha perso un pezzo di audio durante la misura: chiudi i programmi che lo tengono occupato e riprova. Questa misura non è stata salvata.": "The computer lost a piece of audio during the measurement: close the programs that keep it busy and try again. This measurement was not saved."
 });
@@ -863,9 +860,6 @@ Object.assign(window.RC_I18N_DE,{
 "Usati davvero: {} dB. Il volume più alto possibile è −{} dB.": "Tatsächlich genutzt: {} dB. Die höchste mögliche Lautstärke ist −{} dB.",
 "Sempre acceso: il volume più alto possibile è −{} dB, quanto alzano i filtri. Sotto quel punto il volume resta quello che scegli.": "Immer an: Die höchste mögliche Lautstärke ist −{} dB, so viel wie die Filter anheben. Darunter bleibt die Lautstärke, die du wählst.",
 "Sempre acceso: i filtri non alzano niente, il volume resta quello che scegli.": "Immer an: Die Filter heben nichts an, die Lautstärke bleibt, die du wählst.",
-"Punto {}: tutte le casse insieme, controllo dei tempi…": "Punkt {}: alle Lautsprecher zusammen, Zeitprüfung…",
-"punto {}: tra una cassa e l'altra il tempo è scivolato fino a {} ms, corretto con le casse che suonano insieme": "Punkt {}: Zwischen den Lautsprechern ist die Zeit um bis zu {} ms verrutscht, korrigiert mit gleichzeitig spielenden Lautsprechern",
-"differenze d'arrivo prese con le casse che suonano insieme, spostamento massimo {} ms": "Ankunftsunterschiede mit gleichzeitig spielenden Lautsprechern gemessen, größte Verschiebung {} ms",
 "Punto {}: {} suona di nuovo, controllo del tempo (è normale)…": "Punkt {}: {} spielt noch einmal, Zeitprüfung (das ist normal)…",
 "Il computer ha perso un pezzo di audio durante la misura: chiudi i programmi che lo tengono occupato e riprova. Questa misura non è stata salvata.": "Der Computer hat während der Messung ein Stück Audio verloren: Schließe Programme, die ihn auslasten, und versuche es erneut. Diese Messung wurde nicht gespeichert."
 });

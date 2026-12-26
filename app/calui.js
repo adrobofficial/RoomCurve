@@ -4,7 +4,7 @@
 {
 const A=window.__app,CAL=window.CinemaCal,DSP=window.CinemaDSP;
 const {$,esc,clamp}=A;
-const GRID=CAL.GRID,SWEEP_T=3,GAP=1.6,PRE=0.1,IR_MS=400;   // 400 ms di risposta all'impulso: servono a misurare quanto dura il rimbombo dei bassi
+const GRID=CAL.GRID,IR_MS=400;   // 400 ms di risposta all'impulso: servono a misurare quanto dura il rimbombo dei bassi
 const NAMES=['Sinistro','Destro','Centrale','Subwoofer','Surround sinistro','Surround destro','Posteriore sinistro','Posteriore destro','Sub 2','Sub 3','Sub 4','Sub 5','Sub 6'];
 const GR=window.RCGraf,GC=GR.C,GL=GR.L,GR2=GR.R,GW=GL+GR2,COL=GR.CH;   // colori e misure dei grafici: grafici.js
 // stessi passi e stessi nomi in Semplice ed Esperto: è lo stesso percorso
@@ -136,7 +136,7 @@ function subReady(k){
   !A.chList().includes(base[out])&&extraSubs().filter(j=>C().subs.out[j-8]===out).length===1&&
   !macOn()&&!A.camMode()&&!A.D.eng.bits;
 }
-// livello d'uscita del segnale di prova: mai sopra 0 dBFS (oltre si taglierebbe lo sweep)
+// livello d'uscita del segnale di prova: mai sopra 0 dBFS (oltre si taglierebbe il segnale)
 const outDb=k=>Math.min(0,C().level+chDb(k)),outGain=k=>Math.pow(10,outDb(k)/20);
 function pinkBuf(AC){const n=AC.sampleRate*3,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,s=0;
  for(let i=0;i<n;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;const p=b0+b1+b2+b3+b4+b5+b6+w*.5362;b6=w*.115926;d[i]=p;s+=p*p}
@@ -356,13 +356,13 @@ async function autoVolume(){if(busy)return;stopLevel();if(camOff()){msg=A.camMod
   const low=ok.filter(k=>c.volRead[k]<goal-6),deaf=Object.keys(read).map(Number).filter(k=>read[k]<=-75);
   msg=!ok.length?'Il microfono non ha sentito nessuna cassa: controlla che il microfono scelto sia quello giusto, che la correzione sia avviata e che l\'amplificatore sia acceso e non in muto. I volumi non sono stati cambiati.'
    :deaf.length?`Il microfono non ha sentito ${deaf.map(k=>A.LBL[k]).join(', ')}: controlla cavi e uscite di queste casse. Le altre sono state regolate.`
-   :low.length?`Il microfono legge basso (${low.map(k=>A.LBL[k]).join(', ')}). Prima controlla che il volume di ingresso del microfono in Windows sia a 100: se è basso, l'impianto dovrebbe suonare troppo forte per compensare, e RoomCurve non spinge il segnale di prova sopra −6 dBFS. Con il microfono a 100, alza semmai un po' il volume dell'amplificatore. Lo sweep misura bene anche intorno a −45 dBFS.`
+   :low.length?`Il microfono legge basso (${low.map(k=>A.LBL[k]).join(', ')}). Prima controlla che il volume di ingresso del microfono in Windows sia a 100: se è basso, l'impianto dovrebbe suonare troppo forte per compensare, e RoomCurve non spinge il segnale di prova sopra −6 dBFS. Con il microfono a 100, alza semmai un po' il volume dell'amplificatore. La misura riesce bene anche intorno a −45 dBFS.`
    :`Livelli a posto: tutti i canali arrivano al microfono intorno a ${goal} dBFS (segnale di prova a ${c.level} dBFS).`;
  }catch(e){msg=errMsg(e)}
  finally{stopLevel();busy=false;autoVol=false;cancel=false;A.measureEnd();A.save();render()}}
 
-/* ---------- misura di verifica: lo sweep passa dalla scheda virtuale e dalla correzione, come un film ---------- */
-/* ---------- verifica dei bassi in più punti: lo sweep sul canale LFE passa dal DSP (sub, sub in più, casse di supporto, EQ)
+/* ---------- misura di verifica: il rumore di misura passa dalla scheda virtuale e dalla correzione, come un film ---------- */
+/* ---------- verifica dei bassi in più punti: il rumore sul canale LFE passa dal DSP (sub, sub in più, casse di supporto, EQ)
    e si misura nel punto scelto; nel grafico dei bassi diventa la linea più scura (bianca nel tema scuro) "misurato" ---------- */
 let vbPt=0;
 async function verifyBass(){
@@ -375,22 +375,22 @@ async function verifyBass(){
   if(!ok)throw new Error('non trovo la scheda virtuale ('+(A.D.eng.inName||'CABLE Input')+')');
   const n=TC.destination.channelCount;try{TC.destination.channelInterpretation='discrete'}catch(e){}
   const mer=TC.createChannelMerger(n);mer.connect(TC.destination);await TC.resume();
-  const sweep=(C().sig==='pink'?CAL.makePink:CAL.makeSweep)(fs,SWEEP_T),sb=TC.createBuffer(1,sweep.length,fs);sb.getChannelData(0).set(sweep);
+  const rg=righeSig(fs,1),sb=rgBufs(TC,rg)[0];
   await verPure(true);const vb0=A.outVol();
   const recs=recordAll();await sleep(400);
   const off=AC.currentTime-TC.currentTime,t0=TC.currentTime+0.4,src=TC.createBufferSource(),g=TC.createGain();src.buffer=sb;g.gain.value=Math.pow(10,c.level/20);src.connect(g);g.connect(mer,0,A.wch(TC,3));src.start(t0);
-  const st=t0+off,end=st+SWEEP_T+GAP+0.3;
+  const st=t0+off,end=st+rg.secs+0.55;
   while(AC.currentTime<end){if(cancel)break;msg=`Verifica dei bassi al punto ${vbPt+1}…`;paintFil();await sleep(150)}
   const outs=await Promise.all(recs.map(r=>r.stop()));if(cancel){msg='Verifica annullata';return}
-  const {data,first}=outs[0],cal=c.mics[0].pts,sf=Math.round(st*fs)-first,a=Math.max(0,sf-Math.round(PRE*fs)),b=Math.min(data.length,sf+Math.round((SWEEP_T+GAP)*fs));
-  const ir=CAL.deconvolve(data.subarray(a,b),sweep,fs),o=CAL.onset(ir,fs),res=CAL.response(ir,fs,Math.max(0,o.onset-Math.round(fs*0.002)));
+  const {data,first}=outs[0],cal=c.mics[0].pts,RG=RCRighe.analyze(data,Math.round(st*fs)-first,rg);if(!RG.ch)throw rgBad(RG);
+  const ir=RG.ch[0].ir,o=CAL.onset(ir,fs),res=CAL.response(ir,fs,Math.max(0,o.onset-Math.round(fs*0.002)));
   M.vbass=M.vbass||{};M.vbass[vbPt]={date:new Date().toISOString(),mag:r3(res.mag.map((x,j)=>x-c.level-vb0-(cal?CAL.interpLog(cal,GRID[j]):0)))};
   await saveM();const np=M.positions.length;msg=`Bassi verificati al punto ${vbPt+1}: è la linea più scura nel grafico (bianca nel tema scuro).`+(vbPt+1<np?` Sposta il microfono sul punto ${vbPt+2} e ripeti.`:'');
   vbPt=Math.min(np-1,vbPt+1);A.toast('Verifica dei bassi fatta');
  }catch(e){msg='Errore nella verifica: '+e.message;A.ev('err',msg)}
  finally{if(TC)TC.close().catch(()=>{});await verPure(false);busy=false;render()}}
 // durante la verifica si misura solo la correzione: senza toni, bilanciamento e profilo Notte, e senza All Channels
-// (uno sweep su una cassa sola sembra stereo e dopo 2 s si sarebbe sparso sulle altre). Alla fine tutto torna com'era.
+// (un suono di misura sembra stereo e dopo 2 s si sarebbe sparso sulle altre casse). Alla fine tutto torna com'era.
 async function verPure(on){if(!!A.E.verPure===on)return;A.E.verPure=on;A.E.plain=on;A.E.testSig=on;await A.applyDSP();A.applyVol();if(on)await sleep(700)}
 async function verify(){
  if(busy)return;if(!A.E.running){A.toast('Prima avvia la correzione (pannello a sinistra)');return}
@@ -403,38 +403,25 @@ async function verify(){
   const n=TC.destination.channelCount;if(chs.some(k=>A.wch(TC,k)>=n))throw new Error('la scheda virtuale ha solo '+n+' canali: impostala in 5.1 o 7.1');
   try{TC.destination.channelInterpretation='discrete'}catch(e){}
   const mer=TC.createChannelMerger(n);mer.connect(TC.destination);await TC.resume();
-  const sweep=(C().sig==='pink'?CAL.makePink:CAL.makeSweep)(fs,SWEEP_T),sb=TC.createBuffer(1,sweep.length,fs);sb.getChannelData(0).set(sweep);
+  const rg=righeSig(fs,chs.length),rb=rgBufs(TC,rg);
   const cal=c.mics[0].pts;
   // una passata: ogni cassa una volta, risposta al punto del microfono
   // il volume vero di ogni passata comprende il pareggio Prima/Dopo, il pareggio tra slot e il margine: va tolto tutto, non solo
   // il volume dell'utente (prima «prima» e «dopo» misurati potevano stare a livelli diversi di molti dB)
-  const TB=tbOn(chs)?tbSig(fs,chs.length):null,tbB=TB?chs.map((k,i)=>{const y=RCRighe.render(TB,i),b=TC.createBuffer(1,y.length,fs);b.getChannelData(0).set(y);return b}):null;
   await verPure(true);
   const pass=async what=>{const V0=A.outVol();const recs=recordAll();await sleep(400);
-   const off=AC.currentTime-TC.currentTime,t0=TC.currentTime+0.4,starts=[],g0=Math.pow(10,c.level/20);
-   chs.forEach((k,i)=>{const s=TC.createBufferSource();s.buffer=sb;const g=TC.createGain();g.gain.value=g0;s.connect(g);g.connect(mer,0,A.wch(TC,k));const t=t0+i*(SWEEP_T+GAP);s.start(t);starts.push(t+off)});
-   // riferimento di tempo come nelle misure: la prima cassa di nuovo alla fine, per avere gli arrivi veri di ogni cassa
-   const tR=t0+chs.length*(SWEEP_T+GAP),stR=tR+off;{const s=TC.createBufferSource();s.buffer=sb;const g=TC.createGain();g.gain.value=g0;s.connect(g);g.connect(mer,0,A.wch(TC,chs[0]));s.start(tR)}
-   const tTb=stR+SWEEP_T+TREF_GAP+0.3;
-   if(TB)chs.forEach((k,i)=>{const s=TC.createBufferSource(),g=TC.createGain();s.buffer=tbB[i];g.gain.value=g0*TB_G;s.connect(g);g.connect(mer,0,A.wch(TC,k));s.start(tTb-off)});
-   const end=TB?tTb+TB.secs+0.55:stR+SWEEP_T+TREF_GAP+0.3,sw={};
-   while(AC.currentTime<end){if(cancel)break;const i=clamp(Math.floor((AC.currentTime-starts[0])/(SWEEP_T+GAP)),0,chs.length-1);msg=`Verifica (${what}): misuro ${NAMES[chs[i]]}…`;paintFil();await sleep(150)}
+   const off=AC.currentTime-TC.currentTime,t0=TC.currentTime+0.4,g0=Math.pow(10,c.level/20);
+   chs.forEach((k,i)=>{const s=TC.createBufferSource(),g=TC.createGain();s.buffer=rb[i];g.gain.value=g0;s.connect(g);g.connect(mer,0,A.wch(TC,k));s.start(t0)});
+   const st=t0+off,end=st+rg.secs+0.55;
+   while(AC.currentTime<end){if(cancel)break;msg=`Verifica (${what}): tutte le casse suonano insieme…`;paintFil();await sleep(150)}
    const outs=await Promise.all(recs.map(r=>r.stop()));if(cancel)return null;
    const {data,first}=outs[0],ch={};
-   for(const [i,k] of chs.entries()){const sf=Math.round(starts[i]*fs)-first,a=Math.max(0,sf-Math.round(PRE*fs)),b=Math.min(data.length,sf+Math.round((SWEEP_T+GAP)*fs));
-    const ir=CAL.deconvolve(data.subarray(a,b),sweep,fs),o=CAL.onset(ir,fs);
-    sw[k]={ir,off:a-sf,sub:k===3};
-    let nn=0,cnt=0;for(let j=Math.min(ir.length-1,o.peak+Math.round(fs*0.6));j<Math.min(ir.length,o.peak+Math.round(fs*0.9));j++){nn+=ir[j]*ir[j];cnt++}
-    const snr=20*Math.log10(o.amp/Math.sqrt(nn/Math.max(1,cnt)+1e-30));
+   const RG=RCRighe.analyze(data,Math.round(st*fs)-first,rg);if(!RG.ch)throw rgBad(RG);
+   for(const [i,k] of chs.entries()){const ir=RG.ch[i].ir,o=CAL.onset(ir,fs),snr=Math.min(99,rgS(RG.ch[i]));
     const res=CAL.response(ir,fs,Math.max(0,o.onset-Math.round(fs*0.002)));
     // risposta all'impulso (400 ms, stessa scala della curva) per «Esporta per REW (prima e dopo)»
     const ia=Math.max(0,o.onset-Math.round(fs*0.02)),gv=Math.pow(10,-(c.level+V0)/20);
-    ch[k]={arr:(o.onset+a-sf)/fs,mag:r3(res.mag.map((x,j)=>x-c.level-V0-(cal?CAL.interpLog(cal,GRID[j]):0))),snr:Math.round(snr),ir:CAL.irEnc(Float32Array.from(ir.slice(ia,ia+Math.round(fs*IR_MS/1000)),v=>v*gv))}}
-   {const sf=Math.round(stR*fs)-first,a=Math.max(0,sf-Math.round(PRE*fs)),b=Math.min(data.length,sf+Math.round((SWEEP_T+TREF_GAP)*fs));let tr=null;
-    if(b-a>sweep.length){const o=CAL.onset(CAL.deconvolve(data.subarray(a,b),sweep,fs),fs);if(o&&o.amp>0)tr=trefFix(starts,ch[chs[0]].arr,(o.onset+a-sf)/fs,stR)}
-    // tempo saltato durante la passata: gli arrivi non si usano
-    let tb=null;if(TB){try{tb=RCRighe.times(data,Math.round(tTb*fs)-first,TB,chs.map(k=>sw[k]))}catch(e){}}
-    chs.forEach((k,i)=>{if(tb&&tb.ok)ch[k].arr-=tb.d[i];else if(tr&&tr.ok)ch[k].arr-=tr.fix(starts[i]);else delete ch[k].arr})}
+    ch[k]={arr:(o.onset+RG.ch[i].off)/fs,mag:r3(res.mag.map((x,j)=>x-c.level-V0-(cal?CAL.interpLog(cal,GRID[j]):0))),snr:Math.round(snr),ir:CAL.irEnc(Float32Array.from(ir.slice(ia,ia+Math.round(fs*IR_MS/1000)),v=>v*gv))}}
    return ch};
   // prima senza correzione e poi con la correzione, nello stesso punto e con lo stesso calcolo: il confronto è alla pari
   // (prima il voto misurato «dopo» si confrontava con un «prima» calcolato sulla media dei punti)
@@ -488,24 +475,6 @@ const fpNow=fp=>fpSame(fp,zfp());
 function latSnap(){const AC=A.AC,br=AC?((AC.baseLatency||0)+(AC.outputLatency||0))*1000:0,eng=A.viaVirt&&A.viaVirt()&&window.RCLatNow?window.RCLatNow():0;return Math.round((br+(eng||0))*100)/100}
 function zDist(e){const z=C().zero;if(!z||!e||e.arr==null||e.lz==null||!fpSame(e.fp,z.fp))return null;const d=(e.arr-z.arr-(e.lz-z.lz)/1000)*343;return d>0.15&&d<25?Math.round(d*100)/100:null}
 let zBusy=false,zMsg='';
-// arrivo di una sola cassa (sweep), usato dallo zero
-async function arrOf(k,gDb){const AC=ctxM(),fs=AC.sampleRate,sweep=CAL.makeSweep(fs,SWEEP_T),sb=AC.createBuffer(1,sweep.length,fs);sb.getChannelData(0).set(sweep);
- const recs=recordAll();await sleep(400);const t0=AC.currentTime+0.3,src=AC.createBufferSource(),g=AC.createGain();src.buffer=sb;
- g.gain.value=outGain(k)*Math.pow(10,gDb/20);src.connect(g);g.connect(measOut(),0,A.wch(AC,k));src.start(t0);
- while(AC.currentTime<t0+SWEEP_T+GAP+0.3){if(cancel)break;await sleep(120)}
- const {data,first}=(await Promise.all(recs.map(r=>r.stop())))[0];if(cancel)return null;
- const sf=Math.round(t0*fs)-first,a=Math.max(0,sf-Math.round(PRE*fs)),b=Math.min(data.length,sf+Math.round((SWEEP_T+GAP)*fs));
- const ir=CAL.deconvolve(data.subarray(a,b),sweep,fs),o=CAL.onset(ir,fs);let pk=0;for(let j=0;j<data.length;j++)pk=Math.max(pk,Math.abs(data[j]));
- let n=0,cnt=0;for(let j=Math.min(ir.length-1,o.peak+Math.round(fs*0.6));j<Math.min(ir.length,o.peak+Math.round(fs*0.9));j++){n+=ir[j]*ir[j];cnt++}const snr=20*Math.log10(o.amp/Math.sqrt(n/Math.max(1,cnt)+1e-30));
- return{arr:(o.onset+(a-sf))/fs,pk,ok:pk>=1e-4&&snr>=MIN_SNR}}
-async function measureZero(){const c=C(),k=+(c.zeroCh??0),dcm=Math.max(0,Math.min(20,+(c.zeroCm??2)));if(busy||zBusy||camOff())return;zBusy=true;busy=true;cancel=false;stopLevel();A.stopAll();zMsg='Misuro lo zero…';render();
- try{await openMics();
-  // con il microfono attaccato alla cassa il livello è molto più alto: 12 dB in meno del volume di prova
-  const r=await arrOf(k,-12);if(!r){zMsg='Annullato';return}
-  if(!r.ok){zMsg=`Il microfono non sente ${NAMES[k]}: controlla che la cassa suoni e che il microfono sia attaccato alla griglia, poi riprova.`;return}
-  if(c.seqSkip)delete c.seqSkip.zero;c.zero={arr:r.arr-dcm/100/343,lz:latSnap(),fp:zfp(),ch:k,cm:dcm,date:new Date().toISOString(),clip:r.pk>0.98};R=null;A.save();
-  zMsg=r.pk>0.98?'Zero salvato, ma il microfono era saturato: se le distanze sembrano strane abbassa il volume e rifallo.':'Zero salvato. Ora rimetti il microfono al punto d\'ascolto e centralo (passo 2).';A.toast('✓ Zero calibrato: conferma salvata');
- }catch(e){zMsg=errMsg(e);A.ev('err','Zero: '+e.message)}finally{zBusy=false;busy=false;A.measureEnd();render()}}
 /* ---------- null test a 1 kHz sulla coppia anteriore (L/R) ----------
  tono su L e R insieme → livello memorizzato; poi R in polarità invertita e ricerca del ritardo di R che dà il minimo,
  in un intervallo ridotto (±0,5 ms = mezzo periodo a 1 kHz) attorno alla differenza d'arrivo misurata. Il ritardo trovato
@@ -556,52 +525,24 @@ function zeroBox(){const bc=layerBC();if(!bc)return'';const n=ctlRows().filter(x
 // sotto questo rapporto segnale/rumore il microfono non sente la cassa: la misura non si salva (stessa soglia di «non si sente» nel controllo dei collegamenti)
 const MIN_SNR=12,MIN_RISE=6;   // e il livello deve salire almeno di 6 dB sopra il silenzio mentre suona la cassa
 const camOff=()=>{if(A.viaVirt()&&!A.E.running){A.toast(A.camMode()?'Con CamillaDSP le misure passano dalla scheda virtuale: prima avvia l\'audio (passo Collega)':'Con l\'uscita esclusiva o ASIO le misure passano dalla scheda virtuale: prima avvia l\'audio (passo Collega)');return true}return false};
-/* ---------- 3.16.16 riferimento di tempo (idea di Mauro Ottonello) ----------
-   In un punto le casse suonano una dopo l'altra per circa mezzo minuto. Se l'orologio del microfono (per esempio un UMIK-1 USB)
-   e quello della scheda d'uscita non vanno identici, il tempo scivola e le ultime casse risultano in ritardo o in anticipo.
-   Alla fine del punto la prima cassa suona di nuovo con lo stesso segnale (stessa deformazione, che così si annulla): la differenza dei due arrivi dice quanto è scivolato
-   il tempo, e gli arrivi di ogni cassa si correggono in proporzione a quando ha suonato (scivolamento lineare).
-   Sotto TREF_MIN (2 campioni) non si corregge niente: microfono e scheda sincroni danno gli stessi ritardi di prima.
-   Oltre TREF_PPM (0,3 ms al secondo, molto più di qualsiasi orologio) non si corregge (salto, non scivolamento): si avvisa di rimisurare il punto.
-   È una velocità e non un totale: il punto 1 dura 3 volte di più (tre misure di fila) e lo scivolamento si somma. */
 // arrivo spostato di dt secondi (dt>0 = prima): la stessa correzione va anche sulla fase della risposta salvata,
 // se no il sub (allineato con la fase) resta sfasato. Un ritardo d moltiplica la risposta per e^(-jωd): si toglie con e^(+jω·dt).
 function shiftResp(e,dt){if(!e||!dt||!e.re||!e.im)return e;for(let i=0;i<e.re.length&&i<GRID.length;i++){const w=2*Math.PI*GRID[i]*dt,c=Math.cos(w),sn=Math.sin(w),a=e.re[i],b=e.im[i];e.re[i]=Math.round((a*c-b*sn)*1000)/1000;e.im[i]=Math.round((a*sn+b*c)*1000)/1000}return e}
 const TR=x=>(window.RC_tr||(y=>y))(x);   // messaggi con numeri: tradotti subito, pezzo per pezzo
-const TREF_GAP=0.5,TREF_MIN=0.00004,TREF_PPM=0.0003,TREF_NOTE=0.00025;
-function trefFix(starts,arr0,arrR,tRef){const span=tRef-starts[0],dt=arrR-arr0;if(!(span>0)||!isFinite(dt))return null;
- const ok=Math.abs(dt)<=TREF_PPM*span,rate=ok&&Math.abs(dt)>=TREF_MIN?dt/span:0;return{ms:Math.round(dt*1e5)/100,ppm:Math.round(dt/span*1e6),ok,rate,fix:t=>rate*(t-starts[0])}}
-/* ---------- 3.16.16 ritardi controllati con 3 misure di fila al punto 1 (come fa Mauro Ottonello nel suo programma) ----------
-   I ritardi vengono solo dal punto 1: lì ogni cassa suona 3 volte di fila nella stessa registrazione. Se l'hardware non scivola
-   i 3 ritardi sono uguali; si tiene la mediana (una passata storta non conta) e si avvisa se differiscono più di REP_TOL
-   (0,1 ms = 3,4 cm; per il sub, meno preciso perché suona solo i bassi, 0,5 ms). Si confrontano i ritardi tra le casse,
-   non gli arrivi assoluti: uno spostamento uguale per tutte le casse non cambia i ritardi. Gli altri punti restano come prima. */
-/* Le passate 2 e 3 servono solo a confrontare i ritardi: per le casse bastano sweep di 1 s (stessi arrivi al campione nelle prove con una stanza vera e
-   rumore di fondo fino a -50 dBFS). La curva, i livelli e la fase vengono sempre dalla prima, lunga. Il sub resta lungo: nei bassi 1 s non basta. */
-const REP_T=1,REP_GAP=0.8,repShort=k=>k!==3&&C().sig!=='pink',repLen=k=>repShort(k)?REP_T+REP_GAP:SWEEP_T+GAP,pt1Secs=()=>chans().length*(SWEEP_T+GAP)+(REP_N-1)*chans().reduce((t,k)=>t+repLen(k),0)+SWEEP_T+TREF_GAP+tbSecs();
-const REP_N=3,REP_TOL=0.0001,REP_TOL_SUB=0.0005;
-function repCheck(AR,chs){const main=chs.filter(k=>k!==3),ref=main.length?main:chs,med=v=>{v=[...v].sort((x,y)=>x-y);const n=v.length;return n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2};
- // spostamento comune di ogni passata rispetto alla prima: mediana sulle casse principali (una cassa storta non sposta le altre)
- const off=AR.map(a=>{const v=ref.filter(k=>a[k]!=null&&AR[0][k]!=null).map(k=>a[k]-AR[0][k]);return v.length?med(v):null});
- const out={arr:{},spread:{},v:{},off,ok:true,k:null,ms:0,n:AR.length};let worst=-1,mainMax=0;
- for(const k of chs){const v=AR.map((a,r)=>a[k]!=null&&off[r]!=null?a[k]-off[r]:null).filter(x=>x!=null);if(v.length<2)continue;
-  const sp=Math.max(...v)-Math.min(...v),tol=k===3?REP_TOL_SUB:REP_TOL;
-  out.v[k]=AR.map((a,r)=>a[k]!=null&&off[r]!=null?a[k]-off[r]:null);out.arr[k]=med(v);out.spread[k]=Math.round(sp*1e5)/100;if(sp>tol)out.ok=false;if(k!==3)mainMax=Math.max(mainMax,sp);
-  if(sp/tol>worst){worst=sp/tol;out.k=k}}
- out.ms=Math.round((out.ok?mainMax:(out.k!=null?out.spread[out.k]/1000:0))*1e5)/100;return out}
-/* ---------- controllo dei tempi, solo da leggere: i numeri che repCheck e trefFix hanno già usato, salvati con il punto (in millisecondi).
+const TREF_MIN=0.00004;
+const REP_TOL=0.0001,REP_TOL_SUB=0.0005;   // limiti con cui si rileggono le misure fatte fino alla 3.20.0 (tre passate al punto 1)
+/* ---------- controllo dei tempi, solo da leggere: i numeri salvati con il punto (in millisecondi).
    Vanno nel pacchetto di aiuto e nella riga di dettaglio in Esperto: nessun calcolo delle misure li usa. ---------- */
 const ms3=x=>x==null?null:Math.round(x*1e6)/1000;
 function timeRep(rp){const v={},arr={};for(const k of Object.keys(rp.v)){v[k]=rp.v[k].map(ms3);arr[k]=ms3(rp.arr[k])}return{v,arr,off:rp.off.map(ms3)}}
 function timeDet(tr,starts,chs,tRef,mic,fs){const cor={};if(tr)chs.forEach((k,i)=>{cor[k]=tr.ok?ms3(tr.fix(starts[i])):0});
  const o=A.D.eng.outName||'',st=A.E.running&&A.E.st&&A.E.st.output&&A.E.st.output.name;
  return{s:Math.round((tRef-starts[0])*10)/10,fixed:!!(tr&&tr.ok&&tr.rate),cor,mic:String(mic&&mic.label||''),out:String(st||o),mode:A.viaVirt()?(A.camMode()?'CamillaDSP':A.D.eng.mode||''):'',fs}}
-// una misura del punto 1 o di un altro punto -> righe da leggere. tol: 0,1 ms le casse, 0,5 ms il sub (gli stessi limiti di repCheck)
+// una misura del punto 1 o di un altro punto -> righe da leggere. tol: 0,1 ms le casse, 0,5 ms il sub (limiti usati fino alla 3.20.0)
 function timeRows(q){const n=(x,d=3)=>x==null?'—':(+x).toFixed(d).replace('.',window.RC_LANG==='en'?'.':','),L=[],rep=q.rep,t=q.tref,d=q.tdet;
  if(rep&&rep.v)for(const k of Object.keys(rep.v).sort((a,b)=>a-b)){const v=rep.v[k].filter(x=>x!=null),sp=Math.max(...v)-Math.min(...v),tol=(+k===3?REP_TOL_SUB:REP_TOL)*1000;L.push({k:+k,v:rep.v[k].map(x=>n(x)),sp:n(sp),keep:n(rep.arr[k]),ok:sp<=tol+0.0005,tol:n(tol,1)})}
  const drift=!t?TR('non controllato'):!t.ok?TR(`salto di ${n(Math.abs(t.ms),2)} ms: ritardi non sicuri, rimisurare il punto`):d&&d.fixed||!d&&Math.abs(t.ms)>=TREF_MIN*1000?TR(`scivolamento di ${n(t.ms,2)} ms (${t.ppm} ppm): corretto`):TR(`${n(t.ms,2)} ms: niente da correggere`);
- if(q.tb)for(const x of L)x.ok=true;
- return{L,drift:q.tb?TR(`differenze d'arrivo prese con le casse che suonano insieme, spostamento massimo ${n(q.tb.ms,2)} ms`):drift,bad:!q.tb&&!!(t&&!t.ok),old:!!(rep&&!rep.v)}}
+ return{L,drift,bad:!!(t&&!t.ok),old:!!(rep&&!rep.v)}}
 function timeText(M){if(!M||!M.positions||!M.positions.some(p=>p&&(p.rep||p.tref)))return[TR('Nessuna misura con il controllo dei tempi.')];const o=[],nm=k=>TR(NAMES[k]||A.LBL[k]||'');
  const one=(q,t)=>{const r=timeRows(q),d=q.tdet;o.push(t+(q.date?' · '+q.date.slice(0,16).replace('T',' ')+' UTC':''));if(d)o.push(`   ${TR('Microfono')}: ${d.mic||'—'} · ${TR('Uscita')}: ${d.out||'—'}${d.mode?' ('+d.mode+')':''} · ${d.fs} Hz`);
   for(const x of r.L)o.push(`   ${nm(x.k)}: ${TR('arrivi')} ${x.v.join(' / ')} ms · ${TR('scarto')} ${x.sp} ms (${TR('limite')} ${x.tol}) · ${TR('tenuto')} ${x.keep} ms · ${TR(x.ok?'coerente':'da rimisurare')}`);
@@ -622,8 +563,8 @@ function timeBox(i){const q=M&&M.positions[i];if(!q||!(q.rep||q.tref))return'';c
   <p><span>Microfono e scheda</span>: <span class="${r.bad?'bad':''}">${r.drift}</span> <button class="sm" data-c="tcopy">Copia i dati</button></p></details>`}
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('tdet')&&e.target.isConnected)tdOpen=e.target.open},true);
 /* ---------- 3.16.20 misura di una cassa da vicino, per la «Correzione della cassa» (pagina in spkui.js) ----------
-   Stesso percorso delle misure dei punti (sweep, registratore, uscita giusta per ogni canale), ma una cassa sola e senza salvare niente nelle
-   misure della stanza. Prima uno sweep corto e piano per scegliere il volume, poi quello vero. filter=false toglie l'eventuale correzione della
+   Stesso percorso delle misure dei punti (rumore rosa a righe, registratore, uscita giusta per ogni canale), ma una cassa sola e senza salvare niente nelle
+   misure della stanza. Prima un rumore corto e piano per scegliere il volume, poi quello vero. filter=false toglie l'eventuale correzione della
    cassa mentre si misura (serve la cassa nuda); filter=true la lascia, per controllare il risultato. */
 // Computer molto carico: il registratore può perdere qualche decina di millisecondi, e al loro posto restano campioni tutti a zero (un microfono
 // vero ha sempre un po' di rumore). Nella stanza se ne accorge il controllo del tempo; qui c'è una sola misura, quindi si cerca il buco e si rifà.
@@ -634,20 +575,20 @@ async function nearMeasure(k,{filter=false,say=()=>{}}={}){
  if(busy||camOff())return null;stopLevel();busy=true;cancel=false;A.E.spkOff=!filter;A.stopAll();
  try{await openMics();const AC=ctxM(),fs=AC.sampleRate,m0=mics[0];if(!m0)throw new Error('audio non disponibile');
   if(A.viaVirt()){await A.applyDSP();await sleep(700)}
-  const play=async(T,gDb,what)=>{const sweep=CAL.makeSweep(fs,T),sb=AC.createBuffer(1,sweep.length,fs);sb.getChannelData(0).set(sweep);
+  const play=async(P,gDb,what)=>{const rg=righeSig(fs,1,P),sb=rgBufs(AC,rg)[0],T=rg.secs;
    const recs=recordAll();await sleep(400);const t0=AC.currentTime+0.3,src=AC.createBufferSource(),g=AC.createGain();src.buffer=sb;g.gain.value=Math.pow(10,gDb/20);src.connect(g);g.connect(measOut(),0,A.wch(AC,k));src.start(t0);
    while(AC.currentTime<t0+T+0.8){if(cancel)break;say(what,Math.max(0,Math.min(1,(AC.currentTime-t0)/(T+0.8))));await sleep(100)}
    try{src.stop()}catch(e){}g.disconnect();const o0=(await Promise.all(recs.map(r=>r.stop())))[0];if(cancel)return null;
    micSel(o0,0,[k],d=>{const sf=Math.round(t0*fs)-o0.first,q=sf-Math.round(fs*0.02);return CAL.levelRise(d,sf,sf+Math.round(T*fs),q-Math.round(fs*0.25),q)>=MIN_RISE?[k]:[]});const {data,first}=o0;
    const sf=Math.round(t0*fs)-first;let pk=0,clip=0;for(let j=0;j<data.length;j++){const v=Math.abs(data[j]);if(v>pk)pk=v;if(v>0.98)clip++}
-   const q=sf-Math.round(fs*0.02);return{data,sf,sweep,gap:audioGap(data,sf+Math.round(0.05*T*fs),sf+Math.round(0.95*T*fs)),pk:20*Math.log10(pk+1e-9),clip:clip>10,rise:CAL.levelRise(data,sf,sf+Math.round(T*fs),q-Math.round(fs*0.25),q)}};
+   const q=sf-Math.round(fs*0.02);return{data,sf,rg,gap:audioGap(data,sf+Math.round(0.05*T*fs),sf+Math.round(0.95*T*fs)),pk:20*Math.log10(pk+1e-9),clip:clip>10,rise:CAL.levelRise(data,sf,sf+Math.round(T*fs),q-Math.round(fs*0.25),q)}};
   // volume: si parte piano e si sale solo se il microfono non sente
-  let L=-36,r=null;for(;;){r=await play(1,L,'vol');if(!r)return null;if(r.clip||r.rise>=15||L>=-12)break;L+=12}
+  let L=-36,r=null;for(;;){r=await play(16384,L,'vol');if(!r)return null;if(r.clip||r.rise>=15||L>=-12)break;L+=12}
   if(!r.clip&&r.rise<MIN_RISE)return{fail:'deaf'};
   let g=clamp(r.clip?L-20:L+NEAR_GOAL-r.pk,-50,NEAR_MAX);
-  for(let t=0,q=0;t<2;t++){r=await play(SWEEP_T,g,'mis');if(!r)return null;if(r.gap&&!r.clip&&q<2){q++;t--;continue}if(!r.clip)break;g-=12}
+  for(let t=0,q=0;t<2;t++){r=await play(65536,g,'mis');if(!r)return null;if(r.gap&&!r.clip&&q<2){q++;t--;continue}if(!r.clip)break;g-=12}
   if(r.clip)return{fail:'clip'};if(r.gap&&r.pk>-60)return{fail:'gap'};
-  const a=Math.max(0,r.sf-Math.round(PRE*fs)),b=Math.min(r.data.length,r.sf+Math.round((SWEEP_T+0.7)*fs)),ir=CAL.deconvolve(r.data.subarray(a,b),r.sweep,fs),o=CAL.onset(ir,fs);
+  const RG=RCRighe.analyze(r.data,r.sf,r.rg);if(!RG.ch)return{fail:'gap'};const ir=RG.ch[0].ir,o=CAL.onset(ir,fs);
   let n=0,c=0;for(let j=Math.min(ir.length-1,o.peak+Math.round(fs*0.35));j<Math.min(ir.length,o.peak+Math.round(fs*0.5));j++){n+=ir[j]*ir[j];c++}
   const snr=20*Math.log10(o.amp/Math.sqrt(n/Math.max(1,c)+1e-30));if(!(snr>=MIN_SNR))return{fail:'deaf'};
   const i0=Math.max(0,o.peak-Math.round(fs*0.02)),sc=Math.pow(10,-g/20);
@@ -655,13 +596,15 @@ async function nearMeasure(k,{filter=false,say=()=>{}}={}){
  }finally{A.E.spkOff=false;busy=false;cancel=false;A.measureEnd()}}
 window.RCNear={measure:nearMeasure,cancel:()=>{cancel=true},busy:()=>busy,devices:micDevices,close:()=>{if(!busy)closeMics()},open:openMics,level:()=>mics[0]?micLevel(mics[0]):null,
  setMic(id,label){const c=ensure(),m=c.mics[0];if(m.deviceId===id)return;m.deviceId=id;m.label=label;closeMics();A.save()},mic:()=>ensure().mics[0]};
-/* 3.16.21: con WASAPI esclusivo e ASIO lo sweep passa dal motore, che per l'ascolto cambia di pochissimo la velocità per seguire i due orologi.
+/* 3.16.21: con WASAPI esclusivo e ASIO il suono di misura passa dal motore, che per l'ascolto cambia di pochissimo la velocità per seguire i due orologi.
    In misura spostava gli arrivi (circa 3 ms falsi tra L e R) e spalmava la fase: si aspetta che il motore sia davvero in «misura», a velocità fissa */
 async function clockHold(){if(A.viaVirt()){await A.applyDSP();await sleep(700)}}
-let rgSig=null;function righeSig(fs,n){if(!rgSig||rgSig.fs!==fs||rgSig.n!==n)rgSig=RCRighe.make(fs,n);return rgSig}
-// controllo dei tempi per lo sweep: in coda, qualche secondo con tutte le casse insieme (RCRighe.times). Da lì si prende solo la differenza d'arrivo
-// tra le casse: con lo sweep suonano una dopo l'altra, e se in quei secondi il tempo tra scheda e microfono salta la differenza è sbagliata
-let tmSig=null;const TB_G=0.6,tbSig=(fs,n)=>{if(!tmSig||tmSig.fs!==fs||tmSig.n!==n)tmSig=RCRighe.timeSig(fs,n);return tmSig},tbOn=chs=>chs.length>1&&!!window.RCRighe&&!!RCRighe.timeSig,tbSecs=()=>tbOn(chans())?RCRighe.timeSecs(48000,chans().length)+0.55:0;
+let rgSig=new Map();function righeSig(fs,n,P){const k=[fs,n,P||0].join();if(!rgSig.has(k)){if(rgSig.size>3)rgSig.clear();rgSig.set(k,P?RCRighe.make(fs,n,P):RCRighe.make(fs,n))}return rgSig.get(k)}
+// i suoni di una misura, pronti prima di partire: il calcolo non deve rubare tempo alla partenza
+const rgBufs=(AC,rg,tail)=>Array.from({length:rg.n},(_,i)=>{const y=RCRighe.render(rg,i,tail),b=AC.createBuffer(1,y.length,rg.fs);b.getChannelData(0).set(y);return b});
+const rgS=x=>x.snr-10;   // stessa soglia di sempre per «il microfono non sente»
+const rgBad=r=>new Error(r.bad==='orologio'?'il tempo tra microfono e scheda non è stabile: rimisura il punto':'la registrazione si è interrotta: rimisura il punto');
+const ptSecs=()=>Math.round(RCRighe.secs(chans().length)/48000+1);
 /* ---------- il punto dopo parte da solo ----------
    Finito bene un punto si ha il tempo di spostare il microfono e il successivo parte da sé, senza tornare al PC. Si ferma con un tocco, con Esc, cambiando
    pagina o se il punto appena fatto ha un avviso. CD = conto in corso */
@@ -741,7 +684,7 @@ async function finishPointCapture(list,label,start,end){
   return {data,first,all,gap:false};
  });
 }
-async function measure(pi,only){let auto=-1;
+async function measure(pi){let auto=-1;
  if(busy||camOff())return;busy=true;misPt=pi;cancel=false;stopLevel();A.stopAll();render();   // 3.16.12: subito «Annulla la misura» al posto di «Misura» (prima restava il pulsante di partenza)
  let activeCapture=null,saved=false,ptToast='';
  const scheduled=[],previous=M;
@@ -749,26 +692,17 @@ async function measure(pi,only){let auto=-1;
  // i punti di una stessa calibrazione devono avere tutti la stessa correzione della cassa
  const spk=A.spkKey(),spkOld=RCSpeakerFir.measKey(M),spkNew=spkOld!==null&&spkOld!==spk;
  try{
-  if(spkNew&&only!=null){msg='La correzione della cassa è cambiata dalle altre misure: rimisura il punto intero (le misure vecchie si azzerano).';A.toast(msg);return}
   if(macOn())RCMac.fresh();await openMics();await clockHold();const AC=ctxM(),fs=AC.sampleRate,chs=chans();
-  const sweep=(C().sig==='pink'?CAL.makePink:CAL.makeSweep)(fs,SWEEP_T),sb=AC.createBuffer(1,sweep.length,fs);sb.getChannelData(0).set(sweep);
-  // sperimentale: rumore rosa a righe alterne, tutte le casse insieme (righe.js, idea di Mauro Ottonello). Lo sweep resta com'era
-  const rg=c.sig==='righe'&&only==null&&chs.length>1&&window.RCRighe?righeSig(fs,chs.length):null;
-  const TB=!rg&&tbOn(chs)?tbSig(fs,chs.length):null,tbB=TB?chs.map((k,i)=>{const y=RCRighe.render(TB,i),b=AC.createBuffer(1,y.length,fs);b.getChannelData(0).set(y);return b}):null;   // pronto prima di partire: il calcolo non deve rubare tempo agli sweep
+  // l'unico segnale di misura: rumore rosa a righe alterne, tutte le casse insieme (righe.js, metodo di Mauro Ottonello). Suonando insieme, uno
+  // scivolamento o un salto del tempo tra scheda e microfono sposta tutte le casse allo stesso modo: la differenza tra loro resta quella vera
+  const rg=righeSig(fs,chs.length),rb=rgBufs(AC,rg);
   const again=!!(M&&M.positions[pi]&&!spkNew&&M.arr===arrKey());
   const recs=activeCapture=await beginPointCapture();if(cancel){msg='Misura annullata';return}
-  let tRef=0,swShort=null;const t0=AC.currentTime+0.3,starts=[],startsR=[],REP=pi===0&&!rg?REP_N:1;   // punto 1: ogni cassa 3 volte di fila (vedi repCheck)
-  if(rg)chs.forEach((k,i)=>{const y=RCRighe.render(rg,i),b=AC.createBuffer(1,y.length,fs),s=AC.createBufferSource(),g=AC.createGain();b.getChannelData(0).set(y);s.buffer=b;g.gain.value=outGain(k);s.connect(g);g.connect(measOut(),0,A.wch(AC,k));scheduled.push(s);s.start(t0);starts.push(t0)});
-  else{let q=t0;const sh=REP>1?CAL.makeSweep(fs,REP_T):null,sbS=sh&&AC.createBuffer(1,sh.length,fs);if(sh){sbS.getChannelData(0).set(sh);swShort=sh}
-   for(let r=0;r<REP;r++){startsR.push([]);chs.forEach((k,i)=>{const s=AC.createBufferSource();s.buffer=r&&repShort(k)?sbS:sb;const g=AC.createGain();g.gain.value=outGain(k);s.connect(g);g.connect(measOut(),0,A.wch(AC,k));const t=q;q+=r?repLen(k):SWEEP_T+GAP;scheduled.push(s);s.start(t);startsR[r].push(t);if(!r)starts.push(t)})}tRef=q}
-  // riferimento di tempo: la prima cassa di nuovo, stesso segnale
-  if(rg)tRef=t0+rg.secs;else{const s=AC.createBufferSource();s.buffer=sb;const g=AC.createGain();g.gain.value=outGain(chs[0]);s.connect(g);g.connect(measOut(),0,A.wch(AC,chs[0]));scheduled.push(s);s.start(tRef)}
-  const tTb=tRef+SWEEP_T+TREF_GAP+0.3;
-  if(TB)chs.forEach((k,i)=>{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=tbB[i];g.gain.value=outGain(k)*TB_G;s.connect(g);g.connect(measOut(),0,A.wch(AC,k));scheduled.push(s);s.start(tTb)});
-  const end=rg?tRef+0.55:TB?tTb+TB.secs+0.55:tRef+SWEEP_T+TREF_GAP+0.3;
-  while(AC.currentTime<end){if(cancel)break;if(rg){progress=clamp((AC.currentTime-t0)/(end-t0),0,1);msg=`Punto ${pi+1}${nm>1?'–'+Math.min(pts.length,pi+nm):''}: tutte le casse suonano insieme…`;paintMeas();await sleep(150);continue}const sl=Math.max(0,startsR.flat().filter(t=>t<=AC.currentTime).length-1),i=sl%chs.length,rr=Math.floor(sl/chs.length);progress=(AC.currentTime-t0)/(end-t0);msg=TB&&AC.currentTime>=tTb?`Punto ${pi+1}${nm>1?'–'+Math.min(pts.length,pi+nm):''}: tutte le casse insieme, controllo dei tempi…`:AC.currentTime>=tRef?`Punto ${pi+1}${nm>1?'–'+Math.min(pts.length,pi+nm):''}: ${NAMES[chs[0]]} suona di nuovo, controllo del tempo (è normale)…`:`${again?'Rimisura di controllo, punto':'Punto'} ${pi+1}${nm>1?'–'+Math.min(pts.length,pi+nm):''}: misuro ${NAMES[chs[i]]}${REP>1?` (${rr+1} di ${REP})`:''}…`;paintMeas();await sleep(150)}
+  const t0=AC.currentTime+0.3,starts=chs.map(()=>t0),tRef=t0+rg.secs,end=tRef+0.55;
+  chs.forEach((k,i)=>{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=rb[i];g.gain.value=outGain(k);s.connect(g);g.connect(measOut(),0,A.wch(AC,k));scheduled.push(s);s.start(t0)});
+  while(AC.currentTime<end){if(cancel)break;progress=clamp((AC.currentTime-t0)/(end-t0),0,1);msg=chs.length>1?`Punto ${pi+1}${nm>1?'–'+Math.min(pts.length,pi+nm):''}: tutte le casse suonano insieme…`:`Punto ${pi+1}${nm>1?'–'+Math.min(pts.length,pi+nm):''}: misuro ${NAMES[chs[0]]}…`;paintMeas();await sleep(150)}
   if(cancel){msg='Misura annullata';return}
-  const outs=await finishPointCapture(recs,'P'+(pi+1),t0*fs,(rg?tRef:TB?tTb+TB.secs:tRef+SWEEP_T)*fs);
+  const outs=await finishPointCapture(recs,'P'+(pi+1),t0*fs,tRef*fs);
   activeCapture=null;progress=0;
   if(cancel){msg='Misura annullata';return}
   msg='Calcolo…';paintMeas();await sleep(30);
@@ -777,74 +711,48 @@ async function measure(pi,only){let auto=-1;
   if(!M||M.fs!==fs||M.layout!==A.D.dsp.layout||M.arr!==arrKey()||spkNew)M={v:2,fs,layout:A.D.dsp.layout,arr:arrKey(),positions:[]};if(pi===0){M.lp=1;newBase()}   // misura nuova: ritardo L/R dalla fase del suono diretto (vedi lrFix)
   // ingresso con più canali: quale porta il microfono? Se destra e sinistra sono separate è il suono del PC e non si salva niente
   // righe alterne: una sola analisi per registrazione, dà la risposta di tutte le casse
-  const rgC=new Map(),rgA=(d,first)=>{if(!rgC.has(d))rgC.set(d,RCRighe.analyze(d,Math.round(t0*fs)-first,rg));return rgC.get(d)},rgS=x=>x.snr-10;
-  const hears=d=>rg?(r=>r.ch?chs.filter((k,i)=>rgS(r.ch[i])>=MIN_SNR):[])(rgA(d,outs[0].first)):chs.filter((k,i)=>{const sf=Math.round(starts[i]*fs)-outs[0].first,a=Math.max(0,sf-Math.round(PRE*fs)),b=Math.min(d.length,sf+Math.round((SWEEP_T+GAP)*fs)),q1=Math.round(starts[0]*fs)-outs[0].first-Math.round(fs*0.02);if(CAL.levelRise(d,sf,sf+Math.round(SWEEP_T*fs),q1-Math.round(fs*0.25),q1)<MIN_RISE)return false;
-   const ir=CAL.deconvolve(d.subarray(a,b),sweep,fs),o=CAL.onset(ir,fs);let n=0,cnt=0;for(let j=Math.min(ir.length-1,o.peak+Math.round(fs*0.6));j<Math.min(ir.length,o.peak+Math.round(fs*0.9));j++){n+=ir[j]*ir[j];cnt++}return 20*Math.log10(o.amp/Math.sqrt(n/Math.max(1,cnt)+1e-30))>=MIN_SNR}),
+  const rgC=new Map(),rgA=(d,first)=>{if(!rgC.has(d))rgC.set(d,RCRighe.analyze(d,Math.round(t0*fs)-first,rg));return rgC.get(d)},rgOff=[];
+  const hears=d=>(r=>r.ch?chs.filter((k,i)=>rgS(r.ch[i])>=MIN_SNR):[])(rgA(d,outs[0].first)),
    lv=d=>{const a=Math.round(starts[0]*fs)-outs[0].first,b=Math.round(tRef*fs)-outs[0].first;let e=0,n=0;for(let j=Math.max(0,a);j<Math.min(d.length,b);j+=7){e+=d[j]*d[j];n++}return 10*Math.log10(e/Math.max(1,n)+1e-20)};
-  const lvK=d=>rg?(r=>r.ch?Object.fromEntries(chs.map((k,i)=>[k,Math.round(200*Math.log10(CAL.onset(r.ch[i].ir,fs).amp*outGain(k)+1e-9))/10]).filter(x=>x[0]!==3)):{})(rgA(d,outs[0].first)):Object.fromEntries(chs.filter(k=>k!==3).map(k=>{const a=Math.round(starts[chs.indexOf(k)]*fs)-outs[0].first,b=a+Math.round(SWEEP_T*fs);let e=0,n=0;for(let j=Math.max(0,a);j<Math.min(d.length,b);j+=7){e+=d[j]*d[j];n++}return[k,Math.round((10*Math.log10(e/Math.max(1,n)+1e-15))*10)/10]}));
-  const pcs=[],moved=[];if(only==null)outs.forEach((o,mi)=>{const r=micSel(o,mi,chs,hears,lv,lvK);if(r.pc)pcs.push(mi);if(r.moved)moved.push(r.ch+1)});
+  const lvK=d=>(r=>r.ch?Object.fromEntries(chs.map((k,i)=>[k,Math.round(200*Math.log10(CAL.onset(r.ch[i].ir,fs).amp*outGain(k)+1e-9))/10]).filter(x=>x[0]!==3)):{})(rgA(d,outs[0].first));
+  const pcs=[],moved=[];outs.forEach((o,mi)=>{const r=micSel(o,mi,chs,hears,lv,lvK);if(r.pc)pcs.push(mi);if(r.moved)moved.push(r.ch+1)});
   if(pcs.length){msg=pcMsg(c.mics[pcs[0]].label);A.ev('warn','Calibrazione: '+msg);window.RCLavoro.nota('Misura non salvata',[msg]);A.toast('Nessuna misura: hai scelto il suono del PC, non un microfono');return}
   const warn=[],fail=[],notes=[];if(moved.length)notes.push(TR(`il microfono è nell'ingresso ${moved[0]}: RoomCurve legge quello`));for(const [mi,m] of c.mics.entries())if(mi<outs.length&&window.RCMicCh.pcName(m.label))warn.push(TR(`«${m.label}» di solito è il suono del PC, non un microfono`));if(exMain().length)warn.push(TR(`non misurate perché escluse: ${exMain().map(k=>NAMES[k]).join(', ')}`));if(spkNew)warn.push('la correzione della cassa è cambiata: le misure di prima non valgono più, rifai tutti i punti');
   outs.forEach(({data,first},mi)=>{
    const p=pi+mi;if(p>=pts.length||!c.mics[mi])return;const cal=c.mics[mi].pts;
-   const nTb=TB?Math.round(tTb*fs)-first:data.length;let clip=0,clipTb=0;for(let j=nTb;j<data.length;j++)if(Math.abs(data[j])>0.98)clipTb++;for(let j=0;j<Math.min(data.length,nTb);j++)if(Math.abs(data[j])>0.98)clip++;if(clip>10)warn.push(`microfono ${mi+1}: segnale saturato, abbassa il volume`);
-   const irs={},RG=rg&&rgA(data,first);if(RG&&!RG.ch)throw new Error(RG.bad==='orologio'?'il tempo tra microfono e scheda non è stabile: rimisura il punto, oppure usa lo sweep':'la registrazione si è interrotta: rimisura il punto');
-   chs.forEach((k,i)=>{if(RG){const sf=Math.round(t0*fs)-first,x=RG.ch[i],q1=sf-Math.round(fs*0.02);irs[k]={ir:x.ir,o:CAL.onset(x.ir,fs),snr:rgS(x),off:x.off,rise:CAL.levelRise(data,sf,sf+Math.round(2*fs),q1-Math.round(fs*0.25),q1)};if(irs[k].snr>=MIN_SNR&&irs[k].snr<25)warn.push(`${NAMES[k]} al punto ${p+1}: segnale debole (${Math.round(irs[k].snr)} dB)`);return}const sf=Math.round(starts[i]*fs)-first,a=Math.max(0,sf-Math.round(PRE*fs)),b=Math.min(data.length,sf+Math.round((SWEEP_T+GAP)*fs));
-    const ir=CAL.deconvolve(data.subarray(a,b),sweep,fs);const o=CAL.onset(ir,fs);
-    let n=0,cnt=0;for(let j=Math.min(ir.length-1,o.peak+Math.round(fs*0.6));j<Math.min(ir.length,o.peak+Math.round(fs*0.9));j++){n+=ir[j]*ir[j];cnt++}
-    const snr=20*Math.log10(o.amp/Math.sqrt(n/Math.max(1,cnt)+1e-30)),q1=Math.round(starts[0]*fs)-first-Math.round(fs*0.02),rise=CAL.levelRise(data,sf,sf+Math.round(SWEEP_T*fs),q1-Math.round(fs*0.25),q1);irs[k]={ir,o,snr,rise,off:a-sf};
-    if(snr>=MIN_SNR&&snr<25)warn.push(`${NAMES[k]} al punto ${p+1}: segnale debole (${Math.round(snr)} dB)`)});
+   let clip=0;for(let j=0;j<data.length;j++)if(Math.abs(data[j])>0.98)clip++;if(clip>10)warn.push(`microfono ${mi+1}: segnale saturato, abbassa il volume`);
+   const irs={},RG=rgA(data,first);if(!RG.ch)throw rgBad(RG);rgOff[p]=RG.ch[0].off;
+   chs.forEach((k,i)=>{const sf=Math.round(t0*fs)-first,x=RG.ch[i],q1=sf-Math.round(fs*0.02);irs[k]={ir:x.ir,o:CAL.onset(x.ir,fs),snr:rgS(x),off:x.off,rise:CAL.levelRise(data,sf,sf+Math.round(2*fs),q1-Math.round(fs*0.25),q1)};if(irs[k].snr>=MIN_SNR&&irs[k].snr<25)warn.push(`${NAMES[k]} al punto ${p+1}: segnale debole (${Math.round(irs[k].snr)} dB)`)});
    // il microfono non sente il segnale (scollegato, sbagliato, cassa spenta): niente misura invece di una curva inventata
    // fatta solo di rumore (prima si salvava una «risposta» inventata dal rumore di fondo, salendo verso gli alti)
    let pk=0;for(let j=0;j<data.length;j++){const v=Math.abs(data[j]);if(v>pk)pk=v}
-   const deaf=chs.filter(k=>(only==null||k===only)&&(irs[k].snr<MIN_SNR||irs[k].rise<MIN_RISE));
-   if(pk<1e-4||deaf.length){fail.push({p,mi,all:pk<1e-4||deaf.length===(only==null?chs.length:1),chs:deaf});return}
-   // riferimento di tempo (vedi trefFix): arrivo della prima cassa all'inizio e alla fine del punto
-   let tr=RG?{ms:0,ppm:Math.round(RG.ppm),ok:true,rate:0,fix:()=>0}:null;if(!RG){const k0=chs[0],sfR=Math.round(tRef*fs)-first,aR=Math.max(0,sfR-Math.round(PRE*fs)),bR=Math.min(data.length,sfR+Math.round((SWEEP_T+TREF_GAP)*fs));
-    if(irs[k0]&&irs[k0].snr>=MIN_SNR&&bR-aR>sweep.length){const oR=CAL.onset(CAL.deconvolve(data.subarray(aR,bR),sweep,fs),fs);if(oR&&oR.amp>0)tr=trefFix(starts,(irs[k0].o.onset+irs[k0].off)/fs,(oR.onset+(aR-sfR))/fs,tRef)}}
-   // differenza d'arrivo tra le casse dal pezzo in cui suonano insieme. Se non è sicuro (saturato, interrotto, risposte diverse) resta tutto come prima
-   let tb=null;if(TB&&clipTb<=10&&chs.every(k=>irs[k].snr>=MIN_SNR)){try{tb=RCRighe.times(data,nTb,TB,chs.map(k=>({ir:irs[k].ir,off:irs[k].off,sub:k===3})))}catch(e){tb=null}if(tb&&!tb.ok)tb=null}
-   const tbK=k=>tb&&chs.includes(k)?tb.d[chs.indexOf(k)]:null,tbMax=tb?Math.max(...tb.d.map(Math.abs)):0;
-   if(tb){if(tbMax>=TREF_NOTE)notes.push(TR(`punto ${p+1}: tra una cassa e l'altra il tempo è scivolato fino a ${(tbMax*1000).toFixed(2).replace('.',',')} ms, corretto con le casse che suonano insieme`))}
-   else if(tr&&!tr.ok)warn.push(TR(`punto ${p+1}: il tempo tra microfono e scheda è saltato di ${String(Math.abs(tr.ms)).replace('.',',')} ms durante la misura, ritardi non sicuri: rimisura il punto`));
-   else if(tr&&Math.abs(tr.ms)>=TREF_NOTE*1000)notes.push(TR(`punto ${p+1}: microfono e scheda non vanno allo stesso passo (${String(Math.abs(tr.ms)).replace('.',',')} ms in ${Math.round(tRef-starts[0])} s): ritardi corretti`));
-   const fixArr=(e,k)=>{if(e&&tb){const d=tbK(k);if(d){e.arr-=d;shiftResp(e,d)}return e}if(e&&tr&&tr.ok){const d=tr.fix(starts[chs.indexOf(k)]);e.arr-=d;shiftResp(e,d)}return e};
-   // punto 1: le altre passate (vedi repCheck), con la stessa correzione dello scivolamento
-   let rp=null;if(REP>1&&p===0){const drift=t=>tr&&tr.ok?tr.fix(t):0,AR=[{}];
-    chs.forEach((k,i)=>{const e=irs[k];if(e&&e.snr>=MIN_SNR)AR[0][k]=(e.o.onset+e.off)/fs-drift(starts[i])});
-    for(let r=1;r<REP;r++){AR.push({});chs.forEach((k,i)=>{const cs=repShort(k),sw=cs?swShort:sweep,t=startsR[r][i],sf=Math.round(t*fs)-first,a=Math.max(0,sf-Math.round(PRE*fs)),b=Math.min(data.length,sf+Math.round(repLen(k)*fs));if(b-a<=sw.length)return;
-     const ir=CAL.deconvolve(data.subarray(a,b),sw,fs),o=CAL.onset(ir,fs);if(!o||!(o.amp>0))return;
-     let n=0,cnt=0;for(let j=Math.min(ir.length-1,o.peak+Math.round(fs*(cs?0.35:0.6)));j<Math.min(ir.length,o.peak+Math.round(fs*(cs?0.6:0.9)));j++){n+=ir[j]*ir[j];cnt++}
-     if(20*Math.log10(o.amp/Math.sqrt(n/Math.max(1,cnt)+1e-30))>=MIN_SNR)AR[r][k]=(o.onset+a-sf)/fs-drift(t)})}
-    rp=repCheck(AR,chs);const f2=x=>Math.max(0.01,x).toFixed(2).replace('.',',');
-    if(tb);else if(!rp.ok)warn.push(TR(`punto ${p+1}: le ${REP} misure di fila danno ritardi diversi (${NAMES[rp.k]}: ${f2(rp.ms)} ms), l'hardware non tiene il tempo: rimisura il punto`));
-    else if(Object.keys(rp.arr).length)notes.push(TR(`punto ${p+1}: ritardi controllati con ${REP} misure di fila, uguali entro ${f2(rp.ms)} ms`))}
-   const repArr=(e,k)=>{if(e&&!tb&&rp&&rp.arr[k]!=null){const d=e.arr-rp.arr[k];e.arr=rp.arr[k];shiftResp(e,d)}return e},repPos=pos=>{if(tb)pos.tb={ms:Math.round(tbMax*1e6)/1000,c:Math.round(tb.c*1000)/1000,d:Object.fromEntries(chs.map(k=>[k,ms3(tbK(k))]))};else delete pos.tb;if(rp)pos.rep={n:rp.n,ms:rp.ms,ok:rp.ok,sp:rp.spread,...timeRep(rp)};pos.tdet=timeDet(tr,starts,chs,tRef,c.mics[mi],fs);if(p===0){M.tlog=[...(M.tlog||[]),{date:pos.date,rep:pos.rep||null,tref:pos.tref||null,tdet:pos.tdet,...(pos.tb?{tb:pos.tb}:{})}].slice(-20)}};
-   // rimisura di una sola cassa: il resto del punto resta com'era (stessa scala dei tempi: ogni risposta è riferita all'inizio del suo sweep)
-   if(only!=null&&M.positions[p]){const pos=M.positions[p];pos.ch[only]=repArr(fixArr(chData(irs[only],only,pos.t0,cal,fs),only),only);pos.date=new Date().toISOString();if(tr)pos.tref={ms:tr.ms,ppm:tr.ppm,ok:tr.ok};repPos(pos);return}
+   const deaf=chs.filter(k=>(irs[k].snr<MIN_SNR||irs[k].rise<MIN_RISE));
+   if(pk<1e-4||deaf.length){fail.push({p,mi,all:pk<1e-4||deaf.length===chs.length,chs:deaf});return}
+   // un solo tempo per tutte le casse: niente ritardi da correggere. Resta scritto quanto differiscono i due orologi, già compensato (RCRighe.analyze)
+   const tr={ms:0,ppm:Math.round(RG.ppm),ok:true,rate:0,fix:()=>0};
    const start=Math.min(...chs.map(k=>irs[k].o.onset))-Math.round(fs*0.002);
-   const pos={ch:{},mic:mi,spk,...(rg?{sig:'righe'}:{}),date:new Date().toISOString(),t0:Math.max(0,start),clk:1};if(tr)pos.tref={ms:tr.ms,ppm:tr.ppm,ok:tr.ok};
-   for(const k of chs)pos.ch[k]=repArr(fixArr(chData(irs[k],k,pos.t0,cal,fs),k),k);repPos(pos);
+   const pos={ch:{},mic:mi,spk,sig:'righe',date:new Date().toISOString(),t0:Math.max(0,start),clk:1};pos.tref={ms:tr.ms,ppm:tr.ppm,ok:tr.ok};
+   for(const k of chs)pos.ch[k]=chData(irs[k],k,pos.t0,cal,fs);pos.tdet=timeDet(tr,starts,chs,tRef,c.mics[mi],fs);if(p===0)M.tlog=[...(M.tlog||[]),{date:pos.date,rep:null,tref:pos.tref,tdet:pos.tdet}].slice(-20);
    M.positions[p]=pos});
   if(fail.length){const f=fail[0],more=fail.length>1?` (anche ${fail.length-1} altro microfono)`:'';
    msg=f.all?`Nessuna misura: il microfono${nm>1?' '+(f.mi+1):''} non sente il segnale di prova${more}. Controlla che sia collegato e scelto nel passo Microfono, che le casse suonino e che il volume dell'amplificatore non sia a zero, poi misura di nuovo.`
     :`Nessuna misura al punto ${f.p+1}: il microfono non sente ${f.chs.map(k=>NAMES[k]).join(', ')}${more}. Controlla che quelle casse suonino (cavi, amplificatore acceso) e misura di nuovo il punto.`;
    if(!outs.some((_,mi)=>!fail.some(x=>x.mi===mi))){A.ev('warn','Calibrazione: '+msg);A.toast('Nessuna misura: il microfono non sente il segnale');return}}
   // sub in più: uno alla volta, con il segnale del canale LFE mandato solo a lui (stessa scala dei tempi degli altri canali)
-  for(const k of (only!=null?[]:extraSubs())){if(cancel)break;
+  const rif=chs.find(k=>k!==3);for(const k of extraSubs()){if(cancel)break;const two=rif!=null,rg2=righeSig(fs,two?2:1),rb2=rgBufs(AC,rg2),ks=two?[rif,k]:[k];
    A.E.measSub=k;await A.applyDSP();await sleep(600);
-   const recs2=activeCapture=await beginPointCapture();if(cancel)break;const t1=AC.currentTime+0.3,src=AC.createBufferSource(),g=AC.createGain();src.buffer=sb;g.gain.value=outGain(k);src.connect(g);
-   g.connect(measOut(),0,A.viaVirt()?A.wch(AC,3):+C().subs.out[k-8]);scheduled.push(src);src.start(t1);
-   const end2=t1+SWEEP_T+GAP;while(AC.currentTime<end2){if(cancel)break;progress=(AC.currentTime-t1)/(end2-t1);msg=`Punto ${pi+1}${nm>1?'–'+Math.min(pts.length,pi+nm):''}: misuro ${NAMES[k]}…`;paintMeas();await sleep(150)}
+   const recs2=activeCapture=await beginPointCapture();if(cancel)break;const t1=AC.currentTime+0.3;
+   ks.forEach((q,i)=>{const src=AC.createBufferSource(),g=AC.createGain();src.buffer=rb2[i];g.gain.value=outGain(q);src.connect(g);g.connect(measOut(),0,q!==k?A.wch(AC,q):A.viaVirt()?A.wch(AC,3):+C().subs.out[k-8]);scheduled.push(src);src.start(t1)});
+   const end2=t1+rg2.secs+0.55;while(AC.currentTime<end2){if(cancel)break;progress=(AC.currentTime-t1)/(end2-t1);msg=`Punto ${pi+1}${nm>1?'–'+Math.min(pts.length,pi+nm):''}: misuro ${NAMES[k]}…`;paintMeas();await sleep(150)}
    if(cancel)break;
-   const outs2=await finishPointCapture(recs2,'P'+(pi+1)+' sub '+k,t1*fs,(t1+SWEEP_T)*fs);
+   const outs2=await finishPointCapture(recs2,'P'+(pi+1)+' sub '+k,t1*fs,(t1+rg2.secs)*fs);
    activeCapture=null;if(cancel)break;
    outs2.forEach(({data,first},mi)=>{const p=pi+mi,pos=M.positions[p];if(!pos||p>=pts.length)return;
-    const sf=Math.round(t1*fs)-first,a=Math.max(0,sf-Math.round(PRE*fs)),b=Math.min(data.length,sf+Math.round((SWEEP_T+GAP)*fs));
-    const ir=CAL.deconvolve(data.subarray(a,b),sweep,fs),o=CAL.onset(ir,fs);let n=0,cnt=0;for(let j=Math.min(ir.length-1,o.peak+Math.round(fs*0.6));j<Math.min(ir.length,o.peak+Math.round(fs*0.9));j++){n+=ir[j]*ir[j];cnt++}
-    const snr=20*Math.log10(o.amp/Math.sqrt(n/Math.max(1,cnt)+1e-30));if(snr<MIN_SNR){warn.push(`${NAMES[k]} al punto ${p+1}: il microfono non lo sente, non salvato`);return}if(snr<25)warn.push(`${NAMES[k]} al punto ${p+1}: segnale debole (${Math.round(snr)} dB)`);
-    pos.ch[k]=chData({ir,o,snr,off:a-sf},k,pos.t0??Math.max(0,o.onset-Math.round(fs*0.002)),c.mics[mi].pts,fs);
-    if(pos.tref&&pos.tref.ok&&starts.length){const sp=tRef-starts[0];if(sp>0){const d=pos.tref.ms/1000/sp*(t1-starts[0]);pos.ch[k].arr-=d;shiftResp(pos.ch[k],d)}}})}
+    const RG=RCRighe.analyze(data,Math.round(t1*fs)-first,rg2);if(!RG.ch)throw rgBad(RG);const x=RG.ch[two?1:0],ir=x.ir,o=CAL.onset(ir,fs),snr=rgS(x);
+    if(snr<MIN_SNR){warn.push(`${NAMES[k]} al punto ${p+1}: il microfono non lo sente, non salvato`);return}if(snr<25)warn.push(`${NAMES[k]} al punto ${p+1}: segnale debole (${Math.round(snr)} dB)`);
+    // dov'è, in questa registrazione, l'inizio comune del punto: lo dice la prima cassa, che ha suonato in tutte e due
+    const a1=two&&pos.ch[rif]?(CAL.onset(RG.ch[0].ir,fs).onset+RG.ch[0].off)/fs-pos.ch[rif].arr:0,st=((pos.t0||0)+(rgOff[p]||0))/fs+a1,ix=st*fs-x.off,i0=Math.max(0,Math.round(ix));
+    const e=chData({ir,o,snr,off:x.off},k,i0,c.mics[mi].pts,fs);e.arr-=a1;shiftResp(e,(ix-i0)/fs);pos.ch[k]=e})}
   if(A.E.measSub){A.E.measSub=0;await A.applyDSP()}
   // controllo: un punto troppo lontano dal principale
   const p0=M.positions[0];
@@ -857,12 +765,11 @@ async function measure(pi,only){let auto=-1;
   const ck=autoCheck();if(ck&&!ck.ok)warn.unshift('controlla i collegamenti (riquadro qui sotto)');
   const next=pts.findIndex((_,i)=>!M.positions[i]);if(next>=0)c.cur=next;
   if(fail.length)warn.unshift(fail.map(f=>`punto ${f.p+1} non salvato (il microfono non sente ${f.all?'niente':f.chs.map(k=>NAMES[k]).join(', ')})`).join(' · '));
-  {const v=subDoubt().filter(x=>x.p>=pi&&x.p<pi+outs.length&&(only==null||x.k===only));if(v.length)warn.push(subText(v))}
+  {const v=subDoubt().filter(x=>x.p>=pi&&x.p<pi+outs.length);if(v.length)warn.push(subText(v))}
   const nDone=pts.filter((_,i)=>M.positions[i]).length,fastDone=c.fast3&&nDone>=Math.min(3,pts.length);
   msg=(warn.length?'Misurato, ma attenzione: '+warn.join(' · '):`✓ Punto fatto.`+(fastDone?' Hai misurato i 3 punti: vai ad Ascolta.':next>=0?` Sposta il microfono al punto ${next+1}.`:' Tutti i punti sono misurati: vai ad Ascolta.'))+(notes.length?' '+TR('Nota:')+' '+notes.join(' · ')+'.':'');
-  if(only!=null&&!warn.length)msg=`${NAMES[only]} rimisurata al punto ${pi+1}.`;
-  if(only==null&&!again&&!warn.length&&!fail.length&&next>=0&&!fastDone&&autoS())auto=next;
-  A.ev('info','Calibrazione: '+msg);window.RCLavoro.nota(only!=null?`${NAMES[only]} rimisurata al punto ${pi+1}.`:`Punto ${pi+1} misurato`,warn);ptToast=warn.length?'Misurato con avvisi: guarda sotto il grafico':'Punto misurato';selPt=null;A.save();
+  if(!again&&!warn.length&&!fail.length&&next>=0&&!fastDone&&autoS())auto=next;
+  A.ev('info','Calibrazione: '+msg);window.RCLavoro.nota(`Punto ${pi+1} misurato`,warn);ptToast=warn.length?'Misurato con avvisi: guarda sotto il grafico':'Punto misurato';selPt=null;A.save();
  }catch(e){msg=capSay(e)||errMsg(e);A.ev('err','Calibrazione: '+e.message)}
  finally{
   for(const src of scheduled){try{src.stop();src.disconnect()}catch{}}
@@ -873,7 +780,7 @@ async function measure(pi,only){let auto=-1;
   if(ptToast&&!$('#cMsg'))A.toast(ptToast);
  }
  if(saved&&auto>=0)autoNext(auto);
- if(saved&&only==null&&C().express&&M&&ARR[C().arr].pts.every((_,i)=>M.positions[i]))await expressFinish()}
+ if(saved&&C().express&&M&&ARR[C().arr].pts.every((_,i)=>M.positions[i]))await expressFinish()}
 /* ---------- modalità Express: finite le misure fa da solo il resto (come i programmi "1 clic"):
    incroci consigliati, bassi su tutti i punti, filtri salvati e accesi nello slot 1, poi la verifica col microfono ---------- */
 async function expressFinish(){const c=C();if(busy)return;busy=true;
@@ -886,34 +793,6 @@ async function expressFinish(){const c=C();if(busy)return;busy=true;
 
 /* ---------- controllo dei collegamenti: due misure brevi, al posto principale e 40 cm più a sinistra ----------
    trova casse che non suonano o suonano poco, volumi molto diversi, centrale e sub scambiati, sinistra e destra scambiati */
-const CHK_T=1.5,CHK_GAP=1.2;let chk0=null;
-async function runCheck(ph){
- if(busy||camOff())return;busy=true;cancel=false;stopLevel();A.stopAll();render();const c=C();
- try{
-  await openMics();await clockHold();const AC=ctxM(),fs=AC.sampleRate,chs=chans();
-  const sweep=CAL.makeSweep(fs,CHK_T),sb=AC.createBuffer(1,sweep.length,fs);sb.getChannelData(0).set(sweep);
-  const recs=recordAll();await sleep(400);
-  const t0=AC.currentTime+0.3,starts=[];
-  chs.forEach((k,i)=>{const s=AC.createBufferSource();s.buffer=sb;const g=AC.createGain();g.gain.value=outGain(k);s.connect(g);g.connect(measOut(),0,A.wch(AC,k));const t=t0+i*(CHK_T+CHK_GAP);s.start(t);starts.push(t)});
-  const end=t0+chs.length*(CHK_T+CHK_GAP)+0.3;
-  while(AC.currentTime<end){if(cancel)break;const i=clamp(Math.floor((AC.currentTime-t0)/(CHK_T+CHK_GAP)),0,chs.length-1);progress=(AC.currentTime-t0)/(end-t0);msg=`Controllo ${ph+1} di 2: suona ${NAMES[chs[i]]}…`;paintMeas();await sleep(150)}
-  const outs=await Promise.all(recs.map(r=>r.stop()));progress=0;
-  if(cancel){msg='Controllo annullato';return}
-  {const o0=outs[0],r=micSel(o0,0,chs,d=>chs.filter((k,i)=>{const sf=Math.round(starts[i]*fs)-o0.first,q1=Math.round(starts[0]*fs)-o0.first-Math.round(fs*0.02);return CAL.levelRise(d,sf,sf+Math.round(CHK_T*fs),q1-Math.round(fs*0.25),q1)>=MIN_RISE}));if(r.pc){msg=pcMsg(c.mics[0].label);A.ev('warn','Controllo collegamenti: '+msg);return}}
-  const {data,first}=outs[0],cal=c.mics[0].pts,P={};
-  chs.forEach((k,i)=>{const sf=Math.round(starts[i]*fs)-first,a=Math.max(0,sf-Math.round(PRE*fs)),b=Math.min(data.length,sf+Math.round((CHK_T+CHK_GAP)*fs));
-   const ir=CAL.deconvolve(data.subarray(a,b),sweep,fs),o=CAL.onset(ir,fs);let n=0,cnt=0;for(let j=Math.min(ir.length-1,o.peak+Math.round(fs*0.6));j<Math.min(ir.length,o.peak+Math.round(fs*0.9));j++){n+=ir[j]*ir[j];cnt++}
-   const res=CAL.response(ir,fs,Math.max(0,o.onset-Math.round(fs*0.002))),gk=outDb(k);
-   P[k]={arr:(o.onset+a-sf)/fs,ir,mag:res.mag.map((v,j)=>v-gk-(cal?CAL.interpLog(cal,GRID[j]):0)),snr:Math.round(20*Math.log10(o.amp/Math.sqrt(n/Math.max(1,cnt)+1e-30)))}});
-  const AR=Q=>Object.fromEntries(Object.entries(Q).map(([k,v])=>[k,[v.arr,v.snr]]));
-  if(ph===0){chk0={P,chs:chs.join(),fs};const r=CAL.checkConn(P,null,chs,{fs});c.check={date:new Date().toISOString(),lay:A.D.dsp.layout,phase:1,ok:false,items:r.items,pairs:[],a0:AR(P)};
-   msg='Prima misura fatta. Ora sposta il microfono di 40 cm verso sinistra (verso la cassa sinistra, guardando lo schermo) e premi il pulsante 2.'}
-  else{if(!chk0||chk0.chs!==chs.join()){msg='Rifai prima la misura 1 al tuo posto.';return}
-   const r=CAL.checkConn(chk0.P,P,chs,{fs});c.check={date:new Date().toISOString(),lay:A.D.dsp.layout,phase:2,ok:r.ok,items:r.items,pairs:r.pairs,a0:AR(chk0.P),a1:AR(P)};
-   msg=r.ok?(r.items.length?'Controllo finito: niente di grave, guarda gli avvisi qui sotto.':'Controllo finito: tutto collegato bene.'):'Controllo finito: c\'è qualcosa da sistemare, guarda qui sotto.';
-   A.ev('info','Controllo collegamenti: '+JSON.stringify({items:r.items,pairs:r.pairs}))}
- }catch(e){msg=errMsg(e);A.ev('err','Controllo collegamenti: '+e.message)}
- finally{busy=false;A.measureEnd();A.save();render()}}
 function autoCheck(){const c=C(),chs=chans(),pts=ARR[c.arr].pts;if(!M)return null;const p0=M.positions[0];if(!p0)return null;
  const p1=pts[1]&&pts[1][0]<0?M.positions[1]:null;
  const P=q=>Object.fromEntries(chs.filter(k=>q.ch[k]).map(k=>[k,{arr:q.ch[k].arr,mag:q.ch[k].mag,snr:q.ch[k].snr,ir:q.ch[k].ir}]));
@@ -931,7 +810,6 @@ function chkBox(){const c=C(),ck=c.check&&c.check.auto&&c.check.lay===A.D.dsp.la
  if(!bad.length&&!warn.length)return`<div class="chkauto"><h4 class="sub">Controllo dei collegamenti${ck.phase===2?' (anche sinistra e destra)':''}</h4>${chkBadges(ck)}</div>`;
  return`<div class="chkauto"><h4 class="sub">Controllo dei collegamenti</h4>${chkBadges(ck)}<ul class="chkl">${ck.items.map(x=>`<li class="${x.sev}"><i>!</i>${esc(chkText(x))}</li>`).join('')}</ul>
   ${bad.length?'<p class="note bad">Sono controlli automatici e possono sbagliare: verifica i cavi e, se serve, rimisura i punti 1 e 2. Se un collegamento fosse davvero sbagliato, la correzione verrebbe calcolata male.</p>':''}</div>`}
-function skipCheck2(){const c=C();if(!chk0||!c.check)return;const r=CAL.checkConn(chk0.P,null,chans(),{fs:chk0.fs});c.check={...c.check,phase:2,ok:r.ok,items:r.items,pairs:[],skipped:true};A.save();msg='Secondo passo saltato: sinistra e destra non sono state controllate.'}
 const nmK=k=>NAMES[k];
 function chkText(x){const k=x.k,v=x.v;switch(x.code){
  case'silent':return`${nmK(k)}: non sono riuscito a sentirla. Controlla il cavo, che l'amplificatore sia acceso e che il canale sia collegato all'uscita giusta.`;
@@ -1038,23 +916,6 @@ function roomPanel(){if(!R)return'';const c=C(),d=c.room||{};let adv=groupAdv(CA
   <div class="row" style="align-items:center;margin:4px 0 0">${inp('l','Lunghezza')}${inp('w','Larghezza')}${inp('h','Altezza')}</div>
   <p class="note">Facoltativo: con le misure della stanza in metri RoomCurve riconosce quale parete crea ogni rimbombo.</p></div>
   <div><h4 class="sub">Posizione delle casse</h4>${placeHtml()}</div></div></div>`}
-
-function vChk(){const c=C(),ck=c.check&&c.check.lay===A.D.dsp.layout?c.check:null,ph=ck&&ck.phase===1&&chk0?1:0;
- const items=ck?ck.items:[],pairs=ck?ck.pairs||[]:[];
- const play=chans().filter(k=>!items.some(x=>x.k===k&&x.code==='silent'));
- const okL=ck&&ck.phase===2?[...(play.length?[`<li class="ok"><i>✓</i>Suonano: ${play.map(k=>A.LBL[k]).join(' ')}</li>`]:[]),...pairs.filter(p=>p.res==='ok').map(p=>`<li class="ok"><i>✓</i>${esc(nmK(p.l))} e ${esc(nmK(p.r))} al posto giusto</li>`)]:[];
- return`<div class="ovg2"><div class="panel"><h3>Controllo dei collegamenti</h3>
-  <p class="note" style="margin-top:0">Prima delle misure RoomCurve controlla i cavi: suona ogni cassa per un secondo e ascolta con il microfono. Due misure brevi, circa ${Math.round(chans().length*(CHK_T+CHK_GAP)*2)} secondi in tutto.</p>
-  <div class="chkart-w">${chkArt(ph)}</div>
-  <ol class="howto"><li${ph===0?' class="cur"':''}><b>Microfono al tuo posto</b>, all'altezza delle orecchie, poi premi 1.</li><li${ph===1?' class="cur"':''}><b>Sposta il microfono di 40 cm verso sinistra</b>, cioè verso la cassa sinistra guardando lo schermo, poi premi 2.</li></ol>
-  <div class="miclive"><span>Microfono</span><div class="mbar"><i data-mm="0"></i></div><b data-ms="0">—</b></div>
-  <div class="prog"><i id="cProg" style="width:${progress*100}%"></i></div><p class="note" id="cMsg">${msgH(msg)}</p>
-  <div class="row">${busy?'<button class="warn" data-c="cancel">Annulla</button>':`<button class="${ph===0?'big':''}" data-c="chk" data-v="0">1 · Misura al tuo posto</button><button class="${ph===1?'big':''}" data-c="chk" data-v="1"${chk0?'':' disabled'}>2 · Misura 40 cm a sinistra</button>${ph===1?'<button class="sm" data-c="chkskip">Salta il passo 2</button>':''}`}</div></div>
- <div class="panel"><h3>Risultato del controllo</h3>${ck?`<ul class="chkl">${items.map(x=>`<li class="${x.sev}"><i>!</i>${esc(chkText(x))}</li>`).join('')}${okL.join('')}</ul>
-  ${ck.phase===1?'<p class="note">Manca la misura 2: sinistra e destra non sono ancora controllate.</p>':ck.skipped?'<p class="note">Sinistra e destra non sono state controllate (passo 2 saltato).</p>':''}
-  ${ck.phase===2&&ck.ok?'<p class="note good">Puoi passare alle misure.</p>':ck.phase===2?'<p class="note bad">Sistema i problemi segnati con ✕ e ripeti il controllo: con un cavo sbagliato la calibrazione verrebbe sbagliata.</p>':''}`:'<p class="empty">Qui comparirà il risultato.</p>'}
-  ${ck&&ck.phase===2&&!ck.skipped?`<h4 class="sub">Posizione delle casse</h4>${placeHtml()}`:''}
-  <p class="note">Il controllo trova: casse che non suonano o suonano poco, volumi molto diversi tra le casse, centrale e sub scambiati, sinistra e destra scambiati (con la misura 2). La polarità (+ e − dei cavi) non si può controllare in modo affidabile con un microfono in stanza: per il sub la calcola la calibrazione.</p></div></div>`}
 
 /* ---------- calcolo dei filtri ---------- */
 /* ---------- peso dei punti dalle distanze (facoltativo: solo con lo zero valido e l'opzione accesa) ----------
@@ -1301,9 +1162,10 @@ function bigUsed(r){let v=0,f=0,k0=null;if(r)for(const [k,x] of Object.entries(r
 const expR=()=>{const h=bigCut(R);return h?{...R,ch:Object.fromEntries(Object.entries(R.ch).map(([k,x])=>[k,{...x,trim:Math.round(((x.trim||0)-h)*10)/10}]))}:R};
 const dB1=x=>(Math.round(x*10)/10).toFixed(1).replace('.',window.RC_LANG==='en'?'.':',');
 // senza lo sblocco, sopra i 2 dB: stesse protezioni, e si dice quanto scende il volume
-function protLine(full){if(bigOn()||!protOn()||!R)return'';const h=bigCut(R),u=bigUsed(R);return`<p class="${full?'note':'wzline'}">${TR(`Protezioni attive sugli aumenti. Il volume più alto possibile è −${dB1(h)} dB, per non saturare: sotto quel punto il tuo volume non cambia.`)}${full?' '+TR(`Usati davvero: ${dB1(u.v)} dB${u.v>0.05?` a ${Math.round(u.f)} Hz (${A.LBL[u.k]})`:''}.`)+' '+TR('Limiti: 3 dB sotto i 50 Hz, 6 dB a 60 Hz, 9 dB a 80 Hz, 3 dB negli alti; nei buchi stretti 2 dB.'):''}</p>`}
+const volTop=h=>h+(A.D.dsp.layout[0]==='2'?3:0);   // in stereo c'è anche il margine per i film a più canali (vedi DSP.engineConfig)
+function protLine(full){if(bigOn()||!protOn()||!R)return'';const h=volTop(bigCut(R)),u=bigUsed(R);return`<p class="${full?'note':'wzline'}">${TR(`Protezioni attive sugli aumenti. Il volume più alto possibile è −${dB1(h)} dB, per non saturare: sotto quel punto il tuo volume non cambia.`)}${full?' '+TR(`Usati davvero: ${dB1(u.v)} dB${u.v>0.05?` a ${Math.round(u.f)} Hz (${A.LBL[u.k]})`:''}.`)+' '+TR('Limiti: 3 dB sotto i 50 Hz, 6 dB a 60 Hz, 9 dB a 80 Hz, 3 dB negli alti; nei buchi stretti 2 dB.'):''}</p>`}
 function bigBox(){const c=C();if(!bigOn())return`<div class="bigb">${protLine(true)}<button class="sm" data-c="bigask">Sblocca l'aumento fino a 12 dB…</button></div>`;
- const u=bigUsed(R),h=bigCut(R);return`<div class="bigb on"><p class="keep"><b>⚠ Aumento fino a 12 dB sbloccato.</b> ${TR(`Usati davvero: ${dB1(u.v)} dB${u.v>0.05?` a ${Math.round(u.f)} Hz (${A.LBL[u.k]})`:''}. Il volume più alto possibile è −${dB1(h)} dB.`)}</p>
+ const u=bigUsed(R),h=volTop(bigCut(R));return`<div class="bigb on"><p class="keep"><b>⚠ Aumento fino a 12 dB sbloccato.</b> ${TR(`Usati davvero: ${dB1(u.v)} dB${u.v>0.05?` a ${Math.round(u.f)} Hz (${A.LBL[u.k]})`:''}. Il volume più alto possibile è −${dB1(h)} dB.`)}</p>
   <p class="note">Limiti fissi: 3 dB sotto i 50 Hz, 6 dB a 60 Hz, 9 dB a 80 Hz, 12 dB da 100 Hz a 1 kHz, poi sempre meno fino a 3 dB negli alti. Valgono per la somma di tutti i filtri. I buchi stretti salgono al massimo di 2 dB.</p>
   <button class="sm" data-c="bigoff">Torna ai limiti normali</button></div>`}
 function bigAsk(){const m=document.getElementById('modal');document.getElementById('mbox').innerHTML=`<h3>Aumento fino a 12 dB: leggi prima</h3><ul class="adyl"><li><b>Più lavoro per casse e amplificatore.</b> 12 dB in più chiedono 16 volte la potenza. A volume alto casse piccole o amplificatori poco potenti possono distorcere o rovinarsi.</li><li><b>Il volume generale scende da solo</b> di quanto la correzione alza, sub compreso, per non saturare. È normale sentire più piano: alza il volume poco alla volta.</li><li><b>Protezioni sempre attive:</b> massimo 3 dB sotto i 50 Hz e negli alti, 6 dB a 60 Hz, limite sulla somma dei filtri, buchi stretti alzati al massimo di 2 dB.</li><li>Se senti distorsione, colpi secchi o fruscii, abbassa subito e torna ai limiti normali.</li><li>Finché non salvi in uno slot, le calibrazioni che hai già restano come sono.</li></ul><div class="row" style="justify-content:flex-end;margin-bottom:0"><button data-a="news-ok">Annulla</button><button class="big" data-c="bigon">Ho capito, sblocca fino a 12 dB</button></div>`;m.hidden=false;setTimeout(()=>{const b=document.querySelector('#mbox [data-a="news-ok"]');if(b)b.focus()},50)}
@@ -1393,7 +1255,7 @@ async function calBuild(p,n,old){const c=C();p.name=calName(n,old);const fir=cal
   if(a.art){p.artch=a.art;p.bassSup=[];p.subOwn=0;p.bassMimo=false;for(const x of [16,17,18,19,20,21,22,23,24,25,26,27,28])fir[x]=null;p.useFir=c.mode!=='peq'}
   c.artMsg=a.err||null;c.artStats=a.art?a.art.stats:a.stats||null}
  calSeal(p);return fir}
-function calBase(old){const c=C(),base=old||A.curPreset(),p=DSP.normPreset(JSON.parse(JSON.stringify(base)));p.listen=old&&old.listen?JSON.parse(JSON.stringify(old.listen)):A.listenSnapshot();p.bassCoord=A.bassCoordOf({bassCoord:c.art});p.calChoice=A.calChoiceOf({calChoice:c,bassCoord:p.bassCoord});p.bassSup=[];p.bassMimo=false;p.artch=null;p.subs={n:1,list:[]};p.subOwn=0;p.limiter={...p.limiter,on:false,auto:false};if(protOn()){p.safeBoost=true;p.tetto=true}else{delete p.safeBoost;delete p.tetto}return p}   // ogni nuova calibrazione parte con limitatore e margine automatico spenti (si accendono a mano in DSP)
+function calBase(old){const c=C(),base=old||A.curPreset(),p=DSP.normPreset(JSON.parse(JSON.stringify(base)));p.listen=old&&old.listen?JSON.parse(JSON.stringify(old.listen)):A.listenSnapshot();p.bassCoord=A.bassCoordOf({bassCoord:c.art});p.calChoice=A.calChoiceOf({calChoice:c,bassCoord:p.bassCoord});p.bassSup=[];p.bassMimo=false;p.artch=null;p.subs={n:1,list:[]};p.subOwn=0;p.limiter={...p.limiter,on:false,auto:false};p.tetto=true;if(protOn())p.safeBoost=true;else delete p.safeBoost;return p}   // ogni nuova calibrazione parte con limitatore e margine automatico spenti (si accendono a mano in DSP)
 async function exportSlot(n){
  R=R||compute();await tryStop();if(!R){A.toast('Fai prima almeno una misura');return}
  const D=A.D,c=C(),old=c.slots[n]&&D.dsp.presets.find(p=>p.id===c.slots[n].id);
@@ -1756,11 +1618,11 @@ function curPt(){const c=C(),pts=ARR[c.arr].pts;if(busy||!M||(M.arr&&M.arr!==arr
  if(!miss.length)c.cur=0;else if(M.positions[c.cur])c.cur=miss[0];return c.cur}
 const allDone=()=>measured().length>=ARR[C().arr].pts.length;
 // 3.16.21 (domanda di Mauro: «perché 2 misure su L e 1 su R?»): mentre misura si dice quante volte suona ogni cassa e perché
-function busySay(i){const n=NAMES[chans()[0]];return`<br><small>${i===0?`È normale: al punto 1 ogni cassa suona ${REP_N} volte, a giro, per controllare i ritardi.`:'È normale: a questo punto ogni cassa suona una volta sola.'}</small><br><small>Alla fine la prima cassa (${n}) suona di nuovo: controlla che microfono e scheda vadano allo stesso passo. Non è un errore.</small>`}
+function busySay(){return`<br><small>È normale: tutte le casse suonano insieme, con un rumore diverso per ognuna. Resta in silenzio.</small>`}
 const autoSel=()=>`<label class="wztimer">Il punto dopo parte da solo <select data-v="autopt" aria-label="Partenza da sola del punto dopo" title="Dopo ogni punto riuscito hai questo tempo per spostare il microfono">${[0,10,15,20,30].map(s=>`<option value="${s}"${autoS()===s?' selected':''}>${s?'dopo '+s+' secondi':'no'}</option>`).join('')}</select></label>`;
 // frase sotto il disegno: cosa fare adesso
 function ptSay(sel,txt){const c=C(),pts=ARR[c.arr].pts,n=measured().length,f3=c.fast3&&n>=Math.min(3,pts.length);
- if(busy&&!autoVol){const i=misPt??c.cur;return`<b>Misuro il punto ${i+1}:</b> <span class="nt">${esc(txt(i))}</span>${busySay(i)}`}
+ if(busy&&!autoVol){const i=misPt??c.cur;return`<b>Misuro il punto ${i+1}:</b> <span class="nt">${esc(txt(i))}</span>${busySay()}`}
  if(CD)return`<span class="cdn" id="cdN" role="timer">${CD.left}</span><b>${`Metti il microfono al punto ${CD.p+1}:`}</b> <span class="nt">${esc(txt(CD.p))}</span><br><small>La misura parte da sola. Per fermarla premi «Ferma il conto» o Esc.</small>`;
  if(sel==null&&M&&M.src==='REW'&&n)return`<b>✓ Misure di REW caricate: ${nCasse(chOf(M))}</b><br><small>Punti letti: ${n}. Per misurare con il microfono cancella prima quelle di REW.</small>`;
  if(sel!=null)return`<b>Punto ${sel+1}, già misurato:</b> <span class="nt">${esc(txt(sel))}</span><br><small>Puoi rimisurarlo o cancellarlo: gli altri punti restano.</small>`;
@@ -1776,7 +1638,7 @@ function wMis(){const c=C();curPt();const pts=ARR[c.arr].pts,done=measured(),sel
   <div class="wzrow wzmisr">${busy?'<button class="warn" data-c="cancel">Annulla la misura</button>':`${rw?'':`<label class="wztimer">Tempo per allontanarti <select data-v="wtimer" aria-label="Attesa prima della misura" title="Secondi di attesa per allontanarti">${[0,2,5,10,15].map(s=>`<option value="${s}"${T===s?' selected':''}>${s?s+' secondi':'subito'}</option>`).join('')}</select></label>${autoSel()}`}${sel!=null?`<button class="pink" data-c="delpt">Cancella il punto ${sel+1}</button>`:''}${done.length<pts.length&&!rw?'<button data-c="skip">Non arrivo a questo punto: salta</button>':''}${sqBtn('mis','Vedi i dettagli')}`}</div></div>
  ${SQ.mis?`<div class="wzright">${last!=null?`<canvas id="cmGraph" class="mgraph" data-p="${last}"></canvas>${GR.dice("Quello che il microfono ha sentito in questo punto, dai bassi (a sinistra) agli acuti (a destra). Un colore per cassa. È normale che le linee siano mosse.")}<div class="leg">${chans().map(k=>`<span><i class="sw" style="background:${COL[k]}"></i> ${A.LBL[k]}</span>`).join('')}</div>`:'<div class="wzempty">Qui compare la risposta di ogni cassa dopo la prima misura.</div>'}
   <div class="miclive"><span>Microfono</span><div class="mbar"><i data-mm="0"></i></div><b data-ms="0">—</b></div>
-  <label class="wztimer">Suono di misura <select data-v="sig" title="Segnale di misura" aria-label="Segnale di misura"><option value="sweep"${C().sig!=='pink'?' selected':''}>〰 Sweep</option><option value="pink"${C().sig==='pink'?' selected':''}>Rumore rosa</option><option value="righe"${C().sig==='righe'?' selected':''}>Rumore rosa veloce (sperimentale)</option></select></label>${zeroBox()}</div>`:''}</div>${busy?'':SQ.mis||SQ.rew?impRow():!done.length?`<p class="wzline rewl">Hai già le misure di REW? <button class="sm" data-c="sq" data-v="rew">Caricale</button></p>`:''}`}
+  ${zeroBox()}</div>`:''}</div>${busy?'':SQ.mis||SQ.rew?impRow():!done.length?`<p class="wzline rewl">Hai già le misure di REW? <button class="sm" data-c="sq" data-v="rew">Caricale</button></p>`:''}`}
 
 /* ---------- 3.19.0 passo «Ascolta»: prima il risultato, poi il grafico ----------
    Si sente la correzione appena calcolata PRIMA di salvarla (A.setTrial): sta solo in memoria e finisce uscendo da Ascolta e Salva.
@@ -1867,8 +1729,8 @@ function softNote(){const c=C();if(c.intensity!=='soft'||!R||!R.softBig)return''
    - il riferimento di tempo o le 3 misure di fila dicono che il tempo è saltato;
    - tra un punto e l'altro la differenza di arrivo L/R cambia più di quanto è possibile spostando il microfono di quei centimetri;
    - misure passate dal motore (WASAPI esclusivo, ASIO) prima della 3.16.21, senza un controllo riuscito. */
-function timeBad(){if(!M||!M.positions||M.src==='REW')return'';const P=M.positions,p0=P[0];if(!p0)return'';const sure=(p,i)=>p.tb||p.tref&&p.tref.ok&&(i>0||!p.rep||p.rep.ok);
- if(!p0.tb&&((p0.tref&&!p0.tref.ok)||(p0.rep&&!p0.rep.ok)))return'jump';
+function timeBad(){if(!M||!M.positions||M.src==='REW')return'';const P=M.positions,p0=P[0];if(!p0)return'';const sure=(p,i)=>p.tref&&p.tref.ok&&(i>0||!p.rep||p.rep.ok);
+ if((p0.tref&&!p0.tref.ok)||(p0.rep&&!p0.rep.ok))return'jump';
  const pts=(ARR[(M.arr||'').split('|')[0]]||ARR[C().arr]||{pts:[]}).pts,df=p=>p&&p.ch[0]&&p.ch[1]&&p.ch[0].arr!=null&&p.ch[1].arr!=null?p.ch[1].arr-p.ch[0].arr:null,d0=df(p0);
  // limite: 2 volte lo spostamento diviso la velocità del suono, con metà in più per chi mette il microfono a occhio
  if(d0!=null&&P.some((p,i)=>{if(!i||!p||!pts[i])return false;const d=df(p);return d!=null&&Math.abs(d-d0)>3*Math.hypot(...pts[i].slice(0,3))/343+0.0008}))return'points';
@@ -2022,7 +1884,7 @@ async function render(){
  document.body.classList.toggle('wzon',W);
  if(W){const st=c.step;body=st==='out'?wOut():st==='imp'?wImp():st==='mic'?await wMic():st==='via'?await wVia():st==='cas'?wCas():st==='vol'?wVol():st==='dis'?wDis():st==='mis'?wMis():st==='fil'?filPage():wEsp();
   $('#calView').innerHTML=`<div class="wzshell"><div class="wz">${wzBar()}<div class="wzbody wz-${st}">${body}</div>${wzNav()}</div></div>`}
- else if(c.step==='geo')body=window.RCGeo?window.RCGeo.html():'';else if(c.step==='imp')body=await vImp();else if(c.step==='mic')body=await vMic();else if(c.step==='cas')body=wCas();else if(c.step==='vol')body=vVol();else if(c.step==='chk')body=vChk();else if(c.step==='dis')body=vDis();else if(c.step==='mis')body=vMis();else if(c.step==='fil')body=filPage();else body=vEsp();
+ else if(c.step==='geo')body=window.RCGeo?window.RCGeo.html():'';else if(c.step==='imp')body=await vImp();else if(c.step==='mic')body=await vMic();else if(c.step==='cas')body=wCas();else if(c.step==='vol')body=vVol();else if(c.step==='dis')body=vDis();else if(c.step==='mis')body=vMis();else if(c.step==='fil')body=filPage();else body=vEsp();
  if(!W)$('#calView').innerHTML=c.step==='geo'?body:((A.D&&A.D.ui==='expert')?'':'<button class="sm wzback2" data-c="wizard">← Procedura guidata</button>')+wzBar()+(c.step==='fil'||c.step==='esp'?timeNote():'')+body+wzNav();
  if(c.step==='mis'&&!busy&&M?.layout===A.D.dsp.layout){
   window.RCHealth?.($(W?'#calView .wzbody':'#calView'),M,[...chans(),...extraSubs()],MIN_SNR,(name,data)=>A.X.saveText(name,data));
@@ -2051,7 +1913,7 @@ function artBox(){if(R&&R.artFew&&C().art.on)return`<p class="note bad">Bassi co
   <p class="note">Le casse d'appoggio non vengono mai alzate (solo abbassate), hanno un passa-alto di protezione e ricevono solo i bassi sotto l'incrocio.</p></details>
   <canvas id="bassGraph" class="rtgraph" style="width:100%;height:240px" aria-label="Bassi su tutti i punti prima e dopo"></canvas><div class="leg big">${gBefAft()}${M&&M.vbass?GR.voce(GC.misurato,'Misurato con il microfono'):''}</div>${GR.dice("I bassi in ogni posto misurato. Più le linee verdi stanno vicine tra loro, più i bassi sono uguali per tutti.")}
   <div class="row xp" style="align-items:center;margin:6px 0 0"><button data-c="vbass"${busy?' disabled':''}>Verifica i bassi</button><label class="chk" style="margin:0;white-space:nowrap">al punto <select data-v="vbpt">${(M?M.positions:[]).map((p,i)=>p?`<option value="${i}"${i===vbPt?' selected':''}>${i+1}${M.vbass&&M.vbass[i]?' ✓':''}</option>`:'').join('')}</select></label>${M&&M.vbass&&Object.keys(M.vbass).length?'<button class="sm" data-c="vbassx">Cancella le verifiche</button>':''}</div>
-  <p class="note xp">Dopo aver salvato in uno slot: metti il microfono su un punto e premi Verifica. Lo sweep passa dalla correzione e la linea più scura (bianca nel tema scuro) mostra i bassi veri in quel punto, da confrontare con la previsione verde.</p>`}
+  <p class="note xp">Dopo aver salvato in uno slot: metti il microfono su un punto e premi Verifica. Il rumore di misura passa dalla correzione e la linea più scura (bianca nel tema scuro) mostra i bassi veri in quel punto, da confrontare con la previsione verde.</p>`}
 // uscite occupate: se la correzione gira (WASAPI o ASIO) si usa la mappa vera dell'uscita data dal motore, non l'ordine della scheda virtuale
 function outBaseNow(){const st=A.E&&A.E.running&&A.E.st;return!(A.camMode&&A.camMode())&&st&&Array.isArray(st.outputBase)&&st.outputBase.length?st.outputBase:null}
 function subsPanel(mx){const c=C(),s=c.subs,base=outBaseNow(),nOut=base?base.length:Math.max(8,mx||8,16),ord=base||window.CinemaCamilla.orderOf('wav',Math.min(8,mx||8)),lay=A.chList();
@@ -2085,7 +1947,7 @@ async function vImp(){const c=C(),D=A.D;A.audio();const AC=A.AC,all=A.chList();
   <li><b>Misura</b>: misura tutti i punti. Più punti = correzione valida per una zona più grande.</li>
   <li><b>Curva</b>: la curva obiettivo (curva X di riferimento) si trascina con il mouse; sotto il grafico c'è scritto fin dove si corregge.</li>
   <li><b>Salva</b>: salva fino a 4 versioni negli slot e passa dall'una all'altra al volo.</li></ol>
-  <p class="note">Una misura completa con 9 punti e 6 canali dura circa ${Math.round(9*chans().length*(SWEEP_T+GAP)/60)} minuti con un solo microfono.</p></div></div>`}
+  <p class="note">Una misura completa con 9 punti e 6 canali dura circa ${Math.max(1,Math.round(9*(ptSecs()+15)/60))} minuti con un solo microfono, compreso il tempo per spostarlo.</p></div></div>`}
 
 async function vMic(){const c=C(),devs=await micDevices();if(window.RCMac&&RCMac.on())micPick(devs);
  const rows=c.mics.map((m,i)=>`<div class="microw"><div class="micid">${window.RCArt.mic(m.orient)}<b>Microfono ${i+1}</b></div>
@@ -2138,9 +2000,9 @@ function vMis(){const c=C();curPt();const pts=ARR[c.arr].pts,done=measured(),nm=
   ${last!=null&&!busy?timeBox(last):''}
   ${chkBox()}
   <label class="chk"><input type="checkbox" data-v="express"${c.express?' checked':''}> <span><b>Veloce: finisco e salvo da solo</b><small>dopo l'ultimo punto calcolo incroci e bassi e salvo nel posto 1</small></span></label>${rewIn()?'':autoSel()}
-  <p class="note">Ogni punto dura circa ${Math.round(chans().length*(SWEEP_T+GAP)+SWEEP_T+TREF_GAP+tbSecs())} s: silenzio in stanza. Tocca un punto (sul disegno o nei numeri sotto) per vederlo, rimisurarlo o cancellarlo.</p><p class="note">Il punto 1 dura circa ${Math.round(pt1Secs())} s: ogni cassa suona ${REP_N} volte, la seconda e la terza più corte, per controllare che i ritardi siano uguali.</p></div></div>
- <div class="mbtns">${busy?'<button class="warn" data-c="cancel">Annulla la misura</button>':`${done.length<pts.length?`<button data-c="skip" title="Per i punti che non si possono raggiungere (per esempio dentro il muro)">Salta questo punto</button>`:''}<details class="mism" id="misMore"${misMore?' open':''}><summary>Vedi i dettagli<small>segnale di prova, importa, cancella</small></summary><div class="mismr"><label>Segnale <select data-v="sig" title="Segnale di misura" aria-label="Segnale di misura"><option value="sweep"${C().sig!=='pink'?' selected':''}>〰 Sweep</option><option value="pink"${C().sig==='pink'?' selected':''}>Rumore rosa</option><option value="righe"${C().sig==='righe'?' selected':''}>Rumore rosa veloce (sperimentale)</option></select></label><button class="sm" data-c="import" title="File di misure esportato da RoomCurve (.json)">Importa misure di RoomCurve</button>${impOne().replace(/<button class="allmb"[\s\S]*?<\/button>/,'')}${done.length?'<button class="sm" data-c="clear">Cancella tutto</button>':''}</div></details>
-  ${sel!=null?`<span class="remone"><select id="remCh" aria-label="Cassa da rimisurare">${chans().map(k=>`<option value="${k}">${A.LBL[k]}</option>`).join('')}</select><button class="pink" data-c="remch">Rimisura solo questa cassa</button></span><button class="pink" data-c="delpt">Cancella il punto (${sel+1})</button>`:''}`}
+  <p class="note">Ogni punto dura circa ${ptSecs()} s: tutte le casse suonano insieme. Silenzio in stanza. Tocca un punto (sul disegno o nei numeri sotto) per vederlo, rimisurarlo o cancellarlo.</p></div></div>
+ <div class="mbtns">${busy?'<button class="warn" data-c="cancel">Annulla la misura</button>':`${done.length<pts.length?`<button data-c="skip" title="Per i punti che non si possono raggiungere (per esempio dentro il muro)">Salta questo punto</button>`:''}<details class="mism" id="misMore"${misMore?' open':''}><summary>Vedi i dettagli<small>importa, cancella</small></summary><div class="mismr"><button class="sm" data-c="import" title="File di misure esportato da RoomCurve (.json)">Importa misure di RoomCurve</button>${impOne().replace(/<button class="allmb"[\s\S]*?<\/button>/,'')}${done.length?'<button class="sm" data-c="clear">Cancella tutto</button>':''}</div></details>
+  ${sel!=null?`<button class="pink" data-c="delpt">Cancella il punto (${sel+1})</button>`:''}`}
   <span class="sp1"></span>${busy?'':'<span class="wzimp one"><button class="allmb" data-c="allmeas">📈 Tutte le misure</button></span>'}</div>`}
 function drawMeas(){const cv=$('#cmGraph');if(!cv||!M)return;const p=M.positions[+cv.dataset.p];if(!p)return;
  const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
@@ -2508,7 +2370,7 @@ document.addEventListener('click',window.RCLavoro.su('c',async e=>{const t=e.tar
    if(d&&d.c&&d.M){const keep={slots:c.slots,slotNames:c.slotNames,mics:c.mics,seen:c.seen,classic:c.classic,autoPt:c.autoPt,timer:c.timer};for(const k of Object.keys(c))delete c[k];Object.assign(c,keep,d.c);c.sourceSlotId=p.id;p.bassCoord=A.bassCoordOf({bassCoord:c.art});A.syncCalChoice();if(d.M.layout)A.D.dsp.layout=d.M.layout}
    M=null;R=null;mimoKey='';mimoRes=null;await saveM();ensure();c.cur=0;c.hasMic=true;delete c.savedKey;A.save();A.toast('Stesse scelte di prima: metti il microfono al punto 1. La calibrazione salvata resta al suo posto.');goTo('mis');return}
   case'lrsep':c.linkLR=!t.checked;A.save();R=null;break;
-  case'zero':c.zeroOpen=true;measureZero();return;case'nullt':nullTest();return;case'seqopen':c.seqOpen=!c.seqOpen;A.save();return;case'nullx':delete c.nullT;nMsg='';R=null;A.save();break;case'sqcen':if(c.seqSkip)delete c.seqSkip.center;c.seqCen=new Date().toISOString();A.save();break;case'sqcenx':delete c.seqCen;A.save();break;case'sqskip':c.seqSkip=Object.assign({},c.seqSkip,{[t.dataset.k]:true});if(t.dataset.k==='zero')zMsg='';if(t.dataset.k==='null')nMsg='';A.save();break;case'squnskip':if(c.seqSkip)delete c.seqSkip[t.dataset.k];zMsg=t.dataset.k==='zero'?'':zMsg;nMsg=t.dataset.k==='null'?'':nMsg;A.save();break;case'phskip':{const o=c.phSkip||{};c.phSkip=Object.keys(o).some(k=>o[k])?{}:{B:true,C:true};R=null;A.save();break}
+  case'nullt':nullTest();return;case'seqopen':c.seqOpen=!c.seqOpen;A.save();return;case'nullx':delete c.nullT;nMsg='';R=null;A.save();break;case'sqcen':if(c.seqSkip)delete c.seqSkip.center;c.seqCen=new Date().toISOString();A.save();break;case'sqcenx':delete c.seqCen;A.save();break;case'sqskip':c.seqSkip=Object.assign({},c.seqSkip,{[t.dataset.k]:true});if(t.dataset.k==='zero')zMsg='';if(t.dataset.k==='null')nMsg='';A.save();break;case'squnskip':if(c.seqSkip)delete c.seqSkip[t.dataset.k];zMsg=t.dataset.k==='zero'?'':zMsg;nMsg=t.dataset.k==='null'?'':nMsg;A.save();break;case'phskip':{const o=c.phSkip||{};c.phSkip=Object.keys(o).some(k=>o[k])?{}:{B:true,C:true};R=null;A.save();break}
   case'zerox':delete c.zero;zMsg='';R=null;A.save();break;
   case'zopen':c.zeroOpen=!e.target.closest('details').open;A.save();return;
   case'allmeas':mzOpen();return;
@@ -2519,9 +2381,7 @@ document.addEventListener('click',window.RCLavoro.su('c',async e=>{const t=e.tar
   case'outok':delete A.D.eng.outGuess;A.save();(A.startCorr||A.startEngine)();goTo(c.prima?'via':'imp');return;
   case'fine':A.save();location.hash='sinottico';return;
   case'step':if(busy){A.toast('Aspetta la fine della misura');return}stopLevel();msg='';zMsg='';nMsg='';selPt=null;c.seen[c.step]=true;if(c.step==='geo'&&t.dataset.s!=='geo')c.hasMic=true;c.step=t.dataset.s;A.save();if(!['mic','vol','mis','chk'].includes(c.step))closeMics();break;
-  case'chk':runCheck(+t.dataset.v);render();return;
   case'finish':if(c.express){expressFinish();return}stopLevel();msg='';c.seen[c.step]=true;c.step='fil';A.save();break;
-  case'chkskip':skipCheck2();break;
   case'lay':A.D.dsp.layout=t.dataset.v;A.save();A.applyDSP();R=null;A.tryAuto();if(c.prima&&!c.seen.imp){c.seen.imp=true;c.layAuto=1;goTo('via');return}break;
   case'subn':{const s=C().subs;s.n=+t.dataset.v;s.out=(s.out||[]).slice(0,s.n-1);A.save();R=null;break}
   case'calfile':{const i=+t.dataset.i,r=await A.X.openText(['txt','cal','frd']);if(!r)return;const p=CAL.parseCal(r.text);if(p.pts.length<10){A.toast('File di calibrazione non riconosciuto');return}
@@ -2537,7 +2397,6 @@ document.addEventListener('click',window.RCLavoro.su('c',async e=>{const t=e.tar
   case'v3':V3.mode=t.dataset.m;if(t.dataset.y!=null){V3.yaw=+t.dataset.y;V3.pitch=+t.dataset.p}break;
   case'pt':{if(busy||dragMoved)return;const i=+t.dataset.i;if(c.step==='dis'){c.step='mis';c.cur=i;selPt=null}else if(M&&M.positions[i]){selPt=selPt===i?null:i}else{c.cur=i;selPt=null}A.save();break}
   case'remeas':if(selPt!=null){c.cur=selPt;measure(selPt);return}break;
-  case'remch':if(selPt!=null&&M&&M.positions[selPt]){const k=+($('#remCh')||{}).value;measure(selPt,k);return}break;
   case'tcopy':{const x=timeText(M).join('\n');try{await navigator.clipboard.writeText(x);A.toast('Dati copiati: incollali in un messaggio')}catch(e){A.toast('Non riesco a copiare: usa il pacchetto di aiuto (Impostazioni)')}return}
   case'delpt':if(selPt==null||!M)return;if(!confirmed(t))return;M.positions[selPt]=null;await saveM();R=null;c.cur=selPt;msg=`Punto ${selPt+1} cancellato: misuralo di nuovo.`;selPt=null;break;
   case'wint':c.intensity=t.dataset.v;A.save();R=null;msg='Ricalcolo…';render();return;
@@ -2712,7 +2571,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.closest('#calView'
    grp.base=t.value;grp.pts=CAL.targetPts(t.value);if(c.same&&selG!=='sub'&&c.groups.sub){c.groups.sub.base=t.value;c.groups.sub.pts=CAL.targetPts(t.value)}break;
   case'exptaps':c.expTaps=+t.value||0;A.save();return;
   case'vq':{const d=goalOf({vq:t.value})-goalOf(c);c.vq=t.value;if(d&&Object.keys(c.volRead||{}).length){c.level=testLevel(Math.max(-52,Math.min(-6,c.level+d)));for(const k in c.volRead)if(c.volRead[k]!=null)c.volRead[k]=Math.round((c.volRead[k]+d)*10)/10}A.save();render();A.toast('Volume delle prove cambiato: vale dalla prossima misura');return}
-  case'wtimer':c.timer=+t.value;A.save();return;case'autopt':c.autoPt=+t.value;A.save();return;case'sig':c.sig=['pink','righe'].includes(t.value)?t.value:'sweep';A.save();if(c.sig==='righe'){A.toast('Rumore rosa veloce, sperimentale: tutte le casse suonano insieme e ogni punto dura circa un terzo. Se qualcosa non torna, rifai con lo sweep.');render();return}A.toast(c.sig==='pink'?'Rumore rosa: più dolce da sentire, ma meno preciso dello sweep, soprattutto se le casse distorcono. Per la calibrazione vera usa lo sweep.':'Misure con lo sweep: il metodo più preciso');return;
+  case'wtimer':c.timer=+t.value;A.save();return;case'autopt':c.autoPt=+t.value;A.save();return;
   case'express':c.express=t.checked;A.save();return;
   case'mimo':c.art.mimo=t.checked;A.syncBassCoord();mimoKey='';R=null;break;
   case'bm':c.bm.on=t.checked;break;case'xo':c.bm.xover=+t.value;break;

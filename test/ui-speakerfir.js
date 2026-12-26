@@ -131,8 +131,6 @@ const cfg0 = x => ({ eng: { outName: 'Scheda USB', mode: 'exclusive', modeSet: t
     await pg.evaluate(m => { location.hash = 'calibrazione'; return window.__calSetM(m); }, M); await pg.waitForTimeout(500);
     { const r = await save(); ok(r.spk === '', 'lo slot ricorda com\'erano le misure (senza), non com\'è adesso (accesa): ' + JSON.stringify(r)); ok(/senza/.test(await banner(pg)), 'e l\'avviso resta'); }
     ok(/non è in questi file/.test(await pg.textContent('#calView')), 'chi esporta i filtri della stanza sa che la correzione della cassa non c\'è dentro');
-    // rimisurare una cassa sola mescolerebbe casse corrette e non: rifiutato, le misure restano
-    { const r = await pg.evaluate(async () => { window.__app.D.eng.mode = 'shared'; window.__calGo('mis'); await new Promise(r => setTimeout(r, 400)); document.querySelector('#calView [data-c="pt"][data-i="0"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); await new Promise(r => setTimeout(r, 400)); const b = document.querySelector('#calView [data-c="remch"]'); if (b) b.click(); await new Promise(r => setTimeout(r, 600)); return { n: window.__calM().positions.filter(Boolean).length, msg: document.querySelector('#toast').textContent, one: !!b, meas: window.__app.E.measuring }; }); ok(r.one && r.n === 2 && /punto intero/.test(r.msg) && !r.meas, 'una cassa sola non si mescola con misure fatte senza: ' + JSON.stringify(r)); }
     // misure nuove con il filtro: si salva e l'avviso sparisce
     { const id = await pg.evaluate(() => window.__app.D.spk.id); M.positions.forEach(p => { p.spk = id; }); await pg.evaluate(m => window.__calSetM(m), M); await pg.waitForTimeout(400); ok(/salva/i.test(await banner(pg)) && !/rimisurata/.test(await banner(pg)), 'rimisurato: l\'avviso chiede solo di salvare'); const r = await save(); ok(r.spk === id && await banner(pg) === '', 'salvato: avviso sparito ' + JSON.stringify(r)); }
     M.positions[1].spk = ''; await pg.evaluate(m => window.__calSetM(m), M); await pg.waitForTimeout(400); ok(/in memoria/.test(await banner(pg)), 'misure mescolate: lo dice prima di salvare');
@@ -167,12 +165,12 @@ const cfg0 = x => ({ eng: { outName: 'Scheda USB', mode: 'exclusive', modeSet: t
     console.log('Misura della stanza con la scheda condivisa: il filtro della cassa c\'è anche lì');
     /* Il suono passa dal vivo: se il computer è troppo carico il browser perde pezzi di audio (visto: buchi da 12 a 70 ms) e la misura non vale.
        RoomCurve se ne accorge dai ritardi ripetuti e lo dice: qui si controlla che lo dica davvero, poi si rimisura come farebbe chi lo usa. */
-    const good = async f => { for (let i = 1; ; i++) { const r = await loop(f); if (!r.mag || (r.rep && r.rep.ok && r.tref && r.tref.ok)) return r;
+    const good = async f => { for (let i = 1; ; i++) { const r = await loop(f); if (!r.mag || r.tref && r.tref.ok) return r;
       ok(/rimisura il punto/.test(r.msg), `audio interrotto dal computer (${r.rep && r.rep.ms} ms persi): RoomCurve lo dice e chiede di rimisurare`); if (i === 4) { ok(false, 'computer troppo carico: 4 misure interrotte di fila'); return r; } } };
     const a = await good(false), b = await good(true);
     ok(a.mag && b.mag, 'le due misure sono riuscite' + (a.mag && b.mag ? '' : ': ' + (a.mag ? b.msg : a.msg)));
     if (!a.mag || !b.mag) return;
-    ok(/ogni cassa suona 3 volte, a giro/.test(a.during) && /suona di nuovo/.test(a.during) && /Non è un errore/.test(a.during), 'mentre misura spiega perché la prima cassa suona di nuovo');
+    ok(/tutte le casse suonano insieme/.test(a.during), 'mentre misura spiega che le casse suonano insieme');
     ok(a.spk === '' && b.spk && b.spk === b.id, 'ogni misura ricorda se il filtro era acceso');
     const hr = SF.headroom({ 0: want });
     for (const k of [0, 1]) { let worst = 0; SF.GRID.forEach((f, i) => { if (f >= 100 && f <= 15000) worst = Math.max(worst, Math.abs(b.mag[k][i] - a.mag[k][i] - want.corr[i] + hr)); }); ok(worst < 0.3, `cassa ${k + 1}: con − senza = filtro calcolato (scarto massimo ${worst.toFixed(3)} dB)`); }

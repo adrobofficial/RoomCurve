@@ -17,22 +17,22 @@ let fail = 0, n = 0; const ok = (c, m) => { n++; if (!c) fail++; console.log((c 
       navigator.mediaDevices.getUserMedia = async () => dst.stream; location.hash = '#calibrazione'; await new Promise(r => setTimeout(r, 300)); window.__calGo('mis'); });
     const w = ms => pg.waitForTimeout(ms), big = () => pg.innerText('#avanti .wznext'), pts = () => pg.evaluate(() => ((window.__calM() || {}).positions || []).filter(Boolean).length), cd = () => pg.evaluate(() => (document.getElementById('cdN') || {}).textContent || '');
     const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return Date.now() - t; await w(100); } return null; };
-    // il tempo tra scheda e microfono salta di 3 ms tra una cassa e l'altra: con lo sweep la differenza sarebbe sbagliata di 3 ms
-    if (sig === 'salto') { await pg.evaluate(() => { const c = window.__app.D.calib; c.sig = 'sweep'; c.autoPt = 0; }); await w(700); await pg.click('#avanti .wznext');
-      await until(() => pg.evaluate(() => /misuro [^:…]*destr/i.test(document.body.innerText)), 20000); await pg.evaluate(() => { const t = window.__app.AC.currentTime; for (const [D, d] of window.__dly) D.delayTime.setValueAtTime(d + 0.003, t); }); await until(async () => await pts() === 1, 60000);
-      const r = await pg.evaluate(() => { const M = window.__calM() || {}, p = (M.positions || [])[0]; return p ? { tb: p.tb, tref: p.tref, tb: p.tb, d: (p.ch[1].arr - p.ch[0].arr) * 1000, msg: (document.querySelector('#cMsg') || {}).textContent } : { msg: document.querySelector('#calView').innerText.slice(0, 400) }; });
-      ok(!!r.tb && Math.abs(r.d - 0.4) < 0.03, `salto di 3 ms durante lo sweep: differenza vera 0,400 ms, letta ${r.d && r.d.toFixed(3)} ${JSON.stringify(r.tb)} ${JSON.stringify(r.tref)}`); ok(/corretto con le casse/.test(r.msg || ''), 'lo dice: ' + (r.msg || '').slice(0, 220)); ok(!errs.length, 'salto: nessun errore ' + (errs[0] || '')); await pg.close(); return !!r.tb && Math.abs(r.d - 0.4) < 0.03; }
-    if (sig) { await pg.evaluate(() => { window.__app.D.calib.sig = 'righe'; window.__app.D.calib.autoPt = 0; }); await w(700); const T0 = Date.now(); await pg.click('#avanti .wznext'); await until(async () => await pts() === 1, 40000);
+    // il tempo tra scheda e microfono scivola di 0,1 ms a metà misura: le casse suonano insieme, quindi la differenza tra loro resta quella vera
+    if (sig === 'salto') { await pg.evaluate(() => { window.__app.D.calib.autoPt = 0; }); await w(700); await pg.click('#avanti .wznext');
+      await until(() => pg.evaluate(() => /suonano insieme…/.test((document.querySelector('#cMsg') || {}).textContent || '')), 20000); await w(2400); await pg.evaluate(() => { const t = window.__app.AC.currentTime; for (const [D, d] of window.__dly) D.delayTime.setValueAtTime(d + 0.0001, t); }); await until(async () => await pts() === 1, 60000);
+      const r = await pg.evaluate(() => { const M = window.__calM() || {}, p = (M.positions || [])[0]; return p ? { d: (p.ch[1].arr - p.ch[0].arr) * 1000, ppm: p.tref.ppm } : { msg: document.querySelector('#calView').innerText.slice(0, 400) }; });
+      ok(Math.abs(r.d - 0.4) < 0.03, `il tempo scivola di 0,1 ms durante la misura: differenza vera 0,400 ms, letta ${r.d && r.d.toFixed(3)} (${r.ppm} ppm) ${r.msg || ''}`); ok(!errs.length, 'salto: nessun errore ' + (errs[0] || '')); await pg.close(); return Math.abs(r.d - 0.4) < 0.03; }
+    if (sig) { await pg.evaluate(() => { window.__app.D.calib.sig = 'sweep'; window.__app.D.calib.autoPt = 0; }); await w(700); const T0 = Date.now(); await pg.click('#avanti .wznext'); await until(async () => await pts() === 1, 40000);
       const r = await pg.evaluate(() => { const p = ((window.__calM() || {}).positions || [])[0]; return p ? { sig: p.sig, d: (p.ch[1].arr - p.ch[0].arr) * 1000, snr: [p.ch[0].snr, p.ch[1].snr] } : { msg: document.querySelector('#calView').innerText.slice(0, 400) }; });
-      ok(r.sig === 'righe' && Math.abs(r.d - 0.4) < 0.03, `rumore rosa veloce: punto in ${((Date.now() - T0) / 1000).toFixed(1)} s, differenza vera 0,400 ms, letta ${r.d && r.d.toFixed(3)} ${r.msg || ''}`); await w(700); ok(!(await cd()), 'partenza da sola su «no»: non parte niente'); ok(!errs.length, 'rumore veloce: nessun errore ' + (errs[0] || '')); await pg.close(); return !!r.sig; }
+      ok(r.sig === 'righe' && Math.abs(r.d - 0.4) < 0.03, `anche chi aveva scelto lo sweep misura con il rumore rosa a righe: punto in ${((Date.now() - T0) / 1000).toFixed(1)} s, differenza vera 0,400 ms, letta ${r.d && r.d.toFixed(3)} ${r.msg || ''}`); await w(700); ok(!(await cd()), 'partenza da sola su «no»: non parte niente'); ok(!errs.length, 'rumore veloce: nessun errore ' + (errs[0] || '')); await pg.close(); return !!r.sig; }
     // audio perso dal computer carico: RoomCurve lo dice e non parte da solo. La prova si ripete
     const lost = async () => { const t = await pg.evaluate(() => (document.querySelector('#cMsg') || {}).textContent || ''); ok(!(await cd()) && /punto non salvato|attenzione|rimisura/i.test(t), `${ui}: audio perso, lo dice e si ferma: ${t.slice(0, 160)}`); await pg.close(); return false; };
     await w(700); ok(/Misura il punto 1/.test(await big()), `${ui}: si parte dal punto 1`); const T = Date.now(); await pg.click('#avanti .wznext'); await until(async () => await pts() === 1, 60000); const s1 = (Date.now() - T) / 1000;
-    ok(s1 > 23 && s1 < 32, `${ui}: punto 1 stereo in ${s1.toFixed(1)} s, controllo dei tempi compreso`);
+    ok(s1 > 4 && s1 < 13, `${ui}: punto 1 stereo in ${s1.toFixed(1)} s (prima circa 32)`);
     const m = await pg.evaluate(() => { const M = window.__calM(), p = M.positions[0]; return { lp: M.lp, rep: p.rep, tref: p.tref, d: (p.ch[1].arr - p.ch[0].arr) * 1000 }; });
-    ok(m.lp === 1, `${ui}: misura nuova, ritardo dalla fase`); ok(m.rep && m.rep.n === 3 && m.rep.v[0].length === 3 && m.rep.v[0].every(v => v != null), `${ui}: tre passate lette tutte ${JSON.stringify(m.rep && m.rep.v)}`);
+    ok(m.lp === 1, `${ui}: misura nuova, ritardo dalla fase`); ok(!m.rep && m.tref && m.tref.ok, `${ui}: una passata sola, orologi ${JSON.stringify(m.tref)}`);
     // il computer carico può perdere audio: in quel caso il programma avvisa e non deve partire da solo
-    if (!m.tb && !(m.rep.ok && m.tref.ok)) { console.log('   audio interrotto dal computer: ripeto'); ok(!(await cd()), `${ui}: con un avviso non parte da solo`); await pg.close(); return false; }
+    if (!m.tref.ok) { console.log('   audio interrotto dal computer: ripeto'); ok(!(await cd()), `${ui}: con un avviso non parte da solo`); await pg.close(); return false; }
     ok(Math.abs(m.d - 0.4) < 0.03, `${ui}: differenza vera 0,400 ms, letta ${m.d.toFixed(3)}`);
     ok(await until(async () => +(await cd()) > 0, 3000) != null && /Parti subito/.test(await big()) && /Metti il microfono al punto 2/.test(await pg.innerText('#calView')), `${ui}: parte il conto per il punto 2`); if (process.env.FOTO) await pg.screenshot({ path: `${process.env.FOTO}/conto-${ui}.png` });
     await pg.keyboard.press('Escape'); await w(400); ok(!(await cd()) && /Misura il punto 2/.test(await big()) && await pts() === 1, `${ui}: Esc ferma il conto`); await w(11000); ok(await pts() === 1 && /Misura il punto 2/.test(await big()), `${ui}: fermato resta fermo`);
@@ -49,7 +49,6 @@ let fail = 0, n = 0; const ok = (c, m) => { n++; if (!c) fail++; console.log((c 
     await pg.evaluate(() => { location.hash = '#sinottico'; }); await w(500); ok(/Rifai con le stesse scelte/.test(await pg.innerText('#avanti')) || !(await pg.evaluate(() => window.__strada().end)), `${ui}: c'è anche in Volume`);
     ok(!errs.length, `${ui}: nessun errore ${errs[0] || ''}`); await pg.close(); return true; };
   for (const ui of process.env.SOLO ? [] : ['expert']) for (let i = 0; i < 3; i++) if (await run(ui)) break;
-  await run('expert', 'righe');
-  for (let i = 0; i < 3; i++) if (await run('expert', 'salto')) break;
+  await run('expert', 'righe'); for (let i = 0; i < 3; i++) if (await run('expert', 'salto')) break;
   await br.close(); srv.close(); console.log(`\naccorciamenti: ${n - fail}/${n} prove superate`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error('NO: ' + (e && e.stack || e)); process.exit(1); });
