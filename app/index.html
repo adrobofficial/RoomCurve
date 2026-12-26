@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="signal-flow.css">
 <link rel="stylesheet" href="light.css">
 <link rel="stylesheet" href="aiuto.css">
+<link rel="stylesheet" href="menu.css">
 <script src="theme.js"></script>
 <script src="aperti.js"></script><script src="grafici.js"></script><script src="parole.js"></script><script src="schermo.js"></script>
 </head><body>
@@ -29,8 +30,8 @@
 <div class="spkwarn" id="spkWarn" role="alert" hidden></div>
 
 <section class="view" id="v-sinottico"><div class="ovg2 syng">
-  <div class="syncol">
-  <div class="panel volp"><h3>Volume</h3>
+  <div class="syncol"><div class="syntabs">
+  <div class="panel volp" data-s="1"><h3>Volume</h3>
     <div class="bigvol"><button data-a="v-dn" aria-label="Abbassa il volume">−</button><output class="tc" id="bigVol">0.0 dB</output><button data-a="v-up" aria-label="Alza il volume">+</button><button data-a="mute" id="bMute">Muto</button><input type="range" id="volRange" min="-40" max="6" step="0.1" value="0" aria-label="Volume"></div>
     <p class="gsay">0 è il volume pieno. Più il numero è lontano da 0, più senti piano.</p>
     <label class="tone" title="Bilanciamento: sposta il suono verso sinistra o destra abbassando l'altro lato. 0 = centro, come da calibrazione."><span>Bilanciamento</span><input type="range" id="balRange" min="-6" max="6" step="0.1" value="0" aria-label="Bilanciamento sinistra destra"><output class="tc" id="balOut">centro</output></label>
@@ -38,30 +39,31 @@
     <div class="synprof"><span class="lbl">Profilo d'ascolto</span><div class="row" id="profRow"></div></div>
     <label class="chk"><input type="checkbox" id="eAutoProf"> Automatico: Film con l'audio multicanale, Musica con quello stereo</label>
     <p class="note adv">Film: il suono della calibrazione. Musica: bassi e alti per la musica. Notte: esplosioni più basse e dialoghi più alti.</p>
-    <details class="volreg" id="volReg" open><summary><b>Regolazioni</b><span id="volRegN"></span></summary>
+    <p class="regn"><span id="volRegN"></span><span id="stzRegN"></span></p>
+  </div>
+  <div class="panel" id="volReg" data-s="2"><h3>Toni</h3>
     <div class="tones" id="tones"></div>
     <div hidden><div class="row" style="margin:0"><button data-a="lay" data-v="2.0">2.0</button><button data-a="lay" data-v="2.1">2.1</button><button data-a="lay" data-v="5.1" id="lay51">5.1</button><button data-a="lay" data-v="7.1" id="lay71">7.1</button></div></div>
     <div class="synprof"><span class="lbl">Contenuti stereo (YouTube, musica, film in stereo)</span><div class="row"><button data-a="up" data-v="off" id="upOff">Lascia in stereo</button><button data-a="up" data-v="auto" id="upAuto">All Channels</button></div></div>
     <p class="note">All Channels: lo stereo suona su tutte le casse allo stesso livello. Non è un vero 5.1.</p>
-    </details>
-    <details class="volreg" id="stzReg"><summary><b>Regolazioni del suono</b><span id="stzRegN"></span></summary>
-    <div class="tones" id="stzBox"></div>
-    </details>
   </div>
- </div><div class="syncol">
-  <div class="panel"><h3>Livelli</h3>
+  <div class="panel" id="stzReg" data-s="3"><h3>Suono</h3>
+    <div class="tones" id="stzBox"></div>
+  </div>
+  <div class="panel" data-s="4"><h3>Livelli</h3>
     <div class="synmet"><div><h4>Ingresso (dalla scheda virtuale) <span class="badge" id="upBadge" hidden>All Channels</span></h4><div class="met" data-met="in"></div></div>
     <div><h4>Uscita (verso la scheda audio, dopo la correzione)</h4><div class="met" data-met="out"></div></div></div>
     <p class="gsay">Barre verdi: va bene. Se si accende il rosso, quel canale è troppo forte: abbassa il volume.</p>
     <p class="note">La spia rossa sopra una barra è la saturazione: se si accende, quel canale è arrivato al massimo. Toccala per spegnerla.</p>
     <div id="sumMain"></div>
-    <div class="adv"><h3 class="sp">Stato</h3><dl class="kv" id="eInfo"></dl><p class="note">Livello, ritardo, fase, muto e Solo di ogni cassa si regolano nella pagina <a href="#dsp">DSP</a>.</p></div>
   </div>
-  <div class="panel synx"><h3>Prove</h3>
+  <div class="panel" data-s="5"><h3>Stato</h3><dl class="kv" id="eInfo"></dl><p class="note">Livello, ritardo, fase, muto e Solo di ogni cassa si regolano nella pagina <a href="#dsp">DSP</a>.</p>
+  </div>
+  <div class="panel synx" data-s="5"><h3>Prove</h3>
     <div class="row"><button data-a="vib" id="bVib">Test delle vibrazioni (20–120 Hz, 1 minuto)</button><output class="tc vibf" id="vibF"></output></div>
     <details class="synmore"><summary>A cosa serve</summary><p class="note">Test delle vibrazioni: un suono lento sale dai bassi più profondi. Ascolta se qualcosa vibra o fa rumore (mobili, vetri, pannelli, mensole) e annota la frequenza che vedi qui sopra in quel momento. Tieni il volume come quando guardi un film.</p></details>
   </div>
-  </div>
+  </div></div><div class="syncol"></div>
 </div></section>
 
 <section class="view" id="v-motore"><div class="note updtop" id="updTop" hidden></div><div class="ovg2">
@@ -241,5 +243,5 @@
 <script src="receiversui.js"></script>
 <script>document.getElementById("sLang").value=window.RC_LANG||"it"</script>
 <script src="aiuto-manuale.js"></script>
-<script src="aiuto.js"></script>
+<script src="menu.js"></script><script src="aiuto.js"></script>
 </body></html>

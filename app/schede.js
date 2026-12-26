@@ -4,6 +4,7 @@
   'use strict';
   // pagina -> dove si mette la fila delle schede (prima di questo elemento) e nomi; ogni riquadro dice la sua scheda con data-s="1", "2"…
   const P = {
+    'sinottico': { at: '#v-sinottico .syntabs', n: ['Volume', 'Toni', 'Suono', 'Livelli', 'Stato e prove'] },
     'motore': { at: '#v-motore .ovg2', n: ['Ingresso e uscita', 'Prove e uscite', 'Volume di riferimento'] },
     'calibrazione:imp': { at: '#calView > .ovg2', n: ['Casse e subwoofer', 'La tua stanza', 'Come funziona'] },
     'calibrazione:esp': { at: '#calView > .ovg2', n: ['Le quattro calibrazioni', 'Esporta', 'Progetto e storico'] },

@@ -62,7 +62,7 @@ const cfg0 = x => ({ eng: { outName: 'Scheda USB', mode: 'exclusive', modeSet: t
     const { pg, errs } = await open('it'), off = await cfgOf(pg), vol0 = await volOf(pg);
     ok(!/"Spk"/.test(JSON.stringify(off)), 'di serie spenta: il motore non riceve nessun filtro della cassa');
     ok(await banner(pg) === '', 'di serie: nessun avviso');
-    ok(await pg.evaluate(() => document.querySelector('#v-cassa').classList.contains('cur') && !document.querySelector('#shNav a[href="#cassa"]') && /Salta/.test(document.querySelector('#avanti').textContent)), 'la pagina è dentro Misura, non nel menu, e «Salta» è sempre in vista');
+    ok(await pg.evaluate(() => document.querySelector('#v-cassa').classList.contains('cur') && !document.querySelector('#strada a[href="#cassa"]') && /Salta/.test(document.querySelector('#avanti').textContent)), 'la pagina è dentro Misura, non nel menu, e «Salta» è sempre in vista');
     ok(/sperimentale/i.test(await pg.innerText('#spkView')), 'dice che è sperimentale'); await shot(pg, '1-vuota');
     ok(await pg.isDisabled('#spkView [data-s="save"]'), 'senza misure non si può salvare');
     await loadTwo(pg);
@@ -139,7 +139,7 @@ const cfg0 = x => ({ eng: { outName: 'Scheda USB', mode: 'exclusive', modeSet: t
 
   const langs = async l => {
     const { pg, errs } = await open(l); await loadTwo(pg, { noMic: true }); await pg.click('#spkView [data-s="save"]'); await pg.waitForTimeout(500);
-    const scan = () => pg.evaluate(() => { const re = /\b(cassa|casse|soffitto|salvato|misura|stanza|filtro|rimbalzo|della|sono|senza|accend|spegn|altezza|distanza|calcolat|microfono|prima|dopo)\b/i, out = []; for (const id of ['#spkView', '#spkWarn', '#shNav', '#shState']) { const w = document.createTreeWalker(document.querySelector(id), NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) if (re.test(x.nodeValue)) out.push(x.nodeValue.trim()); document.querySelectorAll(id + ' [title],' + id + ' [aria-label]').forEach(e => { for (const a of ['title', 'aria-label']) { const v = e.getAttribute(a); if (v && re.test(v)) out.push(v); } }); } return out; });
+    const scan = () => pg.evaluate(() => { const re = /\b(cassa|casse|soffitto|salvato|misura|stanza|filtro|rimbalzo|della|sono|senza|accend|spegn|altezza|distanza|calcolat|microfono|prima|dopo)\b/i, out = []; for (const id of ['#spkView', '#spkWarn', '#shMenu', '#shState']) { const w = document.createTreeWalker(document.querySelector(id), NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) if (re.test(x.nodeValue)) out.push(x.nodeValue.trim()); document.querySelectorAll(id + ' [title],' + id + ' [aria-label]').forEach(e => { for (const a of ['title', 'aria-label']) { const v = e.getAttribute(a); if (v && re.test(v)) out.push(v); } }); } return out; });
     // microfono senza nome: anche la parola di riserva è tradotta
     await pg.evaluate(async () => { navigator.mediaDevices.enumerateDevices = async () => [{ kind: 'audioinput', deviceId: 'senzanome', label: '' }]; window.RCSpkUi.render(); await new Promise(r => setTimeout(r, 200)); }); ok(await pg.evaluate(() => [...document.querySelectorAll('#spkMicSel option')].some(o => o.value === 'senzanome')), l + ': il microfono senza nome è in elenco');
     let left = await scan();

@@ -14,8 +14,7 @@ $('#nav').classList.add('shell');
 // 3.13: versione letta dal programma (package.json), mai scritta a mano
 (async()=>{try{const i=await X.appInfo(),v=$('#shVer');if(v&&i&&i.version){v.textContent='v'+i.version;v.title='Versione installata'}}catch(e){}})();
 $('#nav').innerHTML=`<div class="shbrand"><div class="wzlogo"><img src="icon.png" alt="Logo RoomCurve"></div><div class="shbn"><b class="wzname">RoomCurve</b><small class="shver" id="shVer"></small></div></div>
- <div class="shnav" id="shNav"></div><div id="shState" class="shstate"></div>
- <div class="wzpfoot"><button class="wzplink kofi" data-a="url" data-u="https://ko-fi.com/roomcurve" title="RoomCurve è gratis: le donazioni sono facoltative">☕ Sostieni RoomCurve</button></div>`;
+<div id="shState" class="shstate"></div>`;
 
 /* ---------- dati ---------- */
 const DEF={stz:null,slotKeys:false,volumeOsd:false,vol:0,balance:0,volMax:6,abMatch:true,loud:false,loudRef:0,remote:{on:false,key:'',port:8780},mute:false,auto:true,ui:'',profile:'film',autoProf:true,tone:null,guide:{on:true},eng:{kind:'',in:'',out:'',inName:'',outName:'',mode:'exclusive',asio:''},
@@ -111,8 +110,8 @@ function profiled(p){if(E.plain)return{...p,night:false};const f=D.profile||'fil
 // gli effetti di StanzaEQ girano solo nel motore di Windows; livelli, centratura e tempi valgono ovunque
 const stzWin=()=>PLAT==='win32'&&!camMode();
 function renderStz(){const b=$('#stzBox');if(!b||!D)return;const S=window.RCStanza,s=S.norm(D.stz),win=stzWin();
- const row=([k,l,mn,mx,st,,w])=>w&&!win?'':`<label class="tone"><span>${l}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${s[k]}" data-stz="${k}" aria-label="${l}"><output class="tc">${S.text(k,s[k])}</output></label>`;
- const h=S.CTRL.map(row).join('')+`<small class="note tonenote">Dal programma StanzaEQ di Mauro Ottonello. Tutto parte da zero: finché non tocchi niente il suono non cambia. Centratura e tempi: positivo sposta il suono a destra. Con «Audio senza correzione» vale solo il suo livello.${win?'':' Bassi, spazialità, voce e fase ci sono solo con il motore di Windows.'}</small><button class="sm" data-a="stz-reset" style="grid-column:1/-1;grid-row:auto;justify-self:start;height:auto">Azzera</button>`;
+ const row=([k,l,mn,mx,st,,w])=>w&&!win?'':`<label class="tone"${k==='center'||k==='align'?' title="Positivo sposta il suono a destra"':''}><span>${l}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${s[k]}" data-stz="${k}" aria-label="${l}"><output class="tc">${S.text(k,s[k])}</output></label>`;
+ const h=S.CTRL.map(row).join('')+`${win?'':'<small class="note tonenote">Bassi, spazialità, voce e fase ci sono solo con il motore di Windows.</small>'}<button class="sm" data-a="stz-reset" style="grid-column:1/-1;grid-row:auto;justify-self:start;height:auto">Azzera</button>`;
  if(b.__h!==h&&!b.contains(document.activeElement)){b.__h=h;b.innerHTML=h}
  const n=$('#stzRegN'),on=S.CTRL.filter(([k,,,,,d,w])=>s[k]!==d&&(!w||win)).map(([k,l])=>`<span class="on"><span>${l}</span> ${S.text(k,s[k])}</span>`).join(''),nh=on||'<span>Livelli, bassi, spazialità, voce, fase e tempi</span>';
  if(n&&n.__h!==nh){n.__h=nh;n.innerHTML=nh}}
@@ -628,16 +627,13 @@ function autoNote(){if(['motore','calibrazione'].includes(curView()))return'';co
 // la barra con calibrazione e curva è una sola: si sposta nella pagina aperta
 function barHome(v){const tp=$('.top.listen'),h=v==='rta'||v==='dsp'?v:'sinottico',to=$('#v-'+h);if(!tp||!to||tp.parentElement===to)return;to.prepend(tp)}
 function renderShell(){syncPreview();const sv=savedSlots(),cal=sv.length>0,xp=D.ui==='expert',v=curView(),run=!!E.running,on=!!D.dsp.on;
- const it=[(cal||camMode())&&['sinottico','Volume']].filter(Boolean);   // i quattro passi stanno in alto (strada.js); qui la pagina di tutti i giorni e il resto
- const extra=[xp&&['dsp','DSP'],(cal||camMode())&&['rta','Analizzatore'],['impostazioni','Opzioni']].filter(Boolean);
- const n=it.map(([k,l])=>`<a href="#${k}" class="${k===v?'cur':''}">${l}</a>`).join('')+extra.map(([k,l])=>`<a href="#${k}" class="${k===v?'cur':''}">${l}</a>`).join('');
- const fp=curPreset(),fo=!!D.dsp.firOff;
- // in basso a sinistra: stato della correzione e, se lo slot usa i FIR, il pulsante per confrontare con e senza FIR
+ const fp=curPreset();
+ // in alto a destra: stato della correzione. Le pagine e i filtri FIR stanno nei menu (menu.js), Volume accanto ai quattro passi (strada.js)
  // Avvia/Ferma l'audio sta solo qui, uguale in tutte le pagine; sparisce quando il pulsante grande in basso fa già la stessa cosa. In Ascolta con e senza correzione lo fanno «Ascolta prima» e «Ascolta dopo»
  const hc=hasCorr(fp),sn=window.__strada&&window.__strada(),dupAb=v==='calibrazione'&&D.calib.step==='fil',eng=`<button class="wzpbtn wzpeng" data-a="eng-start" id="bEng"${!run&&sn&&sn.next&&sn.next.at.c==='wstart'?' hidden':''}>${run?'Ferma l\'audio':hc?'Avvia l\'audio con correzione':'Avvia l\'audio'}</button>`;
  const st=run&&TRIAL?`<div class="wzstate ${on?'on':'pass'}"><i></i><span>${on?'Prova: con la correzione nuova':'Prova: senza correzione'}</span></div><small class="wzpnote">Non ancora salvata</small>${eng}`:`<div class="wzstate ${run?(hc&&on?'on':hc?'off':'pass'):'stop'}"><i></i><span>${run?(hc&&on?'Audio attivo con correzione':'Audio attivo senza correzione'):'Audio fermo'}</span></div>`+(run?'':autoNote())+(run?(hc||cal||camMode()||!on?(dupAb?'':`<button class="wzpbtn" data-a="ab">${on?'Audio senza correzione':'Audio con correzione'}</button>`):'<small class="wzpnote">Correzione non ancora fatta</small>'):hc?'':'<small class="wzpnote">Correzione non ancora fatta</small>')+eng
-  +(xp&&fp&&fp.useFir&&cal?`<button class="wzpbtn wzfirt${fo?' off':''}" data-a="fir-tog" aria-pressed="${!fo}" title="FIR: i filtri che correggono il suono. Spegnili solo per sentire la differenza.">Filtri FIR ${fo?'spenti · accendi':'accesi · spegni'}</button>`:'')+(spkSet()?'<small class="wzpnote">Correzione della cassa accesa</small>':'');
- const put=(id,h)=>{const e=$(id);if(e&&e.__h!==h){e.__h=h;e.innerHTML=h}};put('#shNav',n);const pr=!!(sn&&sn.solo);put('#shState',st);{const ss=$('#shState');if(ss)ss.hidden=pr}/* prima si sceglie l'impianto: fino ad allora niente «Avvia l'audio» */// a sinistra solo le pagine, in Semplice e in Esperto. Calibrazione e curva di ascolto si scelgono nella barra in alto di Volume, Analizzatore e DSP
+  +(spkSet()?'<small class="wzpnote">Correzione della cassa accesa</small>':'');
+ const put=(id,h)=>{const e=$(id);if(e&&e.__h!==h){e.__h=h;e.innerHTML=h}};const pr=!!(sn&&sn.solo);put('#shState',st);{const ss=$('#shState');if(ss)ss.hidden=pr}/* prima si sceglie l'impianto: fino ad allora niente «Avvia l'audio» */// a sinistra solo le pagine, in Semplice e in Esperto. Calibrazione e curva di ascolto si scelgono nella barra in alto di Volume, Analizzatore e DSP
  put('#volCurve',TRIAL?'':targetPicker(fp));{const e=$('#volCurve');e.hidden=!e.firstChild}barHome(v);window.RCStrada&&window.RCStrada.render();window.RCSchede&&window.RCSchede.apply()}
 function renderStatus(){if(!D)return;syncSlotKeys();syncVolumeKeys();renderAuto();renderShell();spkWarn();remotePush();queueMicrotask(()=>document.querySelectorAll('.top .info dd').forEach(d=>{if(d.id!=='iIn'&&d.id!=='iOut'&&d.title!==d.textContent)d.title=d.textContent}));if(location.hash==='#guida')renderChecklist();const p=curPreset(),r=E.running;
  $('#iEng').textContent=!E.ready?'non pronto':r?'attivo':'fermo';
