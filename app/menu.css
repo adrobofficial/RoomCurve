@@ -34,7 +34,7 @@ main{padding-top:12px!important}body .top.listen{padding:5px 12px;margin-bottom:
 @media(min-width:1101px){
  /* Ascolta: a sinistra le scelte, a destra il grafico grande */
  .resg{grid-template-columns:minmax(390px,4fr) minmax(0,8fr)!important;gap:14px;max-width:none;align-items:stretch}.resg .resab{gap:10px}.resg .resab .resb{padding:8px 6px!important}.resg .resab .resb b{font-size:44px!important;line-height:1.1}
- .resr{display:flex;flex-direction:column;min-width:0}.resr .babig{margin:0!important;max-width:none;width:auto;flex:1}.resr .babig .bagraph{height:clamp(250px,calc(100vh - 560px),620px)!important}.resr .babig .bagraph2{height:110px!important}
+ .resr{display:flex;flex-direction:column;min-width:0}.resr .babig{margin:0!important;max-width:none;width:auto;flex:1}.resr .babig .bagraph{height:clamp(250px,calc(100vh - 590px),620px)!important}.resr .babig .bagraph2{height:110px!important}
  #v-sinottico #stzBox .tone{margin:0!important;gap:0 8px!important}#v-sinottico #stzBox .tone input{min-height:22px!important;height:22px!important}}
 .resn{margin:8px 2px!important}.resw{margin:8px 0;border:1px solid var(--ln);border-radius:12px;background:var(--p);padding:9px 14px}.resw>summary{cursor:pointer;font-size:16px;font-weight:600}.resw .votn{margin:8px 0 2px}.resw .reslist{border:0;padding:4px 0 0 20px;margin:0}
 #v-sinottico .syntabs>.panel{margin-top:0!important}#v-sinottico .xtabs+.syntabs{margin-top:0}
