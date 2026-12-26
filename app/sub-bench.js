@@ -107,7 +107,7 @@ const RCSubBench = (() => {
       <div class="row"><span>30–100 Hz · ${it?'Riferimento':'Reference'} 1</span>
         <label><input type="checkbox"> −6…0 dB</label>
         <button type="button" class="sm">${it?'Trova da solo':'Fill suggestion'}</button>
-        <button type="button" class="sm" disabled>${it?'Ripristina':'Restore'}</button><output></output></div>
+        <button type="button" class="sm" disabled>${it?'Torna indietro':'Restore'}</button><output></output></div>
       <div></div>`;
     box.querySelectorAll('b').forEach((el,j) => { el.textContent = name(keys[j]); });
     const fields = [...box.querySelectorAll('input')];

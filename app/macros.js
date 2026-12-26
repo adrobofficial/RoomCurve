@@ -97,16 +97,16 @@ const RCMacros = (() => {
         status.textContent=text('Use a saved slot and a unique name (up to 48 characters, 16 scenes).','Usa un banco salvato e un nome unico (massimo 48 caratteri, 16 scene).');
         return;
       }
-      if (editing>=0) return save(list.map((x,j)=>j===editing?s:x),text('Renamed','Rinominata')+' · '+s.name);
-      save([...list,s],text('Captured','Salvata')+' · '+s.name);
+      if (editing>=0) return save(list.map((x,j)=>j===editing?s:x),text('Renamed','Rinominata'));
+      save([...list,s],text('Captured','Salvata'));
     };
     list.forEach((s,i)=>{
       const row=document.createElement('div');
       row.className='row';
       const label=document.createElement('span');
-      label.style.overflowWrap='anywhere';
+      label.style.overflowWrap='anywhere'; label.dataset.noI18n='';
       const profile={film:'Film',music:text('Music','Musica'),night:text('Night','Notte')};
-      label.textContent=[s.name,api.label(s.slot),profile[s.profile],s.balance+' dB',text('Fuller low volume','Volume basso più pieno')+': '+(s.loud?text('on','sì'):text('off','no'))].join(' · ');
+      label.textContent=[s.name,...[api.label(s.slot),profile[s.profile],s.balance+' dB',text('Fuller low volume','Volume basso più pieno')+': '+(s.loud?text('on','sì'):text('off','no'))].map(x=>(typeof window!=='undefined'&&window.RC_tr||(y=>y))(x))].join(' · ');
       row.append(label);
       function button(title,fn) {
         const b=document.createElement('button');
@@ -114,7 +114,7 @@ const RCMacros = (() => {
         row.append(b);
       }
       button(text('Recall','Richiama'),()=>{
-        status.textContent=api.recall(s)?s.name+' ✓':text('Check slot, profile link or active measurement/preview.',
+        status.textContent=api.recall(s)?text('Recalled','Richiamata'):text('Check slot, profile link or active measurement/preview.',
           'Controlla il banco, il profilo collegato e che non ci sia una misura o una prova in corso.');
       });
       button(text('Rename','Rinomina'),()=>{
@@ -124,7 +124,7 @@ const RCMacros = (() => {
         capture.textContent=text('Save name','Salva nome');
         cancel.hidden=false;
       });
-      button(text('Delete','Elimina'),()=>save(list.filter((x,j)=>j!==i),text('Deleted','Eliminata')+' · '+s.name));
+      button(text('Delete','Elimina'),()=>save(list.filter((x,j)=>j!==i),text('Deleted','Eliminata')));
       box.querySelector('.lista').append(row);
     });
   }

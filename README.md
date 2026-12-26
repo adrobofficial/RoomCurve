@@ -22,7 +22,9 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 > - Measuring: fast interleaved pink noise (method by Mauro Ottonello, from StanzaEQ), all speakers at once, about 8 seconds per point in stereo, or sweep with the timing taken in the same way. Tested in simulation, to be confirmed on real systems
 > - New calibrations: up to 6 dB of boost by default (it was 2) with the protections always on, and no more volume drop when you listen below the maximum
 > - Sound settings from StanzaEQ, by Mauro Ottonello: bass dynamics, width, voice, centring, phase, timing (off by default)
+> - New calibrations: deep bass is never cut. Below the corrected range everything passes, with every filter type
 > - Signal flow, measurement quality and speaker EQ by hand, by cheekit56
+> - Optional tools by cheekit56: sub workbench, one crossover for all, support matrix, volume matching of two banks, listening scenes, compressor trial
 > - Help on every screen: ask in your own words and it looks up the manual of the same version, without the internet and without AI
 > - No answer in the manual? “Write the problem” prepares a ticket with version, system, screen and question, ready to paste on GitHub, with an optional voice message that stays on your computer. Idea by Stefano Barucchi
 > - A level for each extra subwoofer, by cheekit56 (Windows; to be confirmed on real systems)
@@ -154,6 +156,8 @@ The Linux and macOS packages are also built automatically by GitHub Actions for 
 - Cruscotto (idea di Mauro Ottonello): banchi di memoria, volume e un grafico grande con ingresso, uscita e quanto fa la correzione, tutto nella pagina Volume. Una modalità sola: niente più Semplice ed Esperto. Menu in alto come nei programmi di sempre: File, Configura, Strumenti, Info
 - Misura: rumore rosa veloce a righe alterne (metodo di Mauro Ottonello, da StanzaEQ), tutte le casse insieme, circa 8 secondi a punto in stereo, oppure sweep con i tempi presi allo stesso modo. Provato in simulazione, da confermare su impianti veri
 - Calibrazioni nuove: aumento fino a 6 dB di base (prima 2) con le protezioni sempre attive, e il volume non scende più se ascolti sotto il massimo
+- Bassi profondi mai tagliati, nelle calibrazioni nuove: sotto la zona corretta passa tutto, con ogni tipo di filtro
+- Strumenti facoltativi di cheekit56: prova dei sub, un incrocio uguale per tutti, «Chi aiuta chi», pareggio di due banchi, scene di ascolto, prova di un compressore
 - Regolazioni del suono da StanzaEQ, di Mauro Ottonello: dinamica dei bassi, spazialità, voce, centratura, fase, tempi (spente di base)
 - Flusso del segnale, qualità della misura ed EQ della cassa a mano, di cheekit56
 - Aiuto in ogni schermata: scrivi la domanda con parole tue e la cerca nel manuale della stessa versione, senza internet e senza IA
