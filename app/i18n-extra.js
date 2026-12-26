@@ -773,6 +773,9 @@ Object.assign(window.RC_I18N_EN_EXTRA,{
 "È normale: al punto 1 ogni cassa suona {} volte, a giro, per controllare i ritardi.": "This is normal: at point 1 every speaker plays {} times, in turn, to check the delays.",
 "È normale: a questo punto ogni cassa suona una volta sola.": "This is normal: at this point every speaker plays only once.",
 "Alla fine la prima cassa ({}) suona di nuovo: controlla che microfono e scheda vadano allo stesso passo. Non è un errore.": "At the end the first speaker ({}) plays again: it checks that microphone and sound card keep the same pace. It is not an error.",
+"Punto {}: tutte le casse insieme, controllo dei tempi…": "Point {}: all speakers together, timing check…",
+"punto {}: tra una cassa e l'altra il tempo è scivolato fino a {} ms, corretto con le casse che suonano insieme": "point {}: time slipped by up to {} ms from one speaker to the next, corrected with the speakers playing together",
+"differenze d'arrivo prese con le casse che suonano insieme, spostamento massimo {} ms": "arrival differences taken with the speakers playing together, largest shift {} ms",
 "Punto {}: {} suona di nuovo, controllo del tempo (è normale)…": "Point {}: {} plays again, timing check (this is normal)…",
 "Il computer ha perso un pezzo di audio durante la misura: chiudi i programmi che lo tengono occupato e riprova. Questa misura non è stata salvata.": "The computer lost a piece of audio during the measurement: close the programs that keep it busy and try again. This measurement was not saved."
 });
@@ -816,6 +819,9 @@ Object.assign(window.RC_I18N_DE,{
 "È normale: al punto 1 ogni cassa suona {} volte, a giro, per controllare i ritardi.": "Das ist normal: Am Punkt 1 spielt jeder Lautsprecher {}-mal, reihum, um die Verzögerungen zu prüfen.",
 "È normale: a questo punto ogni cassa suona una volta sola.": "Das ist normal: An diesem Punkt spielt jeder Lautsprecher nur einmal.",
 "Alla fine la prima cassa ({}) suona di nuovo: controlla che microfono e scheda vadano allo stesso passo. Non è un errore.": "Am Ende spielt der erste Lautsprecher ({}) noch einmal: Das prüft, ob Mikrofon und Soundkarte im gleichen Takt laufen. Es ist kein Fehler.",
+"Punto {}: tutte le casse insieme, controllo dei tempi…": "Punkt {}: alle Lautsprecher zusammen, Zeitprüfung…",
+"punto {}: tra una cassa e l'altra il tempo è scivolato fino a {} ms, corretto con le casse che suonano insieme": "Punkt {}: Zwischen den Lautsprechern ist die Zeit um bis zu {} ms verrutscht, korrigiert mit gleichzeitig spielenden Lautsprechern",
+"differenze d'arrivo prese con le casse che suonano insieme, spostamento massimo {} ms": "Ankunftsunterschiede mit gleichzeitig spielenden Lautsprechern gemessen, größte Verschiebung {} ms",
 "Punto {}: {} suona di nuovo, controllo del tempo (è normale)…": "Punkt {}: {} spielt noch einmal, Zeitprüfung (das ist normal)…",
 "Il computer ha perso un pezzo di audio durante la misura: chiudi i programmi che lo tengono occupato e riprova. Questa misura non è stata salvata.": "Der Computer hat während der Messung ein Stück Audio verloren: Schließe Programme, die ihn auslasten, und versuche es erneut. Diese Messung wurde nicht gespeichert."
 });
