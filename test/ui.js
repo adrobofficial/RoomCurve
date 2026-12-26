@@ -608,7 +608,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       const w = ms => new Promise(r => setTimeout(r, ms)), out = {}, q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], see = e => !!(e && e.offsetParent);
       location.hash = '#calibrazione'; await w(900);
       out.bar = qa('#strada .stp button span').map(e => e.textContent); out.wzon = document.body.classList.contains('wzon');
-      out.shell = getComputedStyle(q('.top')).display === 'none' && !!q('.side.shell #shNav') && location.hash === '#calibrazione';
+      out.shell = !!q('.side.shell #shNav') && location.hash === '#calibrazione';
       out.seen = [];
       for (const k of ['imp', 'mic', 'vol', 'dis', 'mis', 'fil', 'esp']) { window.__calGo(k); await w(500);
         const nx = q('#avanti .wznext'), b = nx && nx.getBoundingClientRect();
@@ -625,7 +625,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       const t = q('#v-impostazioni').innerText; out.about = ['Alessandro Orlandini', 'Mauro Ottonello', 'Stefano Barucchi', 'cheekit56'].every(x => t.includes(x));
       return out;
     });
-    ok(r.bar.join('|') === 'Collega|Misura|Ascolta|Salva' && r.wzon, 'la strada: quattro passi in alto (' + r.bar.join(', ') + ')');
+    ok(r.bar.join('|') === 'Collega|Misura|Ascolta|Salva', 'la strada: quattro passi in alto (' + r.bar.join(', ') + ')');
     ok(r.seen.map(x => x.passo).join() === 'Collega,Collega,Misura,Misura,Misura,Ascolta,Salva', 'ogni schermata sta nel suo passo: ' + r.seen.map(x => x.passo).join());
     ok(r.seen.every(x => x.n === 1 && x.back), 'in ogni schermata un solo pulsante grande e «Indietro»: ' + JSON.stringify(r.seen.map(x => [x.k, x.n, x.back])));
     ok(new Set(r.seen.map(x => x.x + ',' + x.y)).size === 1, 'il pulsante grande è sempre nello stesso posto: ' + [...new Set(r.seen.map(x => x.x + ',' + x.y))].join(' '));
@@ -757,7 +757,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       // 3.16.21: volume una volta sola, pagina corta, volume e muto funzionano
       const vo = await pg.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), q = s => [...document.querySelectorAll('#v-sinottico ' + s)].filter(e => e.offsetParent), n = ['[data-a="v-up"]', '[data-a="v-dn"]', '[data-a="mute"]', '#volRange'].map(s => q(s).length), A = window.__app, v0 = A.D.vol; document.activeElement && document.activeElement.blur(); q('[data-a="v-dn"]')[0].click(); await W(250); const v1 = A.D.vol, t1 = document.querySelector('#bigVol').textContent; q('[data-a="mute"]')[0].click(); await W(250); const m = A.D.mute, tm = document.querySelector('#bMute').textContent; q('[data-a="mute"]')[0].click(); await W(100); q('[data-a="v-up"]')[0].click(); await W(100); return { n, v0, v1, t1, m, tm, v2: A.D.vol, mu: A.D.mute, h: document.documentElement.scrollHeight }; });
       ok(vo.n.join() === '1,1,1,1' && vo.v1 < vo.v0 && vo.m && /Muto attivo/.test(vo.tm) && !vo.mu && Math.abs(vo.v2 - vo.v0) < 1e-9 && vo.t1.includes(vo.v1.toFixed(1)), L + ': volume e muto una volta sola nel Sinottico, e funzionano ' + JSON.stringify(vo));
-      ok(vo.h <= (ui === 'simple' ? 980 : 1200) /* i caratteri di alcuni Linux sono più larghi: 972 */, L + ': Sinottico corto (prima 1378 px): ' + vo.h);
+      ok(vo.h <= 1420 /* dalla 3.21.0 ci sono anche i banchi e il grafico di ingresso e uscita */, L + ': Volume, pagina non troppo lunga: ' + vo.h);
       ok(errs.length === 0, L + ': nessun errore: ' + errs.slice(0, 2).join(' | ')); await pg.close();
     }
     ok(names.expert === names.expert && names.expert === 'Collega|Misura|Ascolta|Salva', 'nomi dei passi: ' + names.expert);

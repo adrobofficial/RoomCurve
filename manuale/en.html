@@ -55,8 +55,7 @@ Below is the audio box: status, <i>Stop the audio</i> and <i>Audio without corre
 <p><b>What it is doing</b>: when RoomCurve works (reads measurements, calculates, saves, exports) a box above the big button says what it is doing and how far it is; then “Done”, what is missing and what to do next. <b>What has been done</b> opens the log, also found in Options › Help. If something goes wrong, the message says what to do and has the right button next to it.</p>
 <p class="tip"><b>First time on Windows: VB-CABLE.</b> If it is missing, a box in the Connect step offers <b>Download and install VB-CABLE</b>: RoomCurve takes it from the official VB-Audio site, checks its signature and opens its own installer. <b>After installing, restarting the PC is recommended.</b> After the restart RoomCurve notices it by itself and says what is still missing: the channels (5.1 or 7.1) and making it the default device. If the download fails it says so and gives the link to the official site; if it is broken it offers to repair it. If yours already works you see nothing.</p>
 <figure data-img="vbcable">First start without VB-CABLE: the box in the Connect step</figure>
-<figure data-img="input">Step 1, Connect: the card for your speakers is already suggested, “Change” to pick another</figure>
-<figure data-img="inputx">The same step: sound cards, connection and tests split into tabs</figure>
+<figure data-img="input">Step 1, Connect: where RoomCurve takes the sound from and where the speakers are connected</figure>
 
 <h2>5. Calibration step by step</h2>
 <h3>1 · Connect: the speakers</h3>
@@ -125,7 +124,6 @@ At the end it says “Done: 5 speakers and 1 sub”, the points read and <b>what
 does not chase narrow peaks and dips, which depend on where the microphone was.</li>
 <li><b>Correct up to</b>: 500 Hz by default. Above that, the sound is mostly the speaker's, not the room's.</li>
 </ul>
-<figure data-img="curva">Step 3, details: graph, curve and channels</figure>
 <h4>📊 Before and after, one speaker at a time</h4>
 <p>Among the details, the <b>3 · Before and after</b> tab shows one speaker at a time: <b>blue line</b> = before,
 the average of the measurements at all points without correction; <b>green line</b> = after, how it turns out with the correction (calculated); <b>dashed yellow</b> = target.
@@ -248,7 +246,7 @@ louder dialogue). <i>Automatic</i>: Movies for multichannel audio, Music for ste
 equalizer (up to 12 filters). <i>Import PEQ filters (.txt)…</i> (or <i>Import</i> at the top, choosing a .txt) reads REW files (Filters › Save filter settings as text, also with decimal comma, LS/HS 6 dB and BW Oct), Topping and AutoEq files (Preamp and PK, LSC, HSC, HP, LP filters): pick the channel and repeat for each channel; measurements stay, unsupported types are reported. <i>Bass management</i> sends the speakers' bass to the subwoofer with Linkwitz-Riley
 24 dB/octave filters. <i>Restore the calibration</i> goes back to the calculated values. At the top you see which calibration correction is active (for example mixed-phase FIR): to change type go to Listen › See the details › Correction.</p>
 <p><b>Output limiter</b>: off by default, also in new calibrations and in slots already saved. If it acts often it squashes the music and takes away dynamics. The <i>automatic headroom</i>, off by default, lowers the volume by as much as EQ and levels raise it. Turn it on only if you hear distortion on peaks. In slots with the <b>boost up to 12 dB</b> and in all those saved since 3.21.0 it is always on and counts the sub too; since 3.21.0 it is a maximum volume, not a fixed drop.</p>
-<p><b>Signal flow: what leaves each output</b>, by cheekit56 (Windows, at the bottom of the page): it shows level, peak and path of the signal for each output. It is read-only. <b>Speaker EQ by hand</b>, by cheekit56: a few filters per speaker written by you, optional and off by default. Do not use it together with <i>Speaker correction</i>: the speaker would be corrected twice.</p>
+<p><b>Signal flow: what leaves each output</b>, by cheekit56 (Windows, Connect step › Sound cards): it shows level, peak and path of the signal for each output. It is read-only. <b>Speaker EQ by hand</b>, by cheekit56: a few filters per speaker written by you, optional and off by default. Do not use it together with <i>Speaker correction</i>: the speaker would be corrected twice.</p>
 <figure data-img="dsp">DSP: channels, crossovers and equalizer</figure>
 
 <h2>8. Analyzer</h2>

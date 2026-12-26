@@ -55,8 +55,7 @@ Sotto c'è il riquadro dell'audio: stato, <i>Ferma l'audio</i> e <i>Audio senza 
 <p><b>Cosa sta facendo</b>: quando RoomCurve lavora (legge misure, calcola, salva, esporta) un riquadro sopra il pulsante grande dice «Sto…» e a che punto è; poi «Fatto», cosa manca e cosa fare adesso. <b>Cosa è stato fatto</b> apre il registro, che trovi anche in Opzioni › Aiuto. Se qualcosa non va, il messaggio dice cosa fare e ha il pulsante giusto accanto.</p>
 <p class="tip"><b>Prima volta su Windows: VB-CABLE.</b> Se manca, al passo Collega c'è un riquadro con <b>Scarica e installa VB-CABLE</b>: RoomCurve lo prende dal sito ufficiale VB-Audio, controlla la firma e apre il suo programma di installazione. <b>Dopo l'installazione è consigliato riavviare il PC.</b> Al riavvio RoomCurve se ne accorge da solo e dice cosa manca ancora: i canali (5.1 o 7.1) e renderlo predefinito. Se non si scarica lo scrive e dà il link al sito ufficiale; se è guasto propone di ripararlo. Chi ce l'ha già a posto non vede niente.</p>
 <figure data-img="vbcable">Primo avvio senza VB-CABLE: il riquadro al passo Collega</figure>
-<figure data-img="input">Passo 1, Collega: la scheda delle casse è già proposta, «Cambia» per sceglierne un'altra</figure>
-<figure data-img="inputx">Lo stesso passo: schede audio, collegamento e prove divisi in schede</figure>
+<figure data-img="input">Passo 1, Collega: da dove RoomCurve prende il suono e dove sono collegate le casse</figure>
 
 <h2>5. Calibrazione passo passo</h2>
 <h3>1 · Collega: le casse</h3>
@@ -125,7 +124,6 @@ Alla fine scrive «Fatto: 5 casse e 1 sub», i punti letti e <b>cosa manca</b>. 
 e non insegue picchi e buchi stretti, che dipendono dal punto del microfono.</li>
 <li><b>Correggi fino a</b>: di serie 500 Hz. Sopra, il suono è soprattutto quello della cassa, non della stanza.</li>
 </ul>
-<figure data-img="curva">Passo 3, dettagli: grafico, curva e canali</figure>
 <h4>📊 Prima e dopo, una cassa alla volta</h4>
 <p>Tra i dettagli, la scheda <b>3 · Prima e dopo</b> mostra una cassa alla volta: <b>linea blu</b> = prima,
 media delle misure di tutti i punti senza correzione; <b>linea verde</b> = dopo, come viene con la correzione (calcolata); <b>gialla tratteggiata</b> = obiettivo.
@@ -247,7 +245,7 @@ dialoghi più alti). <i>Automatico</i>: Film con l'audio multicanale, Musica con
 (fino a 12 filtri). <i>Importa filtri PEQ (.txt)…</i> (o <i>Importa</i> in alto, scegliendo un .txt) legge i file di REW (Filters › Save filter settings as text, anche con virgola decimale, LS/HS 6 dB e BW Oct), Topping e AutoEq (Preamp e filtri PK, LSC, HSC, HP, LP): scegli il canale e ripeti per ogni canale; le misure restano, i tipi non supportati vengono segnalati. <i>Gestione dei bassi</i> manda i bassi delle casse al subwoofer con filtri Linkwitz-Riley 24 dB/ottava.
 <i>Ripristina la calibrazione</i> torna ai valori calcolati. In alto si vede quale correzione della calibrazione è attiva (per esempio FIR a fase mista): per cambiare tipo vai in Ascolta › Vedi i dettagli › Correzione.</p>
 <p><b>Limitatore sull'uscita</b>: spento di serie, anche nelle calibrazioni nuove e negli slot già salvati. Se interviene spesso schiaccia la musica e toglie dinamica. Il <i>margine automatico</i>, spento di serie, abbassa il volume quanto alzano EQ e livelli. Accendilo solo se senti distorsione sui picchi. Negli slot con l'<b>aumento fino a 12 dB</b> e in tutte quelle salvate dalla 3.21.0 è invece sempre acceso e conta anche il sub; dalla 3.21.0 è un volume massimo, non un abbassamento fisso.</p>
-<p><b>Flusso del segnale: cosa esce da ogni uscita</b>, di cheekit56 (Windows, in fondo alla pagina): mostra per ogni uscita livello, picco e strada del segnale. Si legge soltanto. <b>EQ della cassa a mano</b>, di cheekit56: qualche filtro per cassa scritto da te, facoltativo e spento di serie. Non usarlo insieme alla <i>Correzione della cassa</i>: la cassa verrebbe corretta due volte.</p>
+<p><b>Flusso del segnale: cosa esce da ogni uscita</b>, di cheekit56 (Windows, passo Collega › Schede audio): mostra per ogni uscita livello, picco e strada del segnale. Si legge soltanto. <b>EQ della cassa a mano</b>, di cheekit56: qualche filtro per cassa scritto da te, facoltativo e spento di serie. Non usarlo insieme alla <i>Correzione della cassa</i>: la cassa verrebbe corretta due volte.</p>
 <figure data-img="dsp">DSP: canali, incroci ed equalizzatore</figure>
 
 <h2>8. Analizzatore</h2>

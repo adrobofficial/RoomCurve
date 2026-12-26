@@ -114,7 +114,7 @@ A multichannel sound card connected to your amp or processor and a USB measureme
 ## Install
 From [Releases](../../releases): `RoomCurve-Windows.exe` (Windows), `RoomCurve-Linux.AppImage`, `RoomCurve-Linux.deb`, or `RoomCurve-Linux.rpm` (Linux; Fedora users can use the RPM to avoid the AppImage FUSE 2 dependency),
 `RoomCurve-Mac-AppleSilicon.dmg` / `RoomCurve-Mac-Intel.dmg` (macOS).
-On Linux and macOS put the `camilladsp` program in your home folder or in the PATH (or choose it in the *Connect* step, Expert),
+On Linux and macOS put the `camilladsp` program in your home folder or in the PATH (or choose it in the *Connect* step),
 pick the real sound card as output (in the *Connect* step) and press *Start the audio*.
 The Mac build has no paid Apple signature, so macOS says it "can't verify" RoomCurve. The first time: click *Done*, then System Settings > Privacy & Security > *Open Anyway*; or run once in Terminal: `sudo xattr -cr /Applications/RoomCurve.app` (do the same for the `camilladsp` file if macOS blocks it).
 Manual: [English](docs/RoomCurve%20Manual.pdf) · [Italiano](docs/Manuale%20RoomCurve.pdf). The program is in English, Italian and German; the installer in English and Italian.

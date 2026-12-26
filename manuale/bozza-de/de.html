@@ -56,8 +56,7 @@ Darunter liegt das Audiofeld: Status, <i>Audio stoppen</i> und <i>Audio ohne Kor
 <p><b>Was es gerade tut</b>: Wenn RoomCurve arbeitet (Messungen lesen, rechnen, speichern, exportieren), sagt ein Feld über der großen Schaltfläche, was es tut und wie weit es ist; danach „Fertig“, was fehlt und was jetzt zu tun ist. <b>Was gemacht wurde</b> öffnet das Protokoll, das du auch in Optionen › Hilfe findest. Geht etwas schief, sagt die Meldung, was zu tun ist, und hat die richtige Schaltfläche daneben.</p>
 <p class="tip"><b>Zum ersten Mal unter Windows: VB-CABLE.</b> Fehlt es, steht im Schritt Verbinden ein Feld mit <b>VB-CABLE herunterladen und installieren</b>: RoomCurve holt es von der offiziellen VB-Audio-Seite, prüft die Signatur und öffnet das Installationsprogramm. <b>Nach der Installation wird ein Neustart des PCs empfohlen.</b> Danach merkt RoomCurve es von selbst und sagt, was noch fehlt: die Kanäle (5.1 oder 7.1) und die Einstellung als Standardgerät. Klappt der Download nicht, schreibt es das und gibt den Link zur offiziellen Seite; ist es defekt, schlägt es eine Reparatur vor. Wer es schon richtig hat, sieht nichts davon.</p>
 <figure data-img="vbcable">Erster Start ohne VB-CABLE: das Feld im Schritt Verbinden</figure>
-<figure data-img="input">Schritt 1, Verbinden: Die Lautsprecherkarte ist schon vorgeschlagen, mit „Ändern“ wählst du eine andere</figure>
-<figure data-img="inputx">Derselbe Schritt: Soundkarten, Verbindung und Tests in Reitern</figure>
+<figure data-img="input">Schritt 1, Verbinden: woher RoomCurve den Ton nimmt und wo die Lautsprecher angeschlossen sind</figure>
 
 <h2>5. Kalibrierung Schritt für Schritt</h2>
 <h3>1 · Verbinden: die Lautsprecher</h3>
@@ -126,7 +125,6 @@ Am Ende steht dort „Fertig: 5 Lautsprecher und 1 Sub“, die gelesenen Punkte 
 und jagt keinen schmalen Spitzen und Löchern nach, die vom Platz des Mikrofons abhängen.</li>
 <li><b>Korrigieren bis</b>: standardmäßig 500 Hz. Darüber hört man vor allem den Lautsprecher, nicht den Raum.</li>
 </ul>
-<figure data-img="curva">Schritt 3, Details: Grafik, Kurve und Kanäle</figure>
 <h4>📊 Vorher und nachher, ein Lautsprecher nach dem anderen</h4>
 <p>In den Details zeigt der Reiter <b>3 · Vorher und nachher</b> einen Lautsprecher nach dem anderen: <b>blaue Linie</b> = vorher,
 Mittel der Messungen aller Punkte ohne Korrektur; <b>grüne Linie</b> = nachher, wie es mit der Korrektur wird (berechnet); <b>gelb gestrichelt</b> = Ziel.
@@ -248,7 +246,7 @@ Dialoge lauter). <i>Automatisch</i>: Filme bei mehrkanaligem Ton, Musik bei Ster
 (bis zu 12 Filter). <i>PEQ-Filter importieren (.txt)…</i> (oder <i>Importieren</i> oben, mit einer .txt) liest die Dateien von REW (Filters › Save filter settings as text, auch mit Dezimalkomma, LS/HS 6 dB und BW Oct), Topping und AutoEq (Preamp und Filter PK, LSC, HSC, HP, LP): Wähle den Kanal und wiederhole es für jeden Kanal; die Messungen bleiben, nicht unterstützte Typen werden gemeldet. <i>Bassmanagement</i> schickt den Bass der Lautsprecher mit Linkwitz-Riley-Filtern 24 dB/Oktave zum Subwoofer.
 <i>Kalibrierung wiederherstellen</i> geht zurück zu den berechneten Werten. Oben steht, welche Korrektur der Kalibrierung aktiv ist (zum Beispiel mischphasiger FIR): Um die Art zu ändern, geh zu Anhören › Details ansehen › Korrektur.</p>
 <p><b>Limiter am Ausgang</b>: standardmäßig aus, auch in neuen Kalibrierungen und schon gespeicherten Slots. Greift er oft ein, drückt er die Musik zusammen und nimmt Dynamik. Der <i>automatische Übersteuerungsschutz</i>, standardmäßig aus, senkt die Lautstärke um so viel, wie EQ und Pegel anheben. Schalte ihn nur ein, wenn du bei Spitzen Verzerrungen hörst. In Slots mit der <b>Anhebung bis 12 dB</b> und in allen ab 3.21.0 gespeicherten ist er dagegen immer an und zählt auch den Sub mit; seit 3.21.0 ist er eine Höchstlautstärke, keine feste Absenkung.</p>
-<p><b>Signalfluss: was aus jedem Ausgang kommt</b>, von cheekit56 (Windows, unten auf der Seite): zeigt für jeden Ausgang Pegel, Spitzenwert und Signalweg. Nur zum Lesen. <b>Lautsprecher-EQ von Hand</b>, von cheekit56: ein paar selbst geschriebene Filter pro Lautsprecher, optional und ab Werk aus. Benutze ihn nicht zusammen mit der <i>Lautsprecher-Korrektur</i>: Der Lautsprecher würde doppelt korrigiert.</p>
+<p><b>Signalfluss: was aus jedem Ausgang kommt</b>, von cheekit56 (Windows, Schritt Verbinden › Soundkarten): zeigt für jeden Ausgang Pegel, Spitzenwert und Signalweg. Nur zum Lesen. <b>Lautsprecher-EQ von Hand</b>, von cheekit56: ein paar selbst geschriebene Filter pro Lautsprecher, optional und ab Werk aus. Benutze ihn nicht zusammen mit der <i>Lautsprecher-Korrektur</i>: Der Lautsprecher würde doppelt korrigiert.</p>
 <figure data-img="dsp">DSP: Kanäle, Trennfrequenzen und Equalizer</figure>
 
 <h2>8. Analysator</h2>
