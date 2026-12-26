@@ -647,7 +647,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     const { pg, errs } = await open('it', true);
     await pg.evaluate(() => { location.hash = '#calibrazione'; }); await pg.waitForTimeout(800);
     await pg.evaluate(() => { const c = window.__app.D.calib; c.arr = 'chair'; c.mode = 'peq'; c.room = {}; window.__calGo('imp'); });
-    await pg.waitForTimeout(900); await pg.evaluate(() => document.querySelector('[data-c="sq"][data-v="room"]').click()); await pg.waitForTimeout(600);
+    await pg.waitForTimeout(900); await pg.evaluate(() => document.querySelectorAll('#calView details').forEach(d => { d.open = true; })); await pg.waitForTimeout(300);
     ok(await pg.locator('[data-v="roomdist"]').count() === 1 && await pg.locator('[data-c="ddpick"][data-k="roomspk"]').count() === 9 && await pg.locator('[data-c="ddpick"][data-k="roomfurn"]').count() === 6, 'Impianto: dati della stanza facoltativi (dimensioni, distanza, 8 tipi di casse e 5 arredamenti, più «Non so»)');
     { const up = await pg.evaluate(() => { const m = document.getElementById('misMore'); if (m) m.open = true; const b = document.querySelector('[data-c="ddopen"]'); b.click(); const l = b.parentElement.querySelector('.ddl'), r1 = l.getBoundingClientRect(), r0 = b.getBoundingClientRect(); const o = r1.bottom <= r0.top + 1 && getComputedStyle(l).display !== 'none'; document.body.click(); return o; });
       ok(up, 'Impianto: le tendine si aprono verso l\'alto'); }
@@ -661,17 +661,17 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     const before = await pg.evaluate(() => JSON.stringify(window.__app.D.calib.groups.fr.pts));
     await pg.evaluate(() => document.querySelector('[data-c="wroom"]').click()); await pg.waitForTimeout(2500);
     const t1 = await pg.evaluate(() => (document.querySelector('.wzroombox') || {}).innerText || '');
-    ok(/Affidabilità: bassa/.test(t1) && /Usala come base/.test(t1) && !/Da dove viene/.test(t1), 'Semplice: senza dati la proposta c\'è lo stesso, con affidabilità bassa, in poche righe');
+    ok(/Affidabilità: bassa/.test(t1) && /Usala come base/.test(t1), 'Senza dati la proposta c\'è lo stesso, con affidabilità bassa');
     ok(JSON.stringify(await pg.evaluate(() => window.__app.D.calib.groups.fr.pts)) === before, 'la proposta non cambia la curva da sola');
     // dati della stanza inseriti: l'affidabilità sale
     await pg.evaluate(() => { const c = window.__app.D.calib; c.room = { l: 5.5, w: 4.2, h: 2.7, dist: 3, spk: 'dome', furn: 'furn' }; window.__calGo('imp'); });
     await pg.waitForTimeout(800); await pg.evaluate(() => window.__calGo('fil')); await pg.waitForTimeout(4000);
     if (!(await pg.locator('.wzroombox').count())) { await pg.evaluate(() => document.querySelector('[data-c="wroom"]').click()); await pg.waitForTimeout(1500); }
     const t2 = await pg.evaluate(() => (document.querySelector('.wzroombox') || {}).innerText || '');
-    ok(/Affidabilità: (media|alta)/.test(t2), 'Semplice: con i dati inseriti l\'affidabilità sale');
-    const t3 = await pg.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), D = window.__app.D; D.ui = 'expert'; D.calib.det = { ...(D.calib.det || {}), x: 1 }; window.__calGo('imp'); window.__calGo('fil'); await W(2500); if (!document.querySelector('.wzroombox')) { document.querySelector('[data-c="wroom"]').click(); await W(1500); } const d = document.querySelector('.wzroombox .rball'); window.__chiuso = d && !d.open; if (d) d.open = true; const t = (document.querySelector('.wzroombox') || {}).innerText || ''; D.ui = 'simple'; window.__calGo('imp'); window.__calGo('fil'); await W(2500); return t; });
-    ok(await pg.evaluate(() => window.__chiuso === true), 'Esperto: il riquadro parte corto, i dettagli sono sotto «Perché»');
-    ok(/Da dove viene/.test(t3) && /Sotto \d+ Hz/.test(t3) && /Affidabilità: (media|alta)/.test(t2) && /62 m³ · inserito/.test(t3) && /3 m · inserito/.test(t3), 'Esperto: con i dati inseriti l\'affidabilità sale e il riquadro dice da dove viene ogni dato');
+    ok(/Affidabilità: (media|alta)/.test(t2), 'Con i dati inseriti l\'affidabilità sale');
+    const t3 = await pg.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), D = window.__app.D; D.ui = 'expert'; D.calib.det = { ...(D.calib.det || {}), x: 1 }; window.__calGo('imp'); window.__calGo('fil'); await W(2500); if (!document.querySelector('.wzroombox')) { document.querySelector('[data-c="wroom"]').click(); await W(1500); } const d = document.querySelector('.wzroombox .rball'); window.__chiuso = d && !d.open; if (d) d.open = true; const t = (document.querySelector('.wzroombox') || {}).innerText || ''; return t; });
+    ok(await pg.evaluate(() => window.__chiuso === true), 'Il riquadro parte corto, i dettagli sono sotto «Perché»');
+    ok(/Da dove viene/.test(t3) && /Sotto \d+ Hz/.test(t3) && /Affidabilità: (media|alta)/.test(t2) && /62 m³ · inserito/.test(t3) && /3 m · inserito/.test(t3), 'Con i dati inseriti l\'affidabilità sale e il riquadro dice da dove viene ogni dato');
     await pg.evaluate(() => document.querySelector('[data-c="ruse"]').click()); await pg.waitForTimeout(4000);
     const g = await pg.evaluate(() => window.__app.D.calib.groups.fr);
     ok(g.base === 'custom' && g.pts.length > 6 && g.pts.some(p => p.f >= 8000 && p.db < -2), '«Usala come base»: la proposta diventa la curva con i punti trascinabili');
