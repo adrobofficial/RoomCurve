@@ -608,7 +608,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       const w = ms => new Promise(r => setTimeout(r, ms)), out = {}, q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], see = e => !!(e && e.offsetParent);
       location.hash = '#calibrazione'; await w(900);
       out.bar = qa('#strada .stp button span').map(e => e.textContent); out.wzon = document.body.classList.contains('wzon');
-      out.shell = !!q('.side.shell #shNav') && location.hash === '#calibrazione';
+      out.shell = !!q('.side.shell #shMenu') && location.hash === '#calibrazione';
       out.seen = [];
       for (const k of ['imp', 'mic', 'vol', 'dis', 'mis', 'fil', 'esp']) { window.__calGo(k); await w(500);
         const nx = q('#avanti .wznext'), b = nx && nx.getBoundingClientRect();
@@ -632,7 +632,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     ok(r.seen.every(x => !/Passo [1-4] di 4/.test(x.riga) && /\S/.test(x.riga)), 'niente «Passo 1 di 4»; la riga dice cosa manca: ' + r.seen.map(x => x.riga).join(' | '));
     ok(/audio|Collega/.test(r.fermo), 'Misura con l\'audio fermo: il pulsante grande sistema o avvia l\'audio (' + r.fermo + ')');
     ok(r.timer, 'Misura: c\'è il timer per allontanarsi');
-    ok(r.shell, 'all\'avvio si apre la strada a tutto schermo con il pannello a sinistra');
+    ok(r.shell, 'all\'avvio si apre la strada a tutto schermo con i menu in alto');
     ok(r.noMc && r.misNow, 'Misura: niente zero, centratura e null test; si misura subito');
     ok(r.about, 'Opzioni > Informazioni: crediti Alessandro, Mauro, Stefano Barucchi, cheekit56');
     ok(r.wzoff, 'fuori dalla calibrazione la pagina torna normale');
