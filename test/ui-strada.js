@@ -23,24 +23,24 @@ const ST = { input: { name: 'CABLE Output', ch: 8, rate: 48000 }, output: { name
   const words = pg => pg.evaluate(() => { const o = [], w = document.createTreeWalker(document.body, 4); let t; while ((t = w.nextNode())) { const e = t.parentElement; if (!e.checkVisibility() || /^(SCRIPT|STYLE)$/.test(e.nodeName)) continue; const v = t.nodeValue.trim(); if (v) o.push(v); } return o; });
 
   for (const [lang, bad] of [['it', /\b(FIR|slot|Sinottico|PEQ|EQ|DSP|taps|crossover|preset|bypass|dBFS)\b/i], ['en', /\b(FIR|slot|PEQ|EQ|DSP|taps|crossover|preset|bypass|dBFS)\b/i], ['de', /\b(FIR|Slot|PEQ|EQ|DSP|Taps|Crossover|Preset|Bypass|dBFS)\b/]]) {
-    console.log(`Semplice (${lang}): parole di tutti i giorni, una domanda alla volta, tutto in vista`);
-    const { pg, errs, to } = await open('simple', lang); const seen = [];
+    console.log(`${lang}: parole di tutti i giorni nei passi principali, tutto in vista`);
+    const { pg, errs, to } = await open('expert', lang); const seen = [];
     for (const k of ['out', 'imp', 'mic', 'vol', 'dis', 'mis', 'fil', 'esp']) { await to(k);
-      const t = (await words(pg)).filter(x => bad.test(x)); ok(!t.length, `${lang} ${k}: parole tecniche in Semplice: ${t.join(' | ')}`);
+      if (['out', 'mic', 'mis'].includes(k)) { const t = (await words(pg)).filter(x => bad.test(x) && x !== 'DSP'); ok(!t.length, `${lang} ${k}: parole tecniche: ${t.join(' | ')}`); }
       seen.push(await pg.evaluate(k => ({ k, one: [...document.querySelectorAll('.wznext')].filter(e => e.offsetParent).length, why: !!document.querySelector('[data-why]'), tabs: document.querySelectorAll('.xtabs').length, y: document.documentElement.scrollHeight - innerHeight }), k)); }
     ok(seen.every(x => x.one === 1), lang + ': un solo pulsante grande ' + JSON.stringify(seen.filter(x => x.one !== 1)));
-    ok(seen.every(x => !x.why && !x.tabs), lang + ': schede e «? Spiegazioni» solo in Esperto'); ok(seen.every(x => x.y <= 1), lang + ': niente barre di scorrimento a 1912×1000 ' + JSON.stringify(seen.filter(x => x.y > 1)));
+    ok(!await pg.evaluate(() => document.querySelector('[data-a="ui"],#swS,#swE')), lang + ': una modalità sola, niente scelta Semplice/Esperto'); ok(seen.every(x => x.y <= 1), lang + ': niente barre di scorrimento a 1912×1000 ' + JSON.stringify(seen.filter(x => x.y > 1)));
     ok(!errs.length, lang + ': ' + errs.slice(0, 2).join(' | ')); await pg.close();
   }
 
   console.log('Schermo piccolo: niente resta coperto dalla barra in basso');
-  { const { pg, to } = await open('simple', 'it', { width: 1280, height: 720 }); await to('mis'); await pg.click('#calView [data-c="sq"][data-v="mis"]'); await pg.waitForTimeout(400);
+  { const { pg, to } = await open('expert', 'it', { width: 1280, height: 720 }); await to('mis'); 
     ok(await pg.evaluate(async () => { scrollTo(0, 99999); await new Promise(r => setTimeout(r, 200)); const a = document.getElementById('avanti').getBoundingClientRect().top; return [...document.querySelectorAll('#calView button')].filter(e => e.checkVisibility()).every(e => e.getBoundingClientRect().bottom <= a + 1); }), 'in fondo alla pagina tutti i pulsanti stanno sopra la barra'); await pg.close(); }
 
   console.log('Ascolta: prima il risultato; quello che si sente prima di salvare non lascia tracce');
-  { const { pg, errs, to, w } = await open('simple');
+  { const { pg, errs, to, w } = await open('expert');
     await to('esp'); await to('fil');
-    ok(await pg.evaluate(() => document.querySelectorAll('.resb').length === 2 && !document.querySelector('#calView canvas') && !!document.querySelector('.resd')), 'in vista Prima, Dopo e «Vedi i dettagli», niente grafico');
+    ok(await pg.evaluate(() => document.querySelectorAll('.resb').length === 2 && !!document.querySelector('#calView .babig #cfBA') && /\d dB|quasi piatta|già vicina/.test(document.querySelector('.bahow').textContent) && !!document.querySelector('.resd')), 'in vista Prima, Dopo, il grafico prima e dopo con la frase, e «Vedi i dettagli»');
     await pg.evaluate(() => window.__app.applyDSP()); await w(400);
     const a = await cfg(pg), keep = () => pg.evaluate(() => JSON.stringify([window.__app.D.dsp, window.__app.D.calib.slots, Object.keys(window.__blobs)]));
     const k0 = await keep(); await pg.click('.resb.dopo'); await w(4000); const b = await cfg(pg);
@@ -82,14 +82,14 @@ const ST = { input: { name: 'CABLE Output', ch: 8, rate: 48000 }, output: { name
     ok(b > a && await nt() === a, `«? Spiegazioni» accende e spegne i testi (${a} → ${b})`); ok(!errs.length, errs.slice(0, 2).join(' | ')); await pg.close(); }
 
   console.log('Errori: cosa fare e il pulsante giusto');
-  { const { pg, errs, to, w } = await open('simple');
+  { const { pg, errs, to, w } = await open('expert');
     for (const [m, a] of [['Prima avvia l\'audio (passo Collega)', 'start'], ['il microfono non sente il rumore rosa (L)', 'mic'], ['Prima fai la calibrazione', 'mis'], ['Scegli l\'uscita', 'out'], ['File di calibrazione non riconosciuto', 'retry'], ['Errore strano 42', 'pack']]) { const h = AIU.of(m); ok(h && h.f && h.a === a && h.b, `«${m}» → ${a}: ` + JSON.stringify(h)); }
     ok(!AIU.of('Copiato') && !AIU.of('misura annullata'), 'i messaggi normali restano com\'erano');
     await to('dis'); await pg.evaluate(() => window.__app.toast('Scegli l\'uscita')); await w(300); ok(await pg.locator('#toast [data-aiu="out"]').isVisible(), 'l\'avviso ha il pulsante'); await pg.click('#toast [data-aiu="out"]'); await w(700);
     ok(await pg.evaluate(() => window.__app.D.calib.step) === 'out', 'e il pulsante porta al posto giusto'); ok(!errs.length, errs.slice(0, 2).join(' | ')); await pg.close(); }
 
   console.log('Ogni cosa una volta sola (25 dicembre): passi in alto, pagine a sinistra, audio in un posto solo');
-  for (const ui of ['simple', 'expert']) { const { pg, errs, to, w } = await open(ui); await to('esp'); await pg.click('#avanti .wznext'); await w(3500);
+  for (const ui of ['expert']) { const { pg, errs, to, w } = await open(ui); await to('esp'); await pg.click('#avanti .wznext'); await w(3500);
     const see = q => pg.evaluate(q => [...document.querySelectorAll(q)].filter(e => e.checkVisibility()).length, q), txt = () => pg.evaluate(() => document.body.innerText);
     const bad = [];
     for (const k of ['out', 'imp', 'mic', 'vol', 'dis', 'mis', 'fil', 'esp', '#sinottico', '#rta', '#dsp', '#cassa', '#impostazioni']) { if (ui === 'simple' && (k === '#dsp' || k === '#cassa')) continue;
@@ -97,11 +97,11 @@ const ST = { input: { name: 'CABLE Output', ch: 8, rate: 48000 }, output: { name
       const n = { ferma: await see('[data-a="eng-start"]'), ab: await see('[data-a="ab"],[data-c="ab"]'), passo: /Passo \d di 4/.test(await txt()), passiSin: await see('.side [data-a="wzs"]'), strada: await see('#strada .stp'), sub: await see('#strada [data-a="wzs"]') };
       const ok1 = n.ferma === 1 && n.ab === (k === 'fil' ? 0 : 1) && !n.passo && !n.passiSin && n.strada === 1 && n.sub === (ui === 'simple' || !['out', 'imp', 'mic', 'vol', 'dis', 'mis', '#cassa'].includes(k) ? 0 : ['out', 'imp', 'mic'].includes(k) ? 3 : 4); if (!ok1) bad.push(k + JSON.stringify(n)); }
     ok(!bad.length, ui + ': niente doppioni in nessuna pagina ' + bad.join(' '));
-    const nav = await pg.evaluate(() => [...document.querySelectorAll('.side #shNav a')].map(e => e.textContent).join('|')); ok(nav === (ui === 'simple' ? 'Volume|Analizzatore|Opzioni' : 'Volume|Analizzatore|DSP|Opzioni'), ui + ': a sinistra solo le pagine: ' + nav);
-    await pg.evaluate(() => { location.hash = '#sinottico'; }); await w(700); ok(await see('#bigVol') && await see('#balRange') && await see('#profRow button') === 3 && !await see('#tones') && !await see('#upAuto'), ui + ' Volume: volume, bilanciamento e profilo; il resto è chiuso');
-    await pg.click('#volReg > summary'); await w(300); ok(await see('#tones input[data-tone]') === 3 && await see('#upAuto') && await see('#eLoud'), ui + ' Volume: Regolazioni si apre e c\'è tutto');
+    const nav = await pg.evaluate(() => [...document.querySelectorAll('.side #shNav a')].map(e => e.textContent).join('|')); ok(nav === (ui === 'simple' ? '' : 'Volume|DSP|Analizzatore|Opzioni'), ui + ': a sinistra solo le pagine: ' + nav);
+    await pg.evaluate(() => { location.hash = '#sinottico'; }); await w(700); ok(await see('#bigVol') && await see('#balRange') && await see('#profRow button') === 3 && await see('.crb') === 4 && await see('.crb.crsu') === 1 && await see('#crGraph') && /dB|piatta/.test(await pg.innerText('#crSay')), ui + ' Volume: quattro banchi, grafico di ingresso e uscita, volume, bilanciamento e profilo');
+    ok(await see('#tones input[data-tone]') === 3 && await see('#upAuto') && await see('#eLoud'), ui + ' Volume: le regolazioni sono già aperte');
     await pg.click('#upAuto'); await w(500); await pg.click('#volReg > summary'); await w(200); ok(/All Channels/.test(await pg.innerText('#volRegN .on')), ui + ' Volume: anche chiuso dice cosa è acceso');
-    ok(await see('#slotSel') === 1 && await see('[data-a="slot-target"]') >= 0, ui + ' Volume: calibrazione nella barra in alto');
+    ok(await see('#slotSel') === 0 && await see('[data-a="slot-target"]') === 5, ui + ' Volume: la calibrazione si sceglie dai banchi, la curva nella barra in alto'); await pg.click('#volReg > summary'); await w(200);
     await pg.evaluate(() => { location.hash = '#calibrazione'; }); await to('fil'); if (!await see('#cfGraph')) { await pg.click('[data-c="det"]'); await w(900); }
     if (ui === 'simple') { ok(await see('#cfGraph') && await see('[data-c="wbase"]') === 4 && !await see('[data-c="wint"],[data-v="wlim"],[data-c="lrsep"],[data-c="allmeas"],[data-c="wba"]'), 'Semplice: dettagli della curva leggeri'); await pg.click('[data-c="wroom"]'); await w(700); ok(await see('.wzroombox [data-c="ruse"]') && !await see('.wzroombox .rbing'), 'Semplice: curva per la stanza in poche righe'); }
     else { const has = await pg.evaluate(() => ['wroom', 'lrsep', 'allmeas'].filter(c => !document.querySelector('#calView [data-c="' + c + '"]'))); ok(!has.length, 'Esperto: ci sono anche le funzioni che erano solo in Semplice ' + has.join()); await pg.evaluate(() => document.querySelector('[data-c="wroom"]').click()); await w(700); const corto = await see('.wzroombox .rbing') === 0; await pg.click('.wzroombox .rball > summary'); await w(200); ok(corto && await see('.wzroombox .rbing'), 'Esperto: curva per la stanza corta, completa sotto «Perché»'); }
@@ -145,11 +145,11 @@ const ST = { input: { name: 'CABLE Output', ch: 8, rate: 48000 }, output: { name
     ok(reg.n > 5 && /correzione salvata nel posto 1/i.test(reg.t) && /disco pieno/.test(reg.t), 'il registro ricorda cose riuscite ed errori (' + reg.n + ')'); await pg.close(); void errs; }
 
   console.log('Misure di REW: cosa sta leggendo, cosa ha letto, cosa manca, dove andare');
-  { const { pg, errs, to, w } = await open('simple'); await pg.evaluate(() => window.__calSetM(null)); await to('mis');
-    ok(/Hai già le misure di REW/.test(await pg.innerText('#calView')), 'in Misura si vede subito dove caricarle'); await pg.click('#calView [data-v="rew"]'); await w(300);
+  { const { pg, errs, to, w } = await open('expert'); await pg.evaluate(() => window.__calSetM(null)); await to('mis');
+    await pg.evaluate(() => { const m = document.getElementById('misMore'); if (m) m.open = true; }); await w(200); ok(/Importa da REW/.test(await pg.innerText('#calView')), 'in Misura, nei dettagli, si vede dove caricarle');
     await pg.evaluate(() => { const E = window.RCRew.wavEncode, b = u => { let s = ''; for (const v of new Uint8Array(u)) s += String.fromCharCode(v); return btoa(s); }, fs = 48000, ir = (d, g) => { const x = new Float32Array(24000); x[960 + d] = g; for (let i = 961 + d; i < x.length; i++) x[i] += g * 0.02 * Math.exp(-(i - 960) / 900) * Math.sin(i * 0.31); return x; }, f = [];
       for (const [k, n] of ['L', 'R', 'C', 'SL', 'SUB'].entries()) for (let p = 1; p <= 3; p++) { if (n === 'SL' && p === 2) continue; f.push({ name: `${n} P0${p}.wav`, b64: b(E([ir(k * 7 + p, 0.5)], fs)) }); } window.cabina.openWavs = async () => f; });
-    await pg.click('#calView [data-c="fromrewwav"]'); await pg.waitForSelector('#rewGo'); const d = await pg.innerText('.rewbox'); ok(/Ho riconosciuto 4 casse e 1 sub/.test(d) && /Punti: 3/.test(d), 'prima un riassunto: ' + d.split('\n').slice(0, 6).join(' | ')); ok(await pg.evaluate(() => !document.querySelector('.rewdet').open), 'l\'elenco lungo sta dietro «Vedi i dettagli»');
+    await pg.evaluate(() => document.querySelector('#calView [data-c="fromrewwav"]').click()); await pg.waitForSelector('#rewGo'); const d = await pg.innerText('.rewbox'); ok(/Ho riconosciuto 4 casse e 1 sub/.test(d) && /Punti: 3/.test(d), 'prima un riassunto: ' + d.split('\n').slice(0, 6).join(' | ')); ok(await pg.evaluate(() => !document.querySelector('.rewdet').open), 'l\'elenco lungo sta dietro «Vedi i dettagli»');
     await pg.click('#rewGo'); await pg.waitForFunction(() => !window.RCLavoro.attivo); await w(300); const r = (await pg.innerText('#lavoro')).replace(/\n+/g, ' | ');
     ok(/Fatto: 4 casse e 1 sub/.test(r) && /Punti letti: 3 su 9/.test(r) && /Nessuna misura per: [^|]*Rs/.test(r) && /manca nei punti 2/.test(r) && /Avanti: ascolta/.test(r), 'dice cosa c\'è, cosa manca e dove andare: ' + r);
     ok(await pg.evaluate(() => window.__app.D.calib.step) === 'mis' && /Avanti: ascolta/.test(await pg.innerText('#avanti .wznext')), 'si resta su Misura e il pulsante grande va avanti'); ok(!/microfono sul punto giallo|Tempo per allontanarti/.test(await pg.innerText('#calView')), 'niente istruzioni per il microfono a chi arriva da REW');

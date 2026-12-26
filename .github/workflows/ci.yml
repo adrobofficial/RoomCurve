@@ -22,6 +22,9 @@ jobs:
           node test/clock.js
           node test/headless.js
           node test/receivers.js
+          node test/signal-flow.js
+          node test/speaker-eq.js
+          node test/health.js
           node test/server-mode.js
           node test/browser-control.js
           node test/dspgraph.js

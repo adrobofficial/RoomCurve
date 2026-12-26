@@ -48,7 +48,7 @@ let fail = 0, n = 0; const ok = (c, m) => { n++; if (!c) fail++; console.log((c 
     await pg.click('#avanti [data-c="rifai"]'); await w(1200); ok(await pts() === 0 && /Misura il punto 1/.test(await big()), `${ui}: va dritto a Misura, punto 1`); ok(await st() === a, `${ui}: scelte e calibrazione salvata uguali`);
     await pg.evaluate(() => { location.hash = '#sinottico'; }); await w(500); ok(/Rifai con le stesse scelte/.test(await pg.innerText('#avanti')) || !(await pg.evaluate(() => window.__strada().end)), `${ui}: c'è anche in Volume`);
     ok(!errs.length, `${ui}: nessun errore ${errs[0] || ''}`); await pg.close(); return true; };
-  for (const ui of process.env.SOLO ? [] : ['simple', 'expert']) for (let i = 0; i < 3; i++) if (await run(ui)) break;
+  for (const ui of process.env.SOLO ? [] : ['expert']) for (let i = 0; i < 3; i++) if (await run(ui)) break;
   await run('expert', 'righe');
   for (let i = 0; i < 3; i++) if (await run('expert', 'salto')) break;
   await br.close(); srv.close(); console.log(`\naccorciamenti: ${n - fail}/${n} prove superate`); process.exit(fail ? 1 : 0);

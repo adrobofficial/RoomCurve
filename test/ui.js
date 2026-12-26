@@ -78,7 +78,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     ok(errs.length === 0, 'nessun errore in italiano: ' + errs.slice(0, 2).join(' | '));
     await pg.close();
     const en = await open('en');
-    await en.pg.click("#volReg > summary"); const txt = await en.pg.evaluate(() => document.body.innerText);
+    const txt = await en.pg.evaluate(() => document.body.innerText);
     ok(/All Channels/.test(txt) && /Keep in stereo/.test(txt), 'in inglese i pulsanti dello stereo sono tradotti, All Channels resta All Channels');
     ok(await en.pg.evaluate(() => window.RC_tr('Audio senza correzione (passante, DSP spento)')) === 'Audio without correction (pass-through, DSP off)', 'il messaggio di bypass è tradotto in inglese');
     ok(en.errs.length === 0, 'nessun errore in inglese: ' + en.errs.slice(0, 2).join(' | '));
@@ -131,7 +131,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
 
   console.log('2) Contenuti stereo e profili (bug 3.6.8: il profilo Musica spegneva la conversione in 5.1)');
   {
-    const { pg, errs } = await open('it'); await pg.click('#volReg > summary');
+    const { pg, errs } = await open('it');
     for (const prof of ['film', 'music', 'night']) {
       await pg.click(`.top [data-a="prof"][data-v="${prof}"]`).catch(() => pg.evaluate(p => { window.__app.D.profile = p; window.__app.applyDSP(); }, prof));
       await pg.click('#upAuto'); await settle(pg);
@@ -151,7 +151,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     const { pg, errs } = await open('it');
     await pg.evaluate(() => { const A = window.__app; A.D.profile = 'music'; A.D.tone.music = { b: 4, t: -3, d: 2 }; A.save(); });
     await pg.click('.top [data-a="prof"][data-v="music"]').catch(() => {}); await settle(pg);
-    await pg.evaluate(() => { document.getElementById('tones').__h = ''; }); await pg.click('#volReg > summary');
+    await pg.evaluate(() => { document.getElementById('tones').__h = ''; });
     await pg.click('[data-a="tone-reset"]'); await settle(pg);
     const v = await pg.evaluate(() => [...document.querySelectorAll('#tones input[data-tone]')].map(i => +i.value));
     ok(v.length === 3 && v.every(x => x === 0), 'dopo «Azzera» i tre cursori (bassi, alti, dialoghi) sono a 0: ' + v.join(', '));
@@ -635,7 +635,6 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     ok(r.shell, 'all\'avvio si apre la strada a tutto schermo con il pannello a sinistra');
     ok(r.noMc && r.misNow, 'Misura: niente zero, centratura e null test; si misura subito');
     ok(r.about, 'Opzioni > Informazioni: crediti Alessandro, Mauro, Stefano Barucchi, cheekit56');
-    ok(r.classic, 'niente finestre Avanzate in Semplice');
     ok(r.wzoff, 'fuori dalla calibrazione la pagina torna normale');
     ok(r.noAI, 'assistente IA tolto dall\'interfaccia');
     ok(r.reset, 'Opzioni: c\'è «Ricomincia da capo»');
@@ -710,7 +709,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
   console.log('6b) 3.16.20: percorso uguale in Semplice ed Esperto, Input, Misura, Curva, Sinottico');
   {
     const names = {}, imp = {};
-    for (const ui of ['simple', 'expert']) {
+    for (const ui of ['expert']) {
       const { pg, errs } = await open('it'); const L = ui === 'simple' ? 'Semplice' : 'Esperto';
       await pg.evaluate(u => { window.__app.D.ui = u; window.__app.D.guide.on = true; window.__app.save(); location.hash = '#calibrazione'; }, ui); await pg.waitForTimeout(900);
       await pg.setViewportSize({ width: 1280, height: 720 });
@@ -761,8 +760,8 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       ok(vo.h <= (ui === 'simple' ? 980 : 1200) /* i caratteri di alcuni Linux sono più larghi: 972 */, L + ': Sinottico corto (prima 1378 px): ' + vo.h);
       ok(errs.length === 0, L + ': nessun errore: ' + errs.slice(0, 2).join(' | ')); await pg.close();
     }
-    ok(names.simple === names.expert && names.simple === 'Collega|Misura|Ascolta|Salva', 'stessi nomi dei passi in Semplice ed Esperto: ' + names.simple);
-    ok(imp.simple === imp.expert && /\.mdat/.test(imp.simple) && /WAV/.test(imp.simple) && /Tutte le misure/.test(imp.simple), 'Misura: stessi import nelle due modalità: ' + imp.simple);
+    ok(names.expert === names.expert && names.expert === 'Collega|Misura|Ascolta|Salva', 'nomi dei passi: ' + names.expert);
+    ok(imp.expert === imp.expert && /\.mdat/.test(imp.expert) && /WAV/.test(imp.expert) && /Tutte le misure/.test(imp.expert), 'Misura: import di REW: ' + imp.expert);
   }
 
   console.log('6c) 3.16.21: immagine di sfondo e tema, due scelte separate');

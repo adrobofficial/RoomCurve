@@ -15,7 +15,7 @@ assert.doesNotMatch(read(0,-30,-28,false,map,null,'it'), /picco/);
 assert.doesNotMatch(read(0,-30,-28,false), /picco/);
 // Only in Expert: Simple never shows the line, not even hidden in the page.
 const paint = src.slice(src.indexOf('function paintLevelDiagnostic('),src.indexOf('function paintMeters('));
-for (const ui of ['simple','expert']) {
+for (const ui of ['expert']) {
  const added = [], els = {'#cMsg':{after:e=>{added.push(e);els['#levelDiagnostic']=e}}};
  const run = new Function('$','isEx','levelTest','A','outDb','levelDiagnostic','document','window', paint+';paintLevelDiagnostic()');
  run(q=>els[q], ()=>ui==='expert', {ch:3}, {E:{running:true,measuring:true,st:{outputMap:map},m:{portPeaks:peaks}},viaVirt:()=>true,camMode:()=>false,engineVolume:()=>({vol:-6,mute:false})}, ()=>-20, read, {createElement:()=>({})}, {RC_LANG:'it'});

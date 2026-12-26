@@ -36,8 +36,9 @@
           }catch{unknown.push(name)}
         }
       }
-      const timing=typeof p.tref?.ok==='boolean' && valid(p.tref.ms)?p.tref.ok:null;
-      const repeats=p.rep?.n>=2 && typeof p.rep.ok==='boolean' && valid(p.rep.ms)?p.rep.ok:null;
+      const safe=!!p.tb;   // 3.21.0: differenze d'arrivo prese con le casse insieme, uno scivolamento durante lo sweep non conta più
+      const timing=safe?true:typeof p.tref?.ok==='boolean' && valid(p.tref.ms)?p.tref.ok:null;
+      const repeats=safe&&p.rep?true:p.rep?.n>=2 && typeof p.rep.ok==='boolean' && valid(p.rep.ms)?p.rep.ok:null;
       if(missing.length)problems.push('missing');
       if(below.length)problems.push('below');
       if(weak.length)problems.push('weak');
@@ -53,7 +54,7 @@
       if(i&&!shift)unknown.push('shift');
       if(shift?.d>cal.PT_FAR)problems.push(shift.common?'offset':'shift');
       rows.push({point:i+1,found:channels.length-missing.length,expected:channels.length,
-        minSnr:snr.length?Math.min(...snr):null,clockMs:timing===null?null:p.tref.ms,
+        minSnr:snr.length?Math.min(...snr):null,clockMs:timing===null?null:p.tref?.ms??null,
         repeatMs:repeats===null?null:p.rep.ms,shiftMs:shift?.ms??null,
         problems,unknown,missing,below,weak,late});
     });
@@ -63,10 +64,10 @@
   root.RCHealth=function(host,m,channels,minSnr,save){
     if(!host||!channels.length||!m?.positions?.some(Boolean))return;
     const T=(en,it,de)=>({it,de})[root.RC_LANG]||en;
-    const title=T('Calibration health','Qualità della misura','Messqualität');
+    const title=T('Calibration health: every point checked','Qualità della misura: controllo di ogni punto','Messqualität: jeder Punkt geprüft');
     const panel=document.createElement('details');panel.id='rcHealth';
     panel.innerHTML='<summary>'+title+'</summary><section></section>';
-    host.prepend(panel);
+    host.append(panel);
     panel.ontoggle=()=>{
       if(!panel.open)return;
       const report=inspect(m,channels,minSnr),{rows,polarity}=report;

@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), { fakeMeasurements, serve } = requir
 let n = 0, bad = 0, aperti = 0; const ok = (c, t) => { n++; if (!c) { bad++; console.log('  NO  ' + t); } };
 (async () => {
   const srv = serve(fakeMeasurements()), br = await chromium.launch(), url = `http://127.0.0.1:${srv.address().port}/index.html`;
-  for (const ui of ['expert', 'simple']) {
+  for (const ui of ['expert']) {
     const pg = await br.newPage({ viewport: { width: 1912, height: 1000 } }), err = []; pg.on('pageerror', e => err.push(String(e)));
     await pg.addInitScript(ui => { localStorage.setItem('rc-lang', 'it'); window.__noWzBoot = true; window.__disk = { cfg: JSON.stringify({ ui, seenUi: true, news: '99.0.0', seenVer: '99.0.0', eng: { on: false, in: 'v', inName: 'CABLE Input', out: 'h', outName: 'HDMI', mode: 'exclusive', modeSet: true }, dsp: { layout: '5.1' }, calib: { step: 'esp', arr: 'chair', det: { x: 1, s: 1 }, seen: { imp: true }, mics: [{ deviceId: 'x', label: 'Mic', pts: [[20, 0], [20000, 0]] }] } }) }; }, ui);
     await pg.goto(url); await pg.waitForTimeout(1200);

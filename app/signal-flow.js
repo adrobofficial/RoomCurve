@@ -30,16 +30,17 @@
     const state=a.D.mute?'MUTE':e.measuring?'TEST':a.D.dsp.on?'DSP':'BYPASS';
     const stage=(title,value)=>'<div><small>'+title+'</small><strong>'+esc(value)+'</strong></div>';
     box.innerHTML='<div class="sfPath">'+stage(T('Source','Sorgente','Quelle'),st.input.name)+
-      stage(state+' · Master',a.D.vol+' dB')+stage(String(out.mode||'PCM').toUpperCase()+' · '+out.rate/1000+' kHz',out.name)+'</div>'+
+      stage(state+' · Master',(Math.round(a.outVol()*10)/10)+' dB')+stage(String(out.mode||'PCM').toUpperCase()+' · '+out.rate/1000+' kHz',out.name)+'</div>'+
       '<div class="sfLine sfHead"><span>OUT</span><span>CH</span><span><i>−60</i><i>−48</i><i>−36</i><i>−24</i><i>−12</i><i>0</i></span><span>dBFS</span><span>Hold</span></div>'+
       rows.map(({port,name,duplicate,db},i)=>{
         if(db!==null)hold[i]=Math.max(hold[i]??-Infinity,db);
         return '<div class="sfLine"><span>'+String(port).padStart(2,'0')+'</span><b>'+name+(duplicate?' ⚠':'')+'</b>'+
           '<div class="sfTrack"><i style="width:'+pct(db)+'%"></i><em style="left:'+pct(hold[i])+'%"></em></div><span>'+fmt(db)+'</span><span class="'+(hold[i]>=0?'sfHot':'')+'">'+fmt(hold[i])+'</span></div>';
       }).join('')+'<div class="sfInfo"><span>'+T('Latency','Latenza','Latenz')+' '+(fresh?m?.latencyMs??'—':'—')+' ms</span><span>Drift '+(fresh?m?.drift??'—':'—')+' ppm</span><span>Underruns '+(fresh?m?.under??'—':'—')+'</span></div>'+
-      '<small>'+T('Mapped DSP peaks before output clipping. No acoustic measurement.','Picchi DSP prima del clipping, non pressione sonora.','DSP-Spitzen vor Begrenzung, kein Schalldruck.')+
+      '<small>'+T('Mapped DSP peaks before output clipping. No acoustic measurement.','Picchi dopo la correzione, prima della scheda. Non è una misura del suono in stanza.','DSP-Spitzen vor Begrenzung, kein Schalldruck.')+
       (rows.some(r=>r.duplicate)?T(' ⚠ Repeated route',' ⚠ Canale ripetuto',' ⚠ Doppelbelegung'):'')+'</small>';
   }
+  panel.querySelector('summary').textContent=T('Signal flow: what leaves each output','Flusso del segnale: cosa esce da ogni uscita','Signalfluss: was aus jedem Ausgang kommt');
   panel.querySelector('button').onclick=()=>{hold=[];render()};
   panel.ontoggle=()=>{
     clearInterval(timer);

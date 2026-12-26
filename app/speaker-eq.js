@@ -36,6 +36,7 @@
   const panel=document.querySelector('#speakerEq'), el=s=>panel.querySelector(s);
   const T=(en,it,de)=>({it,de})[root.RC_LANG]||en;
   const a=root.__app;
+  el('summary').textContent=T('Speaker EQ by hand · optional, off by default','EQ della cassa a mano · facoltativo, spento di serie','Lautsprecher-EQ von Hand · optional, ab Werk aus');
   function render(){
     if(!a.D||!panel.open)return;
     const bank=a.D.speakerEq||{}, active=a.chList().filter(k=>k!==3), fs=a.E.st?.output?.rate||48000;
@@ -47,7 +48,7 @@
       '<div><span id="seInfo" role="status"></span><div id="seGraph"></div></div></div>'+
       '<div class="seControls">'+button('seApply',T('Replace selected','Sostituisci selezione','Auswahl ersetzen'))+button('seClear',T('Clear selected','Cancella selezione','Auswahl löschen'))+
       '<label><input type="checkbox" id="seOn"> '+T('Enable speaker EQ','Attiva EQ casse','Lautsprecher-EQ aktivieren')+'</label></div>'+
-      '<small>'+T('First selection loads its filters. Select more channels to copy. Replace to save. Avoid duplicating room filters.','La prima scelta carica i filtri. Seleziona altri canali per copiarli. Salva prima di attivare.','Erste Auswahl lädt Filter. Weitere Kanäle zum Kopieren wählen. Vor Aktivierung speichern.')+'</small>';
+      '<small>'+T('First selection loads its filters. Select more channels to copy. Replace to save. Not part of the measurements or of exported files. Avoid duplicating room filters: they would be corrected twice.','Per una correzione pubblicata della tua cassa: incolla le righe PK, scegli i canali, premi «Sostituisci selezione» e poi attivala. Vale per tutti i banchi e non entra nelle misure né nei file esportati. Non mettere qui quello che la calibrazione corregge già: verrebbe corretto due volte.','Erste Auswahl lädt Filter. Weitere Kanäle zum Kopieren wählen. Vor Aktivierung speichern. Nicht in Messungen und exportierten Dateien enthalten. Raumfilter nicht doppelt eintragen.')+'</small>';
     const box=el('#seText'), info=el('#seInfo'), graph=el('#seGraph'), on=el('#seOn');
     let selected=new Set(), filters=null;
     on.checked=!!bank.on;

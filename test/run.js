@@ -1141,7 +1141,7 @@ for (const fsP of [44100, 48000]) { const lev = s => { const rec = new Float32Ar
   const REW4 = rd('rew.js'), UI4 = rd('calui.js'), APP4 = rd('app.js'), DSPUI = rd('dspui.js');
   ok(/FIR corti - short\//.test(REW4) && /LEGGIMI - README\.txt/.test(REW4), 'export: cartella FIR corti con LEGGIMI quando si scelgono i taps');
   ok(/data-v="exptaps"/.test(UI4) && /1023/.test(UI4), 'scelta dei taps nell\'export (anche 1023)');
-  ok(!/Usa solo l'EQ parametrica/.test(DSPUI) && /Per cambiare tipo di correzione usa la modalità Esperto/.test(DSPUI), 'DSP: tolto «Usa solo l\'EQ parametrica», mostra quale correzione è attiva');
+  ok(!/Usa solo l'EQ parametrica/.test(DSPUI) && /Per cambiare tipo di correzione vai in Ascolta › Vedi i dettagli › Correzione/.test(DSPUI), 'DSP: tolto «Usa solo l\'EQ parametrica», mostra quale correzione è attiva');
   ok(!/sperimentale\)/.test(UI4.match(/Rumore rosa(?! veloce)[^<']*/g).join('')) && /Rumore rosa veloce \(sperimentale\)/.test(UI4), 'Rumore rosa di sempre senza «(sperimentale)»; quello veloce a righe alterne è dichiarato sperimentale');
   ok(/isFakeOut/.test(UI4) && /CABLE\|VB-Audio/.test(UI4), 'Impianto: CABLE e schede virtuali segnate come uscita non vera');
   ok(/class="slotnm"/.test(UI4) && /textarea/.test(UI4), 'nome dello slot intero e rinominabile');
