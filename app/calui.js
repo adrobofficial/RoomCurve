@@ -1073,14 +1073,14 @@ function compute(only){
   const trim0=(isSub?ref+(+c.subOffset||0):ref)-(lvlAdj[k]??lvl(k));let trim=clamp(trim0,-15,15);
   if(soft){if(Math.abs(trim)>1){softBig.push({k,kind:'level',v:Math.round(trim*10)/10});if(!c.softFixBig)trim=0}else trim=0}
   const it=INTENS[c.intensity]||INTENS.normal,big=bigOn(),prot=protOn();
-  const opts={target:null,custom:tg(k).pts,fmin:rg.fmin,fmax:rg.fmax,fixedRange:rg.fixed,...(rg.loSet?{loSet:true}:{}),maxBoost:big?Math.min(CAL.SAFE_MAX,(+c.maxBoost||0)+it.boost):(+c.maxBoost||0)+it.boost,...(prot?{safe:true,extra:spkUp(k)}:{}),maxCut:(+c.maxCut||12)+it.cut,maxFilters:12,isSub,...(M.lp?{low0:true}:{}),subMax:subTop(),fs,taps:8192,deadband:it.dz,natural:!!it.nat,limit:isSub?(it.full?20000:(+c.limit||500)):limitOf(c,cgOf(k)),...(c.ampPct!=null&&c.ampPct<100?{amp:c.ampPct/100}:{}),...(c.phasePct!=null&&c.phasePct<100?{phaseAmt:c.phasePct/100}:{}),...(+c.res?{res:+c.res}:{})};
+  const opts={target:null,custom:tg(k).pts,fmin:rg.fmin,fmax:rg.fmax,fixedRange:rg.fixed,...(rg.loSet?{loSet:true}:{}),maxBoost:big?Math.min(CAL.SAFE_MAX,(+c.maxBoost||0)+it.boost):(+c.maxBoost||0)+it.boost,...(prot?{safe:true,extra:spkUp(k)}:{}),maxCut:(+c.maxCut||12)+it.cut,maxFilters:12,isSub,...(M.lp?{low0:true}:{}),...(M.bz?{intero:true}:{}),subMax:subTop(),fs,taps:8192,deadband:it.dz,natural:!!it.nat,limit:isSub?(it.full?20000:(+c.limit||500)):limitOf(c,cgOf(k)),...(c.ampPct!=null&&c.ampPct<100?{amp:c.ampPct/100}:{}),...(c.phasePct!=null&&c.phasePct<100?{phaseAmt:c.phasePct/100}:{}),...(+c.res?{res:+c.res}:{})};
   if(c.mode==='peq'&&!isSub&&!rg.fixed&&opts.limit<20000)opts.fmax=Math.min(opts.fmax,opts.limit*1.2);
   // più punti: dove le curve dei punti non sono d'accordo si corregge meno (la media si avvicina all'obiettivo); con «Delicata» resta com'è
   const av=cw[k]&&!opts.natural?CAL.towardTarget(avg[k],CAL.autoPEQ(avg[k],{...opts,maxFilters:0,limit:20000,natural:false}).target,cw[k]):avg[k];
   let res;
   if(c.mode==='peq')res=CAL.autoPEQ(av,opts);
   else if(c.mode==='fir')res=CAL.designFIR(av,opts);
-  else if(c.mode==='lin'&&M.lp)res=CAL.linearDesign(CAL.designFIR(av,opts),fs,opts.low0);
+  else if(c.mode==='lin'&&M.lp)res=CAL.linearDesign(CAL.designFIR(av,opts),fs,opts.low0,opts.intero);
   else if(c.mode==='lin'){const T0=LINTAPS(fs),f=CAL.designFIR(av,{...opts,taps:T0});res={...f,fir:CAL.linearFir(f.correction,fs,T0,opts.low0)}}
   else if(isSub&&art&&art.sup.length){const f=CAL.designFIR(av,opts);res={...f,fir:CAL.delayFir(f.fir,c.pre,16384)}}
   else{const two=lrLink&&(k===0||k===1),irs=two?irsOf(0).concat(irsOf(1)):irsOf(k),wts=two?weightsFor(0).concat(weightsFor(1)):weightsFor(k);
@@ -1315,7 +1315,7 @@ function artPerCh(p,fir){
  const sup=(p.bassSup||[]).filter(x=>mainsOut.includes(x.ch)),supC=new Map(),supH=(s,f)=>{const h=p.bassMimo&&fir[16+s];if(!h)return null;const key=s+'_'+f;let v=supC.get(key);if(!v){let re=0,im=0;const w=2*Math.PI*f/fs;for(let n=0;n<h.length;n++){const x=h[n];if(x){re+=x*Math.cos(w*n);im-=x*Math.sin(w*n)}}supC.set(key,v=[re,im])}return v};
  const sub0=(j,s,f)=>{if(!allowed(j,s))return[0,0];const g=(j===3?1:sg)*kSide(j);if(s===3)return mul([g,0],mul(chain(3,f),ex(f,xs.length||sup.length?own:0)));const x=sx[s];if(s>=8&&x)return mul(mul([g,0],chain(3,f)),supH(s,f)||mul([Math.pow(10,x.gainDb/20)*(x.inv?-1:1),0],ex(f,x.delayMs)));const y=sup.find(q=>q.ch===s);if(y)return mul(mul([g,0],chain(3,f)),mul(DSP.biquadH(DSP.biquadCoefs('highpass',+y.hp||40,DSP.BW_DB,0,fs),f,fs),supH(s,f)||mul([Math.pow(10,(+y.gainDb||0)/20)*(y.inv?-1:1),0],ex(f,+y.delayMs||0))));return[0,0]};
 
- const r=CAL.artPerChannel(P,{fs,sources,outs,allowed,isSub,xoOf:j=>typeof p.ch[j].xo==='number'?p.ch[j].xo:p.bm.xover,lfeLpf:p.bm.lfeLpf||120,chain,sub0,delayOf:j=>+p.ch[j].delay||0,hpProt:+c.art.hp||40,mainLim:s=>1.41*Math.pow(10,(+p.ch[s].gain||0)/20)});
+ const r=CAL.artPerChannel(P,{fs,sources,outs,allowed,isSub,xoOf:j=>typeof p.ch[j].xo==='number'?p.ch[j].xo:p.bm.xover,lfeLpf:p.bm.lfeLpf||120,chain,sub0,delayOf:j=>+p.ch[j].delay||0,hpProt:+c.art.hp||40,intero:!!M.bz,mainLim:s=>1.41*Math.pow(10,(+p.ch[s].gain||0)/20)});
  if(!r)return{err:'Mancano le risposte all\'impulso di alcune misure: rifai le misure con la versione attuale.'};
  if(!Object.values(r.stats).some(x=>x.used))return{err:'Con queste misure i bassi per canale non migliorano: resta la gestione dei bassi di sempre.',stats:r.stats};
  const taps={};for(const [j,t] of Object.entries(r.taps)){taps[j]={};/* anche i canali non migliorati: tengono il percorso di sempre verso i sub */for(const [s,v] of Object.entries(t)){if(v.some(x=>Math.abs(x)>1e-7))taps[j][s]=Array.from(v,x=>Math.round(x*1e8)/1e8)}}

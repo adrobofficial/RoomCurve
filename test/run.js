@@ -467,6 +467,25 @@ console.log('3.7.0 bassi per canale (come Dirac ART)');
     const lone = CAL.artPerChannel(free, { ...cl, sub0: (j, s) => s === 3 || s === 0 ? [0.5, 0] : [0, 0], sources: [0], allowed: (j, s) => s === 3 || s === 8 || s < 2 });
     ok(!lone.stats[0].used && lone.taps[0][0] && lone.taps[0][0].some(v => Math.abs(v) > 1e-4), 'bassi per canale: dove non migliora restano i bassi coordinati classici, casse di supporto comprese');
   }
+  // regola fissa: i bassi profondi non si tagliano mai (opts.intero, misure nuove). Sotto la zona corretta deve passare tutto: 0,0 dB
+  {
+    const F = [6, 8, 10, 12, 14, 16, 18, 20], dbT = (t, f, fsd) => { let a = 0, b = 0; const w = 2 * Math.PI * f / fsd; for (let i = 0; i < t.length; i++) { a += t[i] * Math.cos(w * i); b -= t[i] * Math.sin(w * i); } return 20 * Math.log10(Math.hypot(a, b) + 1e-12); };
+    const fila = v => v.map(x => x.toFixed(1)).join(' ');
+    for (const [nome, picchi] of [['sub fino a 12 Hz', []], ['rimbombo a 24 Hz', [[24, 8, 4]]], ['rimbombo a 22 Hz stretto', [[22, 10, 9]]], ['rimbombo a 30 e 42 Hz', [[30, 9, 5], [42, 6, 4]]]]) {
+      const meas = CAL.GRID.map(f => { let v = CAL.target('music', null, f) + 3 * Math.max(0, Math.log2(50 / f)); for (const [f0, g, q] of picchi) v += g / (1 + (q * (f / f0 - f0 / f)) ** 2); return v - 30; });
+      const o = { target: 'music', isSub: true, fmin: 15, fmax: 160, subMax: 160, maxBoost: 6, maxCut: 12, maxFilters: 12, low0: true, intero: true, taps: 8192, fs };
+      const p = CAL.autoPEQ(meas, o), a = D.peqResponse(p.filters, F, fs), d = CAL.designFIR(meas, o), b = F.map(f => dbT(d.fir, f, fs)), l = CAL.linearDesign(d, fs, true, true), c = F.map(f => dbT(l.fir, f, fs));
+      const lavora = r => Math.min(...r) < (picchi.length && picchi[0][0] > 22 ? -2.5 : -1);
+      ok(Math.min(...a) >= -0.15, `bassi profondi interi, EQ parametrico, ${nome}: ${fila(a)}`); ok(lavora(D.peqResponse(p.filters, [26, 28, 30, 32, 35], fs)), `EQ parametrico: sopra corregge ancora, ${nome}`);
+      ok(Math.min(...b) >= -0.25, `bassi profondi interi, FIR, ${nome}: ${fila(b)}`); ok(lavora([26, 28, 30, 32, 35].map(f => dbT(d.fir, f, fs))), `FIR: sopra corregge ancora, ${nome}`);
+      ok(Math.min(...c) >= -0.15, `bassi profondi interi, fase lineare, ${nome}: ${fila(c)}`);
+    }
+    // per canale: con due sub la somma, con un sub solo il sub stesso, sotto la zona passa come prima
+    const ri = CAL.artPerChannel(pos, { ...base, intero: true, allowed: () => true }), r1 = CAL.artPerChannel(pos, { ...base, intero: true, outs: [0, 1, 2, 3, 4, 5], sub0: (j, s) => s === 3 ? [1, 0] : [0, 0], allowed: () => true });
+    for (const j of [0, 3]) { for (const s of [3, 8]) { const v = F.slice(0, 7).map(f => dbT(ri.taps[j][s], f, 1500)); ok(Math.min(...v) >= -0.3, `bassi per canale, due sub: sotto la zona passa tutto (canale ${j}, sub ${s}): ${fila(v)}`); }
+      const v = [...F, 30, 38].map(f => dbT(r1.taps[j][3], f, 1500)); ok(Math.min(...v) >= -0.3, `bassi per canale, un sub: sotto i 40 Hz passa tutto (canale ${j}): ${fila(v)}`); }
+    ok(ri.stats[0].used && ri.stats[0].after.sdSeats < ri.stats[0].before.sdSeats * 0.9, 'bassi per canale, bassi interi: i posti restano più uguali (' + ri.stats[0].before.sdSeats.toFixed(1) + ' → ' + ri.stats[0].after.sdSeats.toFixed(1) + ' dB)');
+  }
   // sub indipendenti: il sinistro non usa il sub di destra
   const r2 = CAL.artPerChannel(pos, { ...base, sources: [0], allowed: (j, s) => !(j === 0 && s === 8) });
   ok(r2 && !r2.taps[0][8] && r2.taps[0][3], 'sub indipendenti: il canale sinistro usa solo il sub di sinistra');
