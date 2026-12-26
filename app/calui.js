@@ -1686,7 +1686,9 @@ function votoDi(){const S=CAL.summary(R),i=C().slots.findIndex(s=>s&&s.id===C().
  return v&&v.scoreAfter!=null?{b:v.scoreBefore,a:v.scoreAfter,n:A.calNm(p.name)}:{b:S.scoreBefore,a:S.scoreAfter,n:''}}
 // con quali scelte è stato calcolato il voto: due banchi con scelte diverse hanno voti diversi, e qui si vede perché
 const inSay=c=>(INQ.find(x=>x[0]===((c&&c.intensity)||'normal'))||INQ[0])[1],znSay=c=>((c&&c.intensity)||'normal')==='strong'||(c&&+c.limit)>=20000?'tutta la gamma':`fino a ${(c&&+c.limit)||500} Hz`;
-const votoCon=()=>`<p class="gsay votoc">${TR('Voto calcolato con:')} <b>${TR(inSay(C()))}</b>, ${TR(znSay(C()))}. ${TR('Se cambi le scelte in Ascolta cambia anche il voto.')}</p>`;window.RCScelte={intensita:inSay,zona:znSay};
+const votoCon=()=>`<p class="gsay votoc">${TR('Voto calcolato con:')} <b>${TR(inSay(C()))}</b>, ${TR(znSay(C()))}. ${TR('Se cambi le scelte in Ascolta cambia anche il voto.')}</p>`;window.RCScelte={intensita:inSay,zona:znSay,
+ // fin dove corregge questa cassa, con le scelte salvate nel banco (20000 = tutta la gamma)
+ fino:(c,k)=>{if(!c)return 20000;const g=c.perCh?(k===3?'sub':'k'+k):groupOf(k);return limitOf({...c,groups:c.groups||{}},g)}};
 const votoNm=v=>v.n?`${TR('Calibrazione')} «${esc(v.n)}»`:TR('Calibrazione nuova, non ancora salvata');
 function resBox(){const VT=votoDi();const c=C(),S=CAL.summary(R),grp=c.groups[c.same&&selG!=='sub'?'fr':selG]||c.groups.fr,run=A.E.running,on=A.D.dsp.on,live=run&&(TRY.on||savedNow()),ex=isEx();
  const cv=CVQ.find(x=>x[0]===grp.base),iq=INQ.find(x=>x[0]===(c.intensity||'normal')),lq=LIQ.find(x=>x[0]===(+c.limit||500));

@@ -40,8 +40,10 @@ function drawGraph(cv,series,o={}){
  const px=(H-T-B)/(ymax-ymin),step=[3,6,12].find(q=>px*q>=26)||24;for(let d=Math.ceil(ymin/step)*step;d<=ymax;d+=step){g.beginPath();g.moveTo(L,y(d));g.lineTo(W-R,y(d));g.stroke();g.textAlign='right';g.fillText((d>0?'+':'')+d,L-8,y(d)+5);g.textAlign='left'}
  g.strokeStyle='rgba(255,255,255,.25)';g.beginPath();g.moveTo(L,y(0));g.lineTo(W-R,y(0));g.stroke();
  if(o.range){g.fillStyle='rgba(76,155,232,.07)';g.fillRect(x(o.range[0]),T,x(o.range[1])-x(o.range[0]),H-T-B)}
- for(const s of series){if(!s||!s.data)continue;g.strokeStyle=s.color;g.lineWidth=s.width||2;g.setLineDash(s.dash||[]);g.beginPath();
-  s.data.forEach((v,i)=>{const X=x(GRID[i]),Y=y(v);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke()}
+ for(const s of series){if(!s||!s.data)continue;g.strokeStyle=s.color;g.lineWidth=s.width||2;g.setLineDash(s.dash||[]);
+  // s.fino: oltre questa frequenza la linea non vale più come obiettivo e resta appena accennata
+  const via=()=>{g.beginPath();s.data.forEach((v,i)=>{const X=x(GRID[i]),Y=y(v);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke()};
+  if(s.fino&&s.fino<20000)for(const [a,b,o] of[[0,x(s.fino),1],[x(s.fino),W,.2]]){g.save();g.beginPath();g.rect(a,0,b-a,H);g.clip();g.globalAlpha=o;via();g.restore()}else via()}
  g.fillStyle=css.getPropertyValue('--ink');
  for(const {s,t,x:X,y:Y} of leg){g.strokeStyle=s.color;g.lineWidth=s.width||2;g.setLineDash(s.dash||[]);g.beginPath();g.moveTo(X,Y);g.lineTo(X+LM,Y);g.stroke();g.fillText(t,X+LM+6,Y+5)}
  g.setLineDash([]);
@@ -56,7 +58,7 @@ function subsPanel(p){const subs=(p.subs&&p.subs.n>1?p.subs.list||[]:[]),sup=p.b
   <td><input type="number" step="0.1" min="-30" max="12" value="${o.gainDb}" data-sx="${kind}" data-i="${i}" data-f="gainDb" aria-label="Livello"></td>
   <td><input type="number" step="0.1" min="0" max="100" value="${o.delayMs}" data-sx="${kind}" data-i="${i}" data-f="delayMs" aria-label="Ritardo"></td>
   <td><input type="checkbox"${o.inv?' checked':''} data-sx="${kind}" data-i="${i}" data-f="inv" aria-label="Polarità invertita"></td></tr>`;
- return`<div class="panel d-sub" data-s="2"><h3>Sub in più e bassi coordinati</h3><table class="peqt"><thead><tr><th>Uscita</th><th>Livello dB</th><th>Ritardo ms</th><th>Invertita</th></tr></thead><tbody>
+ return`<div class="panel d-sub" data-s="3"><h3>Sub in più e bassi coordinati</h3><table class="peqt"><thead><tr><th>Uscita</th><th>Livello dB</th><th>Ritardo ms</th><th>Invertita</th></tr></thead><tbody>
   ${subs.map((o,i)=>row(SUBN[i],o,'sub',i)).join('')}${sup.map((o,i)=>row(A.LBL[o.ch]+' (supporto)',o,'sup',i)).join('')}</tbody></table>
   <div class="f3"><div><label class="lbl" for="subOwn">Ritardo proprio del sub 1 (ms)</label><input id="subOwn" type="number" step="0.1" min="0" max="50" value="${+p.subOwn||0}"></div></div>
   <details class="synmore dsm"><summary>Spiegazione</summary><p class="note">Valori calcolati dalla calibrazione (Ascolta › dettagli). Tutti partono dall'uscita del sub 1 già corretta. Puoi ritoccarli a mano; se rifai la calibrazione vengono ricalcolati.</p></details>${sup.length?'<div class="row"><button class="sm" data-d="sup-off">Spegni i bassi coordinati</button></div>':''}</div>`}

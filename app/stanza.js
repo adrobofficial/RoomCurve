@@ -13,6 +13,17 @@
     ['phase', 'Sfasamento destra − sinistra', -180, 180, 1, 0, true],
     ['align', 'Allineamento tempi', -10, 10, 0.02, 0, false]
   ];
+  // una riga per levetta: cosa succede muovendola e qual è il valore normale
+  const DICE = {
+    trimOn: 'Quanto suona forte con la correzione accesa. Normale: 0 dB.',
+    trimOff: 'Quanto suona forte con la correzione spenta. Normale: 0 dB.',
+    bass: 'Verso destra i colpi di basso sono più decisi. Normale: 0 %.',
+    width: 'A sinistra il suono si stringe, a destra si allarga. Normale: 100 %.',
+    voice: 'Verso destra le parole risaltano di più. Normale: 0 %.',
+    center: 'Sposta di poco la voce dal lato della levetta. Normale: 0 ms.',
+    phase: 'Provala solo se la voce suona vuota o lontana. Normale: 0°.',
+    align: 'Se una cassa è più vicina: sposta tutto il suono. Normale: 0 ms.'
+  };
   const norm = s => Object.fromEntries(CTRL.map(([k, , lo, hi, , d]) => { const v = s && s[k] != null ? +s[k] : d; return [k, isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d]; }));
   const num = (v, n) => (v > 0 ? '+' : '') + v.toFixed(n).replace('.', ',');
   const text = (k, v) => k === 'trimOn' || k === 'trimOff' ? num(v, 1) + ' dB' : k === 'phase' ? num(v, 0) + '°' : k === 'center' ? num(v, 2) + ' ms'
@@ -54,5 +65,5 @@
     if (s.phase) { const p = phaseFirs(o.fs || 48000, s.phase); Object.assign(cfg.Fx, { PhaseL: o.b64(p.l), PhaseR: o.b64(p.r), PhaseLatency: p.latency }); }
     return cfg;
   }
-  return { CTRL, norm, text, phaseFirs, trim, margin, apply };
+  return { CTRL, DICE, norm, text, phaseFirs, trim, margin, apply };
 });

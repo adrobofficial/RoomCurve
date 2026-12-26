@@ -57,3 +57,5 @@ details.tecn{margin-top:12px}.aivt{margin:12px 0 4px;font-size:15px}.votoc{margi
  #calView .geog{align-items:start}#calView .geog .gplan{max-height:clamp(240px,calc(100vh - 480px),620px)!important}
 }
 #calView .chkg.uno .bagraph{height:clamp(160px,calc(100vh - 770px),520px)}
+#v-sinottico #stzBox .tone{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(90px,1fr) auto!important;align-items:center}#v-sinottico #stzBox .tone input{grid-row:1!important;grid-column:2!important}#v-sinottico #stzBox .tone output{grid-row:1;grid-column:3;min-width:3.6em;text-align:right;font-size:14px!important}
+#v-sinottico #stzBox .tone>span{font-size:15px}.stzd{grid-column:1/-1;color:var(--mu);font-size:13.5px;line-height:1.25;margin:0 0 5px}.aivl{flex-basis:100%}

@@ -112,7 +112,7 @@ function profiled(p){if(E.plain)return{...p,night:false};const f=D.profile||'fil
 // gli effetti di StanzaEQ girano solo nel motore di Windows; livelli, centratura e tempi valgono ovunque
 const stzWin=()=>PLAT==='win32'&&!camMode();
 function renderStz(){const b=$('#stzBox');if(!b||!D)return;const S=window.RCStanza,s=S.norm(D.stz),win=stzWin();
- const row=([k,l,mn,mx,st,,w])=>w&&!win?'':`<label class="tone"${k==='center'||k==='align'?' title="Positivo sposta il suono a destra"':''}><span>${l}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${s[k]}" data-stz="${k}" aria-label="${l}"><output class="tc">${S.text(k,s[k])}</output></label>`;
+ const row=([k,l,mn,mx,st,,w])=>w&&!win?'':`<label class="tone"><span>${l}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${s[k]}" data-stz="${k}" aria-label="${l}"><output class="tc">${S.text(k,s[k])}</output><small class="stzd">${S.DICE[k]}</small></label>`;
  const h=S.CTRL.map(row).join('')+`${win?'':'<small class="note tonenote">Bassi, spazialità, voce e fase ci sono solo con il motore di Windows.</small>'}<button class="sm" data-a="stz-reset" style="grid-column:1/-1;grid-row:auto;justify-self:start;height:auto">Azzera</button>`;
  if(b.__h!==h&&!b.contains(document.activeElement)){b.__h=h;b.innerHTML=h}
  const n=$('#stzRegN'),on=S.CTRL.filter(([k,,,,,d,w])=>s[k]!==d&&(!w||win)).map(([k,l])=>`<span class="on"><span>${l}</span> ${S.text(k,s[k])}</span>`).join(''),nh=on||'<span>Livelli, bassi, spazialità, voce, fase e tempi</span>';
