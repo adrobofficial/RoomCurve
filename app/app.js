@@ -145,7 +145,11 @@ function spkWarn(){const b=$('#spkWarn');if(!b||!D)return;const p=curPreset(),no
  else if(k)h=`<h4>La stanza va rimisurata</h4><p>La calibrazione ${nm} ${why[k]} I filtri della stanza non sono più quelli giusti per queste casse.</p>${B('spk-meas','Rimisura la stanza','big')}${k==='altro'?'':flip}`;
  else if(mk!=null&&mk!==SF.keyOf(now))h=`<h4>La stanza va rimisurata</h4><p>Le misure in memoria sono state fatte con la correzione della cassa diversa da adesso (accesa invece che spenta, o con un altro filtro). Rimisura prima di salvare.</p>${flip}`;
  if(b.__h!==h){b.__h=h;b.innerHTML=h}b.hidden=!h}
-const outVol=()=>D.vol+abOff()+slotTrim()+toneLvl()-HR-spkHR();
+// p.tetto (calibrazioni salvate dalla 3.21.0): il margine contro la saturazione è un volume massimo e non un abbassamento. Chi ascolta già sotto quel punto
+// ha lo stesso volume di prima, senza perdere niente; chi sta più in alto si ferma lì. Le calibrazioni salvate prima sottraggono il margine, com'erano
+const outVol=()=>soundPreset().tetto===true&&HR>0?Math.min(D.vol+slotTrim()+toneLvl(),-HR)+abOff()-spkHR():D.vol+abOff()+slotTrim()+toneLvl()-HR-spkHR();
+// la pagina DSP sta in Esperto: da Semplice ci si arriva con un pulsante solo
+function goDsp(){if(D.ui!=='expert'){D.ui='expert';save();renderStatus();toast(volumeText('Ora sei in Esperto. Per tornare: Semplice, in alto.','You are now in Expert. To go back: Simple, at the top.','Du bist jetzt in Experte. Zurück: Einfach, oben.'))}location.hash='#dsp'}
 // Il comando immediato e la configurazione differita devono usare lo stesso
 // livello. In misura conserviamo le attenuazioni, senza amplificare il segnale.
 function engineVolume(){
@@ -606,7 +610,7 @@ function autoNote(){if(['motore','calibrazione'].includes(curView()))return'';co
 function barHome(v){const tp=$('.top.listen'),h=v==='rta'||v==='dsp'?v:'sinottico',to=$('#v-'+h);if(!tp||!to||tp.parentElement===to)return;to.prepend(tp)}
 function renderShell(){syncPreview();const sv=savedSlots(),cal=sv.length>0,xp=D.ui==='expert',v=curView(),run=!!E.running,on=!!D.dsp.on;
  const it=[(cal||camMode())&&['sinottico','Volume']].filter(Boolean);   // i quattro passi stanno in alto (strada.js); qui la pagina di tutti i giorni e il resto
- const extra=[(cal||camMode())&&['rta','Analizzatore'],cal&&xp&&['dsp','DSP'],['impostazioni','Opzioni']].filter(Boolean);
+ const extra=[xp&&['dsp','DSP'],(cal||camMode())&&['rta','Analizzatore'],['impostazioni','Opzioni']].filter(Boolean);
  const n=it.map(([k,l])=>`<a href="#${k}" class="${k===v?'cur':''}">${l}</a>`).join('')+extra.map(([k,l])=>`<a href="#${k}" class="${k===v?'cur':''}">${l}</a>`).join('');
  const fp=curPreset(),fo=!!D.dsp.firOff;
  // in basso a sinistra: stato della correzione e, se lo slot usa i FIR, il pulsante per confrontare con e senza FIR
@@ -872,7 +876,7 @@ function renderChecklist(){const ul=$('#gCheck');if(!ul||!D)return;const cs=(win
 const home=()=>D&&D.ui!=='expert'?'calibrazione':'motore';
 function route(){const h=location.hash.replace('#','');const v=KEYS.includes(h)?h:'motore';
  if(D&&D.ui!=='expert'&&v==='dsp'){location.hash=home();return}
- if(D&&!savedSlots().length&&(v==='dsp'||((v==='sinottico'||v==='rta')&&!camMode()))&&!window.__startView){location.hash=home();return}   // Input è il primo passo del percorso, anche prima della prima calibrazione
+ if(D&&!savedSlots().length&&(v==='sinottico'||v==='rta')&&!camMode()&&!window.__startView){location.hash=home();return}   // Input è il primo passo del percorso, anche prima della prima calibrazione
  KEYS.forEach(x=>$('#v-'+x).classList.toggle('cur',x===v));$$('#nav a').forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+v));
  if(v==='impostazioni')renderSettings();if(v==='guida')renderChecklist();window.__routed&&window.__routed(v);if(D){renderGuide();renderShell();spkWarn()}}
 window.addEventListener('hashchange',route);
@@ -1116,7 +1120,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(k==='m'||k==='M')cl('[data-a="mute"]');else if(k==='b'||k==='B')cl('#bAB');else if(k==='+'||k==='=')cl('[data-a="v-up"]');else if(k==='-'||k==='_')cl('[data-a="v-dn"]');
  else if(k==='s'||k==='S')cl('.swapb');else if(k==='1'||k==='2'||k==='3')cl(`.top [data-a="prof"][data-v="${['film','music','night'][+k-1]}"]`)});
 
-window.__app={calNm,guideTxt,setTrial,get trial(){return TRIAL},plainPreset,loadFirOf,autoCheck,tryAuto,get SPK(){return SPK},spkOn,spkSet,spkKey,spkHR,spkFirs,spkWarn,saveSpk,setSpk,hasCorr,startCorr,camPick,get CAMDEV(){return CAMDEV},get HR(){return HR},news,startEngine,renderDevs,savedSlots,slotTrim,outVol,explain,errHtml,guideOn,test,stopTest,profiled,applyVol,camMode,viaVirt,get PLAT(){return PLAT},wch,chList,LAYOUTS,get AC(){return AC},get D(){return D},get E(){return E},sinkCtx,save,listenSnapshot,syncListen,restoreListen,bassCoordOf,syncBassCoord,restoreBassCoord,calChoiceOf,syncCalChoice,restoreCalChoice,ev,toast,esc,$,$$,uid,clamp,LBL,audio,applyDSP,curPreset,setPreset,saveFir,loadFir,FIRS,X,
+window.__app={calNm,goDsp,guideTxt,setTrial,get trial(){return TRIAL},plainPreset,loadFirOf,autoCheck,tryAuto,get SPK(){return SPK},spkOn,spkSet,spkKey,spkHR,spkFirs,spkWarn,saveSpk,setSpk,hasCorr,startCorr,camPick,get CAMDEV(){return CAMDEV},get HR(){return HR},news,startEngine,renderDevs,savedSlots,slotTrim,outVol,explain,errHtml,guideOn,test,stopTest,profiled,applyVol,camMode,viaVirt,get PLAT(){return PLAT},wch,chList,LAYOUTS,get AC(){return AC},get D(){return D},get E(){return E},sinkCtx,save,listenSnapshot,syncListen,restoreListen,bassCoordOf,syncBassCoord,restoreBassCoord,calChoiceOf,syncCalChoice,restoreCalChoice,ev,toast,esc,$,$$,uid,clamp,LBL,audio,applyDSP,curPreset,setPreset,saveFir,loadFir,FIRS,X,
  engineVolume,stopAll,measureEnd,renderStatus,renderTest,buildMeters:()=>{}};
 
 {const tp=$('.top'),vm=$('#v-sinottico');if(tp&&vm){tp.classList.add('listen');vm.prepend(tp)}}

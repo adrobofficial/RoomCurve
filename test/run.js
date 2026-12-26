@@ -876,7 +876,7 @@ console.log('8) Assistente IA: modifiche convalidate prima dell’applicazione')
     ok(Math.abs(on - tru) > 0.1 && r.ok && Math.abs(on + r.d - tru) < 0.03, `ritardo L/R: vero ${tru.toFixed(3)} ms, soglia ${on.toFixed(3)}, fase ${(on + r.d).toFixed(3)}`);
     ok(!C.lrPhase([], pts, fs).ok && !C.lrPhase([{ ch: { 0: P[0].ch[0] } }], pts, fs).ok, 'ritardo L/R: senza le due casse non si inventa niente');
     { let q = 7; const nz = () => { q = (q * 16807) % 2147483647; return q / 2147483647 - 0.5; }, N = () => ({ arr: 0.02, ir: C.irEnc(Float32Array.from({ length: 4000 }, (_, i) => i < 960 ? 0 : nz() * Math.exp(-(i - 960) / 900))) }); ok(!C.lrPhase(pts.map(() => ({ ch: { 0: N(), 1: N() } })), pts, fs).ok, 'ritardo L/R: risposte che non si somigliano = dubbio, restano gli arrivi'); }
-    ok(/function lrFix\(\)\{if\(!M\|\|!M\.lp\|\|timeBad\(\)\)return null/.test(CU2) && /if\(pi===0\)M\.lp=1/.test(CU2) && /\.\.\.\(M\.lp\?\{low0:true\}:\{\}\)/.test(CU2), 'ritardo dalla fase e bassi interi solo per le misure nuove: calibrazioni di prima identiche');
+    ok(/function lrFix\(\)\{if\(!M\|\|!M\.lp\|\|timeBad\(\)\)return null/.test(CU2) && /if\(pi===0\)\{M\.lp=1;newBase\(\)\}/.test(CU2) && /\.\.\.\(M\.lp\?\{low0:true\}:\{\}\)/.test(CU2), 'ritardo dalla fase e bassi interi solo per le misure nuove: calibrazioni di prima identiche');
     // sub con un picco della stanza a 20 Hz: a 12 Hz il suono passa intero, prima perdeva quanto a 20
     const meas = C.GRID.map(f => -20 + 9 * Math.exp(-((Math.log2(f / 21) * 2.2) ** 2)) - (f > 130 ? 24 * Math.log2(f / 130) : 0)), opt = { custom: [{ f: 20, db: 0 }, { f: 20000, db: 0 }], fmin: 15, fmax: 160, isSub: true, fs, maxCut: 12, maxBoost: 3 };
     const mag = (h, f) => { let a = 0, b = 0; for (let i = 0; i < h.length; i++) { a += h[i] * Math.cos(2 * Math.PI * f * i / fs); b += h[i] * Math.sin(2 * Math.PI * f * i / fs); } return 10 * Math.log10(a * a + b * b); };
@@ -1278,7 +1278,7 @@ for (const fsP of [44100, 48000]) { const lev = s => { const rec = new Float32Ar
         const tl = AJ4.match(/function toneLvl\(\)\{[^\n]*/)[0];
         const run2 = (on, meas, l) => new Function('D', 'E', tl + ';return toneLvl()')({ dsp: { on }, profile: 'film', tone: { film: { l } } }, { measuring: meas });
         ok(run2(true, false, -2.3) === -2.3 && run2(false, false, -2.3) === 0 && run2(true, true, -2.3) === 0 && run2(true, false, 9) === 6, 'livello: solo con la correzione, non in misura, tra -6 e +6 dB');
-        ok(/const outVol=\(\)=>D\.vol\+abOff\(\)\+slotTrim\(\)\+toneLvl\(\)-HR-spkHR\(\);/.test(AJ4) && !/row\('l','Livello'/.test(AJ4) && /case'lvl-off':/.test(AJ4), 'Sinottico: un solo volume; il livello di profilo salvato prima vale ancora, si vede e si può riportare a 0');
+        ok(/const outVol=\(\)=>soundPreset\(\)\.tetto===true&&HR>0\?[^:]*:D\.vol\+abOff\(\)\+slotTrim\(\)\+toneLvl\(\)-HR-spkHR\(\);/.test(AJ4) && !/row\('l','Livello'/.test(AJ4) && /case'lvl-off':/.test(AJ4), 'Sinottico: un solo volume; il livello di profilo salvato prima vale ancora, si vede e si può riportare a 0');
         ok(/id="volRange" min="-40" max="6" step="0\.1"/.test(IH) && /step="0\.1" min="-30" max="12" value="\$\{c\.gain\}" data-ch=/.test(require('fs').readFileSync(require('path').join(__dirname, '../app/dspui.js'), 'utf8')), 'volume e livelli dei canali (pagina DSP) a passi di 0,1 dB');
       }
       { // 3.16.13: uscita codificata AC3 / E-AC-3 (sperimentale, Windows): spenta di serie, il percorso normale non cambia
@@ -1463,7 +1463,7 @@ const n20 = new Function('return {' + AJ3.slice(AJ3.indexOf("'3.16.20':{"), AJ3.
   // issue #10: Linux/CamillaDSP, la pagina con la scelta della scheda non compariva prima della prima calibrazione
   ok(/const PASSI = \['Collega', 'Misura', 'Ascolta', 'Salva'\]/.test(require('fs').readFileSync(require('path').join(__dirname, '../app/strada.js'), 'utf8')) && /\(cal\|\|camMode\(\)\)&&\['sinottico','Volume'\]/.test(AJ), 'Percorso: 1 Collega, 2 Misura, 3 Ascolta, 4 Salva in alto; Volume ed extra a sinistra');
   ok(/\(cal\|\|camMode\(\)\)&&\['rta','Analizzatore'\]/.test(AJ), 'CamillaDSP: anche l\'Analizzatore subito nel menu');
-  ok(/!savedSlots\(\)\.length&&\(v==='dsp'\|\|\(\(v==='sinottico'\|\|v==='rta'\)&&!camMode\(\)\)\)/.test(AJ), 'Input sempre raggiungibile (primo passo); Sinottico/Analizzatore senza slot rimandano a Input');
+  ok(/!savedSlots\(\)\.length&&\(v==='sinottico'\|\|v==='rta'\)&&!camMode\(\)/.test(AJ), 'Input sempre raggiungibile (primo passo); Sinottico/Analizzatore senza slot rimandano a Input');
   ok(/function camOut\(\)/.test(CU) && /\$\{cam\?camOut\(\)/.test(CU) && /case'camout':if\(A\.camPick\)A\.camPick\(t\.value\)/.test(CU) && /camPick,get CAMDEV\(\)/.test(AJ), 'CamillaDSP: uscita scelta anche nel passo Impianto');
   ok(/case'camdevs':[^\n]*__calRefresh/.test(AJ), 'CamillaDSP: l\'elenco delle schede aggiorna anche la procedura');
   ok(/if\(!D\.cam\.playback\)\{toast\([^\n]*?\);ENG\(\{cmd:'devices'\}\);if\(curView\(\)!=='calibrazione'\)location\.hash='motore'/.test(AJ), 'CamillaDSP: «Avvia» senza uscita porta dove si sceglie');
@@ -1586,7 +1586,23 @@ const n20 = new Function('return {' + AJ3.slice(AJ3.indexOf("'3.16.20':{"), AJ3.
   }
 }
 { const D = require('../app/dsp.js'), G = require('../app/calmath.js').GRID, one = l => D.parsePEQ(l).filters[0];
-  console.log('Importazione dei filtri: Q degli shelf, notch, separatore delle migliaia');
+  /* ---------- 3.21.0: segnalazioni di Mauro Ottonello sulla 3.20.0 ---------- */
+{ const fsm = require('fs'), CU = fsm.readFileSync(__dirname + '/../app/calui.js', 'utf8'), AP = fsm.readFileSync(__dirname + '/../app/app.js', 'utf8'), C = require('../app/calmath.js'), RG = require('../app/righe.js'), f = 48000;
+  // differenza d'arrivo con le casse insieme: L e R con 0,4 ms di differenza e un salto di 3 ms tra uno sweep e l'altro
+  const S = RG.timeSig(f, 2), ir = d => { const h = new Float64Array(4000); for (let i = 0; i < 200; i++) h[300 + d + i] = Math.exp(-i / 12) * Math.cos(i * .9); return h; }, H = [ir(0), ir(19)], n = Math.round((S.secs + 1.2) * f), rec = new Float32Array(n);
+  H.forEach((h, k) => { const y = RG.render(S, k), N = 1 << 19, a = new Float64Array(N), b = new Float64Array(N), c = new Float64Array(N), d = new Float64Array(N); a.set(y); c.set(h); C.fft(a, b); C.fft(c, d); for (let i = 0; i < N; i++) { const r = a[i] * c[i] - b[i] * d[i], m = a[i] * d[i] + b[i] * c[i]; a[i] = r; b[i] = m; } C.fft(a, b, true); for (let i = 0; i < n - 9000; i++) rec[i + 4800] += a[i] * .3; });
+  const sw = [{ ir: Float32Array.from(H[0]), off: 0 }, { ir: Float32Array.from(H[1]), off: 144 }], t = RG.times(rec, 4800, S, sw);
+  ok(t.ok && Math.abs(t.d[1] - 0.003) < 5e-6 && t.d[0] === 0, `sweep: un salto di 3 ms tra una cassa e l'altra si ritrova entro 5 µs (${t.ok ? (t.d[1] * 1000).toFixed(4) : t.why} ms)`);
+  const no = RG.times(rec.map(() => (Math.random() - .5) * .01), 4800, S, sw); ok(!no.ok, 'sweep: con solo rumore il controllo dei tempi non si usa');
+  // bassi: da dove correggere
+  const G = C.GRID, m = G.map(x => x < 45 ? -4 : x < 95 ? -13 : 0), o = { custom: C.targetPts('flat'), fmin: 20, fmax: 20000, fs: f, taps: 8192, limit: 500, deadband: 1, maxBoost: 6, safe: true, low0: true }, a = C.designFIR(m, o), b = C.designFIR(m, { ...o, fmin: 40, loSet: true }), at = x => G.findIndex(q => q >= x);
+  ok(a.range[0] > 95 && Math.abs(a.correction[at(65)]) < .1 && b.range[0] === 40 && b.correction[at(65)] >= 1.9 && b.correction.every((v, i) => v <= C.safeCap(G[i]) + 1e-6), `bassi: di serie si ferma dove la cassa scende; con la scelta corregge anche a 65 Hz (+${b.correction[at(65)].toFixed(1)} dB), sempre sotto le protezioni`);
+  ok(/const MB0=6;/.test(CU) && /if\(!c\.mb3\)\{c\.mb3=1;if\(c\.maxBoost===2\)c\.maxBoost=MB0\}/.test(CU) && (CU.match(/newBase\(\)/g) || []).length === 3, 'aumento di serie 6 dB solo con misure nuove');
+  ok(/p\.safeBoost=true;p\.tetto=true/.test(CU) && /if\(!p\.tetto\)delete old\.tetto/.test(CU) && /if\(!p\.tetto\)delete cur\.tetto/.test(CU), 'volume massimo al posto dell\'abbassamento solo nelle calibrazioni nuove');
+  const mk = q => new Function('D', 'HR', 'soundPreset', 'abOff', 'slotTrim', 'toneLvl', 'spkHR', AP.match(/const outVol=.*;/)[0] + 'return outVol()')({ vol: q.v }, q.h, () => ({ tetto: q.t }), () => q.a || 0, () => 0, () => 0, () => 0);
+  ok(mk({ v: -10, h: 4, t: true }) === -10 && mk({ v: 0, h: 4, t: true }) === -4 && mk({ v: 0, h: 0, t: true }) === 0 && mk({ v: -10, h: 3.5 }) === -13.5, 'volume: a −10 resta −10, a 0 si ferma al margine; le calibrazioni della 3.20.0 scendono come prima');
+  ok(/xp&&\['dsp','DSP'\]/.test(AP) && /\$\{baBig\(\)\}/.test(CU) && (CU.match(/\$\{baBig\(\)\}/g) || []).length === 2, 'DSP sempre a sinistra in Esperto; grafico prima e dopo in Ascolta e in Salva'); }
+console.log('Importazione dei filtri: Q degli shelf, notch, separatore delle migliaia');
   // shelf con Q: confronto con la formula analogica
   const shelf = (hi, f0, g, q, f) => { const x = f / f0, A = Math.pow(10, g / 40), r = Math.sqrt(A) / q * x, m = (a, b) => 10 * Math.log10(a * a + b * b); return hi ? m(A * (1 - A * x * x), A * r) - m(A - x * x, r) : m(A * (A - x * x), A * r) - m(1 - A * x * x, r); };
   for (const [hi, q] of [[0, 0.4], [0, 1.2], [1, 0.5], [1, 1]]) { const f0 = hi ? 2000 : 105, h = D.peqResponse([one(`Filter 1: ON ${hi ? 'HSC' : 'LSC'} Fc ${f0} Hz Gain 5.5 dB Q ${q}`)], G, 192000);
