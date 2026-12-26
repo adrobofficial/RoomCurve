@@ -12,7 +12,7 @@ de: Wie richte ich das Mikrofon und seine Datei ein?; Kalibrierdatei des Mikrofo
 it: Quanti punti devo misurare?; quante misure servono; bastano tre punti; posso saltare un punto
 en: How many points do I have to measure?; how many measurements are needed; are three points enough; can I skip a point
 de: Wie viele Punkte muss ich messen?; wie viele Messungen sind nötig; reichen drei Punkte; kann ich einen Punkt überspringen
-> RoomCurve propone il primo posto libero ★
+> RoomCurve propone il primo banco libero ★
 it: Come salvo la correzione?; dove salvo la calibrazione; riaprire una calibrazione salvata; modificare una calibrazione senza rimisurare; quante calibrazioni posso tenere; posso avere più calibrazioni; passare da una calibrazione all'altra
 en: How do I save the correction?; where do I save the calibration; reopen a saved calibration; change a calibration without measuring again; how many calibrations can I keep; can I store several calibrations; switch between calibrations
 de: Wie speichere ich die Korrektur?; wo speichere ich die Kalibrierung; gespeicherte Kalibrierung wieder öffnen; Kalibrierung ändern ohne neu zu messen; wie viele Kalibrierungen kann ich behalten; mehrere Kalibrierungen speichern; zwischen Kalibrierungen wechseln
@@ -260,7 +260,7 @@ de: Was bedeutet die Abweichung in ppm?; die zwei Uhren der Karten
 it: Qualcosa vibra nella stanza: come lo trovo?; un mobile fa rumore con i bassi; un vetro trema
 en: Something rattles in the room: how do I find it?; furniture makes noise with the bass; a window rattles
 de: Etwas klappert im Raum: Wie finde ich es?; ein Möbel vibriert beim Bass; ein Fenster klappert
-> Ritocchi a mano dello slot
+> Ritocchi a mano del banco
 it: Come uso l'equalizzatore a mano?; aggiungere un filtro; importare filtri PEQ; cambiare il ritardo di una cassa; invertire la polarità; tornare ai valori calcolati; annullare le modifiche del DSP
 en: How do I use the equalizer by hand?; add a filter; import PEQ filters; change the delay of a speaker; invert the polarity; go back to the calculated values; undo DSP changes
 de: Wie nutze ich den Equalizer von Hand?; einen Filter hinzufügen; PEQ-Filter importieren; Verzögerung eines Lautsprechers ändern; Polarität umkehren; zurück zu den berechneten Werten; DSP-Änderungen rückgängig

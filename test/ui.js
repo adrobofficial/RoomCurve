@@ -45,7 +45,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
         window.__calState();
         const expected = Math.min(-3, v);
         return +el.value === expected && c.level === expected &&
-          document.querySelector('#cvL').textContent === expected + ' dBFS';
+          document.querySelector('#cvL').textContent === expected + ' dB';
       });
     });
     ok(levels, 'il segnale manuale non torna a -15 dopo ensure()');
@@ -289,7 +289,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     const flatFresh=await pg.evaluate(()=>{const p=window.__app.curPreset();return window.__slotCurveCalc(JSON.parse(window.__blobs['cal-'+p.id+'.json']),'flat',p).v.ch[0].delay});
     const wantD=flatFresh+(12.3-savedBefore.delay);
     ok(flatBefore.gain!==-11.1&&Math.abs(flatBefore.delay-wantD)<.002&&Math.abs(flatCfg.Ch[0].DelayMs-wantD)<.002,'Flat calculates levels and its own delay, keeping the manual delay change ('+[flatBefore.delay,wantD]+')');
-    await pg.locator('[data-d="sel"][data-k="0"]').click();
+    await pg.locator('.dsct [data-d="sel"][data-k="0"]').click();
     await pg.locator('[data-d="f-add"]').click();await settle(pg);
     await edit('[data-q="'+flatBefore.peq.length+'"][data-f="g"]',-4.7);
     const flatManual=await pg.evaluate(()=>JSON.stringify(window.__app.curPreset().ch[0]));
@@ -499,7 +499,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       D.dsp.on = false; const trimOff = A.slotTrim(); D.dsp.on = true;
       location.hash = '#rta'; await w(800);
       const det = document.querySelector('#rtaView details.zdet'); if (det) det.open = true; await w(100);
-      const panel = /Pareggia il livello degli slot/.test(document.getElementById('rtaView')?.innerText || '');
+      const panel = /Pareggia il livello dei banchi/.test(document.getElementById('rtaView')?.innerText || '');
       D.profSlotOn=false;a.calib={mode:'mix',target:'music'};b.calib={mode:'peq',target:'flat'};a.useFir=true;b.useFir=false;a.ch[0].gain=-2;a.ch[0].delay=3;a.ch[0].peq=[{on:true,type:'peaking',f:100,g:-3,q:1}];b.ch[0].gain=1;b.ch[0].delay=7;b.ch[0].peq=[];
       a.bassMimo=true;a.bassSup=[{ch:0,gainDb:-6,delayMs:2,inv:false}];a.bassCoord={on:true,set:'front',hp:40,mimo:true,mode:'sum',stereo:false,sides:{}};a.calChoice={target:'music',mode:'mix',art:a.bassCoord};
       b.bassMimo=false;b.bassSup=[];b.bassCoord={on:false,set:'front',hp:40,mimo:true,mode:'sum',stereo:false,sides:{}};b.calChoice={target:'flat',mode:'peq',art:b.bassCoord};
@@ -510,10 +510,10 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       A.setPreset(b.id);const backB={vol:D.vol,balance:D.balance,profile:D.profile,tone:D.tone.film.b,mute:D.mute,loud:D.loud,art:D.calib.art.on,target:D.calib.target,mode:D.calib.mode,mimo:b.bassMimo,upmix:b.upmix,gain:b.ch[0].gain,delay:b.ch[0].delay,peq:b.ch[0].peq.length,fir:b.useFir};
       return { hasBox, afterFilm, afterMusic, trimA, trimB, trimOff, panel, ida: a.id, idb: b.id, firstB, seq, backA, backB };
     });
-    ok(r.hasBox, 'casella «Ogni profilo ricorda il suo slot» presente con 2 slot');
+    ok(r.hasBox, 'casella «Ogni profilo ricorda il suo banco» presente con 2 banchi');
     ok(r.afterFilm === r.ida && r.afterMusic === r.idb, 'cambiando profilo si passa allo slot legato (' + r.afterFilm + ', ' + r.afterMusic + ')');
     ok(r.trimA === -2 && r.trimB === 1.5 && r.trimOff === 0, 'ritocco di livello dello slot applicato solo con «Dopo» (' + [r.trimA, r.trimB, r.trimOff] + ')');
-    ok(r.panel, 'pagina RTA: riquadro «Pareggia il livello degli slot»');
+    ok(r.panel, 'pagina RTA: riquadro «Pareggia il livello dei banchi»');
     ok(!r.firstB.art&&r.firstB.target==='flat'&&r.firstB.mode==='peq'&&JSON.stringify(r.seq)==='[true,false,true,false,true,false]', '2 profili pronti: Bassi coordinati acceso nel primo, spento nel secondo, avanti/indietro 3 volte ' + JSON.stringify({firstB:r.firstB,seq:r.seq}));
     ok(r.backA.vol===-12&&r.backA.balance===2&&r.backA.profile==='music'&&r.backA.tone===4&&r.backA.mute&&r.backA.loud&&r.backA.art&&r.backA.target==='music'&&r.backA.mode==='mix'&&r.backA.mimo&&r.backA.upmix==='auto'&&r.backA.gain===-2&&r.backA.delay===3&&r.backA.peq===1&&r.backA.fir&&r.backB.vol===-20&&r.backB.balance===-1&&r.backB.profile==='film'&&r.backB.tone===-2&&!r.backB.mute&&!r.backB.loud&&!r.backB.art&&r.backB.target==='flat'&&r.backB.mode==='peq'&&!r.backB.mimo&&r.backB.upmix==='off'&&r.backB.gain===1&&r.backB.delay===7&&r.backB.peq===0&&!r.backB.fir, 'ogni profilo resta suo: Bassi coordinati, All Channels, Film/Musica/Notte, toni, volume, bilanciamento, muto, loudness, curva, FIR/PEQ, livelli e ritardi ' + JSON.stringify({backA:r.backA,backB:r.backB}));
     ok(errs.length === 0, 'nessun errore: ' + errs.slice(0, 2).join(' | '));
@@ -622,7 +622,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       out.classic = !qa('button').some(b => b.offsetParent && /Avanzate/.test(b.textContent));
       location.hash = '#impostazioni'; await w(300); out.wzoff = !document.body.classList.contains('wzon');
       out.noAI = !q('a[href="#assistente"]') && !/Ollama/.test(document.body.innerText); out.reset = !!q('[data-a="cfg-reset"]');
-      const t = q('#v-impostazioni').innerText; out.about = ['Alessandro Orlandini', 'Mauro Ottonello', 'Stefano Barucchi', 'cheekit56'].every(x => t.includes(x));
+      const t = q('#v-impostazioni').textContent; out.about = ['Alessandro Orlandini', 'Mauro Ottonello', 'Stefano Barucchi', 'cheekit56'].every(x => t.includes(x));
       return out;
     });
     ok(r.bar.join('|') === 'Collega|Misura|Ascolta|Salva', 'la strada: quattro passi in alto (' + r.bar.join(', ') + ')');
@@ -736,8 +736,8 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       { const r = await say([], 3); ok(/punto 4/.test(r.b), L + ': senza misure resta il punto scelto dall\'utente'); }
       await say([0, 1, 2, 3, 4, 5, 6, 7, 8], 0);
       if (ui === 'simple') { await pg.click('#calView [data-c="sq"][data-v="mis"]'); await pg.waitForTimeout(400); }
-      imp[ui] = await pg.evaluate(() => [...document.querySelectorAll('#calView .wzimp button')].filter(e => e.dataset.c !== 'ddopen').map(e => e.textContent).sort().join('|'));
-      await pg.click('#calView .wzimp [data-c="allmeas"]'); await pg.waitForTimeout(300); ok(await pg.isVisible('#mzBox canvas'), L + ': «Tutte le misure» apre il grafico'); await pg.click('#mzBox [data-mz="close"]');
+      imp[ui] = await pg.evaluate(() => [...document.querySelectorAll('#misMore .mismr button')].filter(e => e.dataset.c !== 'ddopen').map(e => e.textContent).sort().join('|'));
+      await pg.evaluate(() => { const d = document.getElementById('misMore'); if (d) d.open = true; }); await pg.waitForTimeout(200); await pg.click('#misMore [data-c="allmeas"]'); await pg.waitForTimeout(300); ok(await pg.isVisible('#mzBox canvas'), L + ': «Tutte le misure» apre il grafico'); await pg.click('#mzBox [data-mz="close"]');
       // Curva: la zona scritta è quella che il filtro corregge davvero
       const zr = await pg.evaluate(async () => { const c = window.__app.D.calib, out = []; for (const lim of [300, 500, 1000, 20000]) { c.limit = lim; c.mode = 'fir'; await window.__calSetM(window.__calM()); window.__calGo('imp'); window.__calGo('fil'); await new Promise(r => setTimeout(r, 900)); const R = window.__calR(), k = 0, G = window.CinemaCal.GRID, q = R.ch[k]; let top = 0; q.corr.forEach((v, i) => { if (Math.abs(v) > 0.05) top = G[i]; }); out.push({ lim, kept: !!q.kept, top, t: (document.querySelector('.rngh') || {}).textContent || '', z: (document.querySelector('#calView .leg').textContent.match(/zona corretta: [^–]*– ([\d.,]+ k?Hz)/) || [])[1] || '' }); } return out; });
       ok(zr.every(x => x.kept ? /già a posto/.test(x.t) && !x.z : x.lim >= 20000 ? /20 kHz/.test(x.z) : x.top <= x.lim * 1.25 && (ui === 'simple' || /non si tocca/.test(x.t)) && x.z.replace(/[^\d]/g, '').startsWith(String(x.lim)[0])), L + ': fin dove corregge è scritto giusto ' + JSON.stringify(zr));
@@ -749,7 +749,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
         for (const [p, x] of [['#asioMapPanel', '#asioMapBox'], ['#testPanel', '#tBtns'], ['#refPanel', '#refBox']]) { await pg.click(p + ' > h3'); await pg.waitForTimeout(150); ok(await pg.isVisible(x), 'Input Semplice: ' + p + ' si apre'); }
         await pg.click('#outMore > summary'); await pg.waitForTimeout(150); ok(await pg.isVisible('#eMode'), 'Input Semplice: il collegamento si apre');
         await pg.evaluate(() => window.__app.renderDevs()); ok(await pg.isVisible('#tBtns') && await pg.isVisible('#eMode'), 'Input Semplice: quello che apri resta aperto');
-      } else ok(Object.entries(iv).every(([k, v]) => v || k === '#eMode'), 'Input Esperto: tutto in vista, il collegamento sotto «Vedi i dettagli» ' + JSON.stringify(iv));
+      } else ok(Object.entries(iv).every(([k, v]) => v || k === '#eMode' || k === '#asioMapBox'), 'Input Esperto: tutto in vista, collegamento e uscite ASIO sotto «Vedi i dettagli» ' + JSON.stringify(iv));
       // Sinottico: le due colonne finiscono quasi insieme
       await pg.setViewportSize({ width: 1366, height: 900 }); await pg.evaluate(() => { location.hash = '#sinottico'; }); await pg.waitForTimeout(500);
       const sy = await pg.evaluate(() => { const c = [...document.querySelectorAll('.syncol')].map(e => e.getBoundingClientRect().height), ids = ['volRange', 'balRange', 'profRow', 'eAutoProf', 'tones', 'upOff', 'upAuto', 'volReg', 'bVib', 'sumMain', 'eInfo']; return { c, miss: ids.filter(i => !document.querySelector('#v-sinottico #' + i)), met: document.querySelectorAll('#v-sinottico .met .ch').length }; });

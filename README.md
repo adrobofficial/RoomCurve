@@ -19,7 +19,7 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 
 > 🆕 **Stable version 3.21.0, for everyone.** RoomCurve updates itself; calibrations and data stay, and saved calibrations sound the same.
 > - Dashboard (idea by Mauro Ottonello): memory banks, volume and a large graph with input, output and what the correction does, all on the Volume page. One mode only: no more Simple and Expert. Classic menus at the top: File, Set up, Tools, Info
-> - Measuring: interleaved pink noise by Mauro Ottonello (StanzaEQ), all speakers at once, about 8 seconds per point in stereo, or sweep with the timing taken in the same way. Tested in simulation, to be confirmed on real systems
+> - Measuring: fast interleaved pink noise (method by Mauro Ottonello, from StanzaEQ), all speakers at once, about 8 seconds per point in stereo, or sweep with the timing taken in the same way. Tested in simulation, to be confirmed on real systems
 > - New calibrations: up to 6 dB of boost by default (it was 2) with the protections always on, and no more volume drop when you listen below the maximum
 > - Sound settings from StanzaEQ, by Mauro Ottonello: bass dynamics, width, voice, centring, phase, timing (off by default)
 > - Signal flow, measurement quality and speaker EQ by hand, by cheekit56
@@ -85,7 +85,7 @@ require the FUSE 2 compatibility library needed by the AppImage.
 - Seating layouts: armchair, sofa, double bed, single bed, desk/studio (near field), multi-row room; 2.0 to 7.1
 - Pink noise calibration (like cinema calibration tools): 1/3-octave average over several mic positions, EQ towards the target curve on top of the room correction, check and refine
 - Rotatable 3D view of the measurement points
-- 4 renamable slots with instant ⇄ comparison, limiter, night mode, fuller sound at low volume, All Channels (stereo on every speaker at the same level)
+- 4 renamable banks with instant ⇄ comparison, limiter, night mode, fuller sound at low volume, All Channels (stereo on every speaker at the same level)
 - Built-in Help that searches the manual offline, and prepares a GitHub ticket when the answer is not there
 - Full browser control over Wi-Fi with QR code, maximum volume limit, keyboard shortcuts, clip lights
 - Native low-latency audio engine on Windows (C#): output in WASAPI exclusive mode (default, bypasses the Windows mixer), ASIO, or WASAPI shared; on Linux and macOS the sound runs through [CamillaDSP](https://github.com/HEnquist/camilladsp), driven by RoomCurve
@@ -152,7 +152,7 @@ The Linux and macOS packages are also built automatically by GitHub Actions for 
 
 **Novità della 3.21.0**
 - Cruscotto (idea di Mauro Ottonello): banchi di memoria, volume e un grafico grande con ingresso, uscita e quanto fa la correzione, tutto nella pagina Volume. Una modalità sola: niente più Semplice ed Esperto. Menu in alto come nei programmi di sempre: File, Configura, Strumenti, Info
-- Misura: rumore rosa a righe alterne di Mauro Ottonello (StanzaEQ), tutte le casse insieme, circa 8 secondi a punto in stereo, oppure sweep con i tempi presi allo stesso modo. Provato in simulazione, da confermare su impianti veri
+- Misura: rumore rosa veloce a righe alterne (metodo di Mauro Ottonello, da StanzaEQ), tutte le casse insieme, circa 8 secondi a punto in stereo, oppure sweep con i tempi presi allo stesso modo. Provato in simulazione, da confermare su impianti veri
 - Calibrazioni nuove: aumento fino a 6 dB di base (prima 2) con le protezioni sempre attive, e il volume non scende più se ascolti sotto il massimo
 - Regolazioni del suono da StanzaEQ, di Mauro Ottonello: dinamica dei bassi, spazialità, voce, centratura, fase, tempi (spente di base)
 - Flusso del segnale, qualità della misura ed EQ della cassa a mano, di cheekit56
@@ -182,7 +182,7 @@ misure e segnalazioni di errori sono benvenuti nella sezione [Issues](../../issu
 - Export FIR WAV a più frequenze (44.1–192 kHz), Equalizer APO, CamillaDSP, REW PEQ, miniDSP, SigmaStudio; import PEQ .txt e misure .mdat di REW
 - Export della curva target in file Audyssey .ady per Denon/Marantz **in prova**: scrive solo la curva in una copia del file (livelli, distanze e filtri Audyssey invariati; tieni una copia di sicurezza)
 - Livelli e ritardi automatici, incrocio per ogni cassa, allineamento del subwoofer su tutti i punti
-- Analizzatore RTA a 1/3 d'ottava, vista 3D dei punti, 4 slot rinominabili con confronto ⇄ immediato
+- Analizzatore RTA a 1/3 d'ottava, vista 3D dei punti, 4 banchi rinominabili con confronto ⇄ immediato
 - Curve Musica (predefinita), Da ascolto in casa, Automatica, piatta, curva X o la tua; decadimento dei bassi e ritocco del sub all'incrocio
 - Controllo completo da browser con codice QR, volume massimo, tasti rapidi, spie di saturazione, volume basso più pieno
 - Fino a 6 subwoofer su uscite separate, misurati uno alla volta e ottimizzati insieme (livello, ritardo, polarità)

@@ -18,7 +18,7 @@
   <div class="pill" id="pill"><span class="led" id="onair"></span><div><b id="pSt">Spento</b><span id="pSub">Correzione non attiva</span></div></div>
   <div class="prof" id="prof" role="group" aria-label="Profilo d'ascolto"></div>
   <button class="swapb" data-a="swap" title="Passa tra le ultime due calibrazioni usate (confronto veloce)" aria-label="Confronta le ultime due calibrazioni">⇄</button>
-  <label class="slotq" title="Calibrazione attiva (slot)"><span>Calibrazione</span><select id="slotSel" aria-label="Calibrazione attiva"></select></label>
+  <label class="slotq" title="Calibrazione attiva (banchi)"><span>Calibrazione</span><select id="slotSel" aria-label="Calibrazione attiva"></select></label>
   <div class="volcurve" id="volCurve" hidden></div>
   <button class="ab" data-a="ab" id="bAB" title="Confronta il suono con e senza correzione, allo stesso volume"></button>
 </header>
@@ -102,18 +102,22 @@
     <div class="vlc" id="vlcRow" hidden></div>
     <div class="note" id="eMsg"></div>
   </div>
-  <div class="panel inacc" id="asioMapPanel" data-s="2" hidden><h3>Uscite ASIO: quale cassa su quale uscita</h3>
-    <p class="note" style="margin-top:0">Di serie RoomCurve usa l'ordine standard: L 1, R 2, C 3, sub 4, posteriori 5-6, surround 7-8. Se la tua scheda ha solo alcune uscite collegate (per esempio 3 coppie: 1-2, 3-4, 5-6), metti qui ogni cassa sull'uscita giusta: per un 5.1 con 3 coppie, surround sinistro su Uscita 5 e surround destro su Uscita 6. Poi controlla con la Prova canali qui sotto.</p>
-    <div id="asioMapBox"></div>
-    <p class="note bad" id="asioMapWarn" hidden></p>
-    <div class="row"><button data-a="asio-map-reset">Torna all'ordine standard</button></div>
-  </div>
   <div class="panel inacc" id="testPanel" data-s="2"><h3>Prova canali: senti una cassa alla volta</h3>
+    <p class="gsay">Facoltativo. Premi una cassa: deve suonare dal posto giusto. Se è così, qui non serve altro.</p>
     <div class="row" id="tBtns" style="margin:0"></div>
     <div class="row"><button data-a="tcyc" id="bCyc">Ciclo automatico</button><button data-a="tstop">Ferma</button></div>
     <p class="note">La prova esce direttamente sulla scheda vera, passando dal DSP. Serve a controllare che ogni cassa suoni dal posto giusto.</p>
   </div>
-  <div class="panel inacc" id="refPanel" data-s="3"><h3>Volume di riferimento (come al cinema)</h3><div id="refBox"></div>
+  <div class="panel inacc" id="asioMapPanel" data-s="2" hidden><h3>Una cassa suona dal posto sbagliato?</h3>
+    <p class="gsay">Solo in quel caso: scegli qui a quale uscita della scheda è collegata ogni cassa.</p>
+    <details class="synmore" id="asioMapMore"><summary>Cambia le uscite della scheda (ASIO)</summary>
+    <p class="note" style="margin-top:0">Di serie RoomCurve usa l'ordine standard: L 1, R 2, C 3, sub 4, posteriori 5-6, surround 7-8. Se la tua scheda ha solo alcune uscite collegate (per esempio 3 coppie: 1-2, 3-4, 5-6), metti qui ogni cassa sull'uscita giusta: per un 5.1 con 3 coppie, surround sinistro su Uscita 5 e surround destro su Uscita 6. Poi controlla con la Prova canali qui sotto.</p>
+    <div id="asioMapBox"></div>
+    <p class="note bad" id="asioMapWarn" hidden></p>
+    <div class="row"><button data-a="asio-map-reset">Torna all'ordine standard</button></div></details>
+  </div>
+  <div class="panel inacc" id="refPanel" data-s="3"><h3>Volume di riferimento (come al cinema)</h3>
+    <p class="gsay">Facoltativo: puoi saltarlo. Serve solo se vuoi sentire i film al volume del cinema, e conviene farlo alla fine, dopo aver salvato la calibrazione.</p><div id="refBox"></div>
   </div>
   <div class="panel" id="btPanel" data-s="1" hidden><h3>Bluetooth · modalità abbinamento</h3>
     <div id="btBox"><p class="note">Controllo il ricevitore Bluetooth…</p></div>
@@ -144,7 +148,7 @@
   </div></div></section>
 
 <section class="view" id="v-impostazioni">
-<div class="rcsign"><img src="icon.png" alt="Logo RoomCurve"><div><b>RoomCurve</b><span>Creato da Alessandro Orlandini, Mauro Ottonello e Stefano Barucchi, con la collaborazione di cheekit56</span></div></div><div class="ovg2">
+<div class="rcsign"><img src="icon.png" alt="Logo RoomCurve"><div><b>RoomCurve</b><span>Correzione del suono nella tua stanza</span></div></div><div class="ovg2">
   <div class="panel" data-s="1"><h3>Lingua / Language</h3>
     <select id="sLang" aria-label="Lingua / Language / Sprache" onchange="RC_setLang(this.value)"><option value="it">Italiano</option><option value="en">English</option><option value="de">Deutsch</option></select>
     

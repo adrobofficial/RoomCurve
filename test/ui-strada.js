@@ -119,7 +119,7 @@ const ST = { input: { name: 'CABLE Output', ch: 8, rate: 48000 }, output: { name
 
   { const { pg, errs, to, w } = await open('expert'); await pg.setViewportSize({ width: 1912, height: 1000 });
     const see = q => pg.evaluate(q => [...document.querySelectorAll(q)].filter(e => e.checkVisibility()).length, q);
-    await to('mis'); await w(400); ok(await see('#calView .wzimp') === 1 && await see('#calView [data-c="fromrewmdat"]') === 0, 'Misura Esperto: un solo «Importa da REW»');
+    await to('mis'); await w(400); await pg.evaluate(() => { document.getElementById('misMore').open = true; }); await w(200); ok(await see('#calView .wzimp') === 1 && await see('#calView [data-c="fromrewmdat"]') === 0, 'Misura Esperto: un solo «Importa da REW»');
     await pg.click('#misMore > summary'); await pg.click('.rewdd [data-c="ddopen"]'); await w(200); ok(await see('.rewdd [data-c="fromrewmdat"],.rewdd [data-c="fromrewwav"],.rewdd [data-c="fromrewapi"]') === 3, 'si apre e ci sono tutti e tre i modi');
     ok(await pg.evaluate(() => [...document.querySelectorAll('.rewdd .ddl button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0; })), 'il menu sta nello schermo'); await pg.mouse.click(900, 300);
     await w(200); ok(await see('[data-c="fromrewmdat"]') === 0, 'e si chiude toccando fuori');
@@ -131,7 +131,7 @@ const ST = { input: { name: 'CABLE Output', ch: 8, rate: 48000 }, output: { name
 
   console.log('Mai silenzio: ogni azione che lavora lo fa vedere e dice com\'è finita (richiesta di ManCaveAudio)');
   { const { pg, errs, to, w } = await open('expert'); await to('esp'); await pg.click('#avanti .wznext'); await w(3500);
-    ok(/correzione salvata nel posto 1/i.test(await pg.innerText('#lavoro')), 'salvataggio: «Fatto», dove e cosa fare dopo: ' + (await pg.innerText('#lavoro')).replace(/\n+/g, ' | '));
+    ok(/correzione salvata nel banco 1/i.test(await pg.innerText('#lavoro')), 'salvataggio: «Fatto», dove e cosa fare dopo: ' + (await pg.innerText('#lavoro')).replace(/\n+/g, ' | '));
     { const vis = () => pg.evaluate(() => !document.getElementById('lavoro').hidden), su = () => pg.evaluate(() => window.RCLavoro.esito({ t: 'Fatto: prova', x: ['riga'], noreg: true }));
       await su(); await pg.click('#lavoro .lvt'); const a = await vis(); await su(); await pg.click('#calView .panel:not(.xoff) > h3'); const b = await vis(); await w(1600); await pg.click('#calView .panel:not(.xoff) > h3'); const c = await vis();
       ok(await pg.evaluate(() => { try { window.RCLavoro.mostra(null); return document.getElementById('lavoro').hidden; } catch (e) { return false; } }), 'il riquadro si chiude da programma senza errori'); await pg.mouse.move(5, 5); await su(); await w(7000); const via = !(await vis()); await pg.evaluate(() => window.RCLavoro.mostra({ k: 'err', t: 'Errore: resta' })); await w(7000); ok(via && await vis(), '«Fatto» se ne va da solo dopo pochi secondi, un errore resta');
@@ -149,7 +149,7 @@ const ST = { input: { name: 'CABLE Output', ch: 8, rate: 48000 }, output: { name
       for (const a of Object.keys(T[k])) { if ((skip[k] || []).includes(a)) continue; for (const mode of ['ok', 'no', 'err']) { if (k === 'c') await pg.evaluate(() => { if (window.__app.D.calib.step !== 'esp') window.__calGo('esp'); }); const r = await go(k, a, mode); if (!r.on || !(r.end || r.dlg)) zitti.push([k, a, mode, JSON.stringify(r)].join(' ')); if (mode === 'err' && r.end === 'ok' && a !== 'reopen') zitti.push('errore detto come riuscito: ' + a + ' ' + r.txt); } } }
     ok(!zitti.length, 'azioni rimaste in silenzio: ' + zitti.join(' || '));
     const reg = await pg.evaluate(() => { window.RCLavoro.registro(); const t = document.getElementById('mbox').innerText; document.getElementById('modal').hidden = true; return { n: window.RCLavoro.voci.length, t }; });
-    ok(reg.n > 5 && /correzione salvata nel posto 1/i.test(reg.t) && /disco pieno/.test(reg.t), 'il registro ricorda cose riuscite ed errori (' + reg.n + ')'); await pg.close(); void errs; }
+    ok(reg.n > 5 && /correzione salvata nel banco 1/i.test(reg.t) && /disco pieno/.test(reg.t), 'il registro ricorda cose riuscite ed errori (' + reg.n + ')'); await pg.close(); void errs; }
 
   console.log('Misure di REW: cosa sta leggendo, cosa ha letto, cosa manca, dove andare');
   { const { pg, errs, to, w } = await open('expert'); await pg.evaluate(() => window.__calSetM(null)); await to('mis');
