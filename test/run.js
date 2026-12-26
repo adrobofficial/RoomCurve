@@ -7,6 +7,7 @@ const AIOllama = require('../app/ai-ollama.js');
 require('./signal-flow.js');
 require('./speaker-eq.js');
 require('./health.js');
+require('./sub-bench.js');
 let fail = 0, n = 0;
 const ok = (c, msg) => { n++; if (!c) { fail++; console.log('  NO  ' + msg); } };
 const near = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol, `${msg}: ${a.toFixed(4)} invece di ${b} (±${tol})`);
