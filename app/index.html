@@ -36,7 +36,7 @@
     <div class="synprof"><span class="lbl">Profilo d'ascolto</span><div class="row" id="profRow"></div></div>
     <label class="chk"><input type="checkbox" id="eAutoProf"> Automatico: Film con l'audio multicanale, Musica con quello stereo</label>
     <p class="note adv">Film: il suono della calibrazione. Musica: bassi e alti per la musica. Notte: esplosioni più basse e dialoghi più alti.</p>
-    <details class="volreg" id="volReg"><summary><b>Regolazioni</b><span id="volRegN"></span></summary>
+    <details class="volreg" id="volReg" open><summary><b>Regolazioni</b><span id="volRegN"></span></summary>
     <div class="tones" id="tones"></div>
     <div hidden><div class="row" style="margin:0"><button data-a="lay" data-v="2.0">2.0</button><button data-a="lay" data-v="2.1">2.1</button><button data-a="lay" data-v="5.1" id="lay51">5.1</button><button data-a="lay" data-v="7.1" id="lay71">7.1</button></div></div>
     <div class="synprof"><span class="lbl">Contenuti stereo (YouTube, musica, film in stereo)</span><div class="row"><button data-a="up" data-v="off" id="upOff">Lascia in stereo</button><button data-a="up" data-v="auto" id="upAuto">All Channels</button></div></div>
@@ -215,6 +215,7 @@
 <script src="lavoro.js"></script>
 <script src="app.js"></script>
 <script src="dspui.js"></script>
+<script src="cruscotto.js"></script>
 <script src="art.js"></script>
 <script src="jser.js"></script>
 <script src="rew.js"></script>
