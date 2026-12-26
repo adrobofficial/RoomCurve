@@ -69,10 +69,10 @@ const RCXover = (() => {
       missing.length && (it?'punteggio assente ':'no score ')+missing.map(name).join(', ')
     ].filter(Boolean).join(' · '));
     const info='<p class="note" style="overflow-wrap:anywhere">'+[list.join(' · '),...notes].join('<br>')+'</p>';
-    if (!rows.length) return '<details><summary>'+(it?'Nessun incrocio comune':'No shared crossover')+'</summary>'+info+'</details>';
-    return `<details><summary>${it?'Ottimizza incrocio comune':'Optimize shared crossover'} · ${rows[0].hz} Hz</summary>
+    if (!rows.length) return '<details><summary>'+(it?'Un incrocio uguale per tutti: nessuno va bene':'No shared crossover')+'</summary>'+info+'</details>';
+    return `<details><summary>${it?'Un incrocio uguale per tutti':'Optimize shared crossover'} · ${rows[0].hz} Hz</summary>
       <p class="note">${it?
-      'Media e massimo dei punteggi dei gruppi. Più basso è meglio. Sostituisce gli incroci dei gruppi, escluse le casse grandi.':
+      'Più basso è il punteggio, più i bassi sono uguali e lisci. Sostituisce gli incroci dei gruppi; le casse grandi restano senza taglio.':
       'Average and worst group score, lower is better. Replaces group crossovers and keeps full-range groups.'}</p>
       ${graph(rows,it)}${info}
       <table class="peqt"><thead><tr><th>Hz</th><th>${it?'Media':'Avg'}</th><th>Max</th><th>½ (${it?'Media':'Avg'} + Max)</th></tr></thead>

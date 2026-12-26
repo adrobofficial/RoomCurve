@@ -48,8 +48,8 @@ const RCHeadroom = (() => {
     const labels=it ? ['Guadagno','Soglia','Rapporto','Limite','Attacco','Rilascio'] :
       ['Gain','Threshold','Ratio','Ceiling','Attack','Release'];
     const units=['dB','dBFS',':1','dBFS','ms','ms'];
-    box.innerHTML=`<summary>${it?'Compressione e margine · simulazione':'Compression and headroom · simulation'}</summary>
-      <p class="note">${it?'Solo dati sintetici. Gradini di 250 ms, senza limitatore. Nessuna misura SPL.':
+    box.innerHTML=`<summary>${it?'Prova di un compressore · solo simulazione':'Compression and headroom · simulation'}</summary>
+      <p class="note">${it?'Mostra cosa farebbe un compressore con questi valori. Non cambia il suono e non misura le casse.':
       'Synthetic 250 ms steps before limiting. No playback or SPL prediction.'}</p>
       <div class="row">${[6,-12,2,-1,10,150].map((v,i)=>`<label>${labels[i]}
         <input type="number" value="${v}" min="${bounds[i][0]}" max="${bounds[i][1]}" step="any"> ${units[i]}</label>`).join('')}</div>

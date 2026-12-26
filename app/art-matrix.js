@@ -50,10 +50,10 @@ const RCArtMatrix = (() => {
       });
       return '<tr><th scope="row">'+name(j)+' · '+(count<=1?'<span class="bad">'+count+' !</span>':count)+'</th>'+cells.join('')+'</tr>';
     });
-    return `<details open><summary>${it?'Matrice di supporto':'Support matrix'}</summary>
-      <p class="note">${it?'Sorgente → uscita. Mantieni almeno un sub. Ricalcolo al salvataggio.':
+    return `<details><summary>${it?'Chi aiuta chi: canale per canale':'Support matrix'}</summary>
+      <p class="note">${it?'Riga: il canale. Colonna: la cassa che ne suona i bassi. Almeno un sub resta sempre acceso. Si ricalcola quando salvi.':
       'Source → output. Keep at least one eligible sub. Recomputed on slot save.'}</p>
-      <div class="row">${[['all',it?'Tutte le uscite idonee':'All eligible'],['subs',it?'Solo sub':'Subs only'],
+      <div class="row">${[['all',it?'Tutte le casse':'All eligible'],['subs',it?'Solo sub':'Subs only'],
         ['front',it?'Frontali + sub':'Fronts + Subs']].map(([v,t])=>`<button type="button" class="sm" data-c="artPreset" data-v="${v}">${t}</button>`).join('')}</div>
       <div style="overflow:auto"><table class="peqt"><thead><tr><th>→</th>
       ${outputs.map((k,i)=>'<th scope="col">'+name(k)+' · '+(counts[i]||'<span class="bad">0 '+(it?'inattiva':'unused')+'</span>')+'</th>').join('')}</tr></thead>

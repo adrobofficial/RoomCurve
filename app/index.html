@@ -191,10 +191,11 @@
     <label class="lbl" for="sVolMax">Volume massimo (dB sopra il livello della calibrazione)</label><input type="number" id="sVolMax" min="-40" max="12" step="1" style="max-width:120px">
     <p class="note">0 dB = volume della calibrazione. Di serie +6 dB.</p>
     <label class="chk" id="previewRow" hidden><input type="checkbox" id="sPreview"><span id="previewLabel"></span></label>
-    <div id="slotAB" hidden></div>
+    <details class="synmore" id="abPiu"><summary>Pareggia da solo il volume di due banchi</summary><div id="slotAB" hidden></div></details>
     <label class="chk"><input type="checkbox" id="sAbMatch"> Pareggia il volume tra Prima e Dopo e tra le calibrazioni salvate</label>
     <p class="note xp">Così il confronto è onesto: senza, spesso sembra migliore solo perché è più forte.</p>
   </div>
+  <div class="panel" data-s="2" id="macroScenes"></div>
   <div class="panel" data-s="2"><h3>Tasti rapidi</h3><dl class="keys" id="keyList"></dl>
     </div>
   <div class="panel" data-s="5"><h3>Controllo completo da browser</h3>
@@ -230,6 +231,7 @@
 <script src="lavoro.js"></script>
 <script src="loudness-ab.js"></script>
 <script src="art-matrix.js"></script>
+<script src="macros.js"></script>
 <script src="app.js"></script>
 <script src="speaker-eq.js"></script>
 <script src="headroom.js"></script>

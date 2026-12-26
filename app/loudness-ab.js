@@ -20,12 +20,12 @@ const RCSlotAB = (() => {
   function mount(box,slots,headroom,apply,it) {
     box.hidden=slots.length<2;
     if (box.hidden) return;
-    const options=slots.map(({i}) => '<option>Slot '+(i+1)+'</option>').join('');
+    const options=slots.map(({i}) => '<option>'+(it?'Banco ':'Bank ')+(i+1)+'</option>').join('');
     box.innerHTML='<p class="note">'+(it ?
-      'Stima A/B dalla stessa misura. Sostituisce i due ritocchi. Solo attenuazione, fino a 6 dB.' :
+      'Fa suonare due banchi alla stessa forza, per un confronto onesto. Calcola sulla stessa misura e abbassa solo il più forte, al massimo di 6 dB.' :
       'A/B estimate from the same measurement. Replaces both trims. Attenuation only, up to 6 dB.')+
       '</p><div class="row"><label>A <select>'+options+'</select></label><label>B <select>'+options+
-      '</select></label><button type="button">Auto A/B</button><output></output><button type="button" disabled>'+
+      '</select></label><button type="button">'+(it?'Calcola':'Calculate')+'</button><output></output><button type="button" disabled>'+
       (it?'Applica':'Apply')+'</button><button type="button">A ↔ B</button></div><div style="overflow:auto"></div>';
     const [left,right]=box.querySelectorAll('select'), [preview,commit,swap]=box.querySelectorAll('button');
     const output=box.querySelector('output');
@@ -42,18 +42,18 @@ const RCSlotAB = (() => {
       reset();
       const id=revision, pair=[left,right].map(s=>slots[s.selectedIndex].p);
       if (pair[0].id===pair[1].id) {
-        output.textContent=it?'Scegli due slot diversi.':'Choose two different slots.';
+        output.textContent=it?'Scegli due banchi diversi.':'Choose two different slots.';
         return;
       }
       const snapshot=JSON.stringify(pair);
       const hr=await Promise.all(pair.map(async p=>headroom(p))).catch(()=>[]);
       if (id!==revision || !box.contains(preview) || snapshot!==JSON.stringify(pair)) return;
       const {levels,gap,warning,trims}=compare(...pair,...hr);
-      const reason={legacy:it?'Stima precedente':'Missing or legacy estimate',
-        invalid:it?'Dati incompatibili':'Incompatible data',limit:'> 6 dB'}[warning];
+      const reason={legacy:it?'Da salvare di nuovo':'Missing or legacy estimate',
+        invalid:it?'Misure diverse':'Incompatible data',limit:'> 6 dB'}[warning];
       const db=v=>Number.isFinite(v)?v.toFixed(2):'—';
       details.innerHTML=`<table class="peqt"><caption>dB · Δ = B − A</caption><thead><tr>
-        <th>Slot</th><th>eqLevel</th><th>${it?'Margine':'Headroom'}</th><th>${it?'Livello':'Effective'}</th>
+        <th>${it?'Banco':'Bank'}</th><th>${it?'Correzione':'Correction'}</th><th>${it?'Margine':'Headroom'}</th><th>${it?'Livello':'Effective'}</th>
         <th>Δ</th><th>${it?'Attenuazione':'Trim'}</th><th>${it?'Stato':'Status'}</th></tr></thead>
         <tbody>${pair.map((p,i)=>`<tr><th>${i?'B':'A'} · ${slots[(i?right:left).selectedIndex].i+1}</th>
           <td>${db(p.calib?.eqLevel)}</td><td>${db(hr[i])}</td><td>${db(levels[i])}</td>
@@ -67,7 +67,7 @@ const RCSlotAB = (() => {
       commit.onclick=()=>{
         reset();
         const ok=snapshot===JSON.stringify(pair) && apply(pair,trims);
-        output.textContent=ok?(it?'Salvato':'Saved'):(it?'Verifica slot e pareggio':'Check slots and enable level matching');
+        output.textContent=ok?(it?'Salvato':'Saved'):(it?'Controlla i banchi e accendi il pareggio del volume':'Check slots and enable level matching');
       };
     };
   }

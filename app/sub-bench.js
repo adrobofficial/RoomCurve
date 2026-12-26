@@ -93,11 +93,11 @@ const RCSubBench = (() => {
     if (keys.length<2) { box.textContent = ''; return; }
     const seats = positions.map((p,i) => p && grid.some((f,n) => f>=20 && f<=300 && keys.every(k => sample(p.ch?.[k],n,f))) ? i : null).filter(i => i != null);
     if (!seats.length) {
-      box.textContent = it ? 'Manca la fase per uno o più sub.' : 'No shared seat with phase for all subs.';
+      box.textContent = it ? 'A queste misure manca la fase di uno o più sub.' : 'No shared seat with phase for all subs.';
       return;
     }
     const palette = [...keys.map(k => colors[k] || 'currentColor'), 'currentColor'];
-    box.innerHTML = `<p class="note">${it ? 'Simulazione locale · punto' : 'Local simulation · seat'}
+    box.innerHTML = `<p class="note">${it ? 'Prova sulle misure, non cambia niente · punto' : 'Local simulation · seat'}
       <select class="nofull" aria-label="${it?'Punto':'Seat'}">${seats.map(i => `<option value="${i}">${i+1}</option>`).join('')}</select>
       · 20–300 Hz · Σ <button type="button" class="sm">${it?'Azzera':'Reset'}</button></p>
       ${keys.map((k,j) => `<div class="row"><b style="color:${palette[j]}"></b>
@@ -106,7 +106,7 @@ const RCSubBench = (() => {
         <label><input type="checkbox"> Ø 180°</label></div>`).join('')}
       <div class="row"><span>30–100 Hz · ${it?'Riferimento':'Reference'} 1</span>
         <label><input type="checkbox"> −6…0 dB</label>
-        <button type="button" class="sm">${it?'Inserisci suggerimento':'Fill suggestion'}</button>
+        <button type="button" class="sm">${it?'Trova da solo':'Fill suggestion'}</button>
         <button type="button" class="sm" disabled>${it?'Ripristina':'Restore'}</button><output></output></div>
       <div></div>`;
     box.querySelectorAll('b').forEach((el,j) => { el.textContent = name(keys[j]); });
