@@ -18,8 +18,8 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 ☕ **Support / Sostieni: [ko-fi.com/roomcurve](https://ko-fi.com/roomcurve)**: RoomCurve is free; donations are voluntary / RoomCurve è gratis; le donazioni sono facoltative
 
 > 🆕 **Stable version 3.21.0, for everyone.** RoomCurve updates itself; calibrations and data stay, and saved calibrations sound the same.
-> - Dashboard (idea by Mauro Ottonello): memory banks, volume and a large graph with input, output and what the correction does, all on the Volume page. One mode only: no more Simple and Expert
-> - One measuring method: interleaved pink noise by Mauro Ottonello (StanzaEQ), all speakers at once, about 8 seconds per point in stereo. Tested in simulation, to be confirmed on real systems
+> - Dashboard (idea by Mauro Ottonello): memory banks, volume and a large graph with input, output and what the correction does, all on the Volume page. One mode only: no more Simple and Expert. Classic menus at the top: File, Set up, Tools, Info
+> - Measuring: interleaved pink noise by Mauro Ottonello (StanzaEQ), all speakers at once, about 8 seconds per point in stereo, or sweep with the timing taken in the same way. Tested in simulation, to be confirmed on real systems
 > - New calibrations: up to 6 dB of boost by default (it was 2) with the protections always on, and no more volume drop when you listen below the maximum
 > - Sound settings from StanzaEQ, by Mauro Ottonello: bass dynamics, width, voice, centring, phase, timing (off by default)
 > - Signal flow, measurement quality and speaker EQ by hand, by cheekit56
@@ -151,8 +151,8 @@ The Linux and macOS packages are also built automatically by GitHub Actions for 
 ## Italiano
 
 **Novità della 3.21.0**
-- Cruscotto (idea di Mauro Ottonello): banchi di memoria, volume e un grafico grande con ingresso, uscita e quanto fa la correzione, tutto nella pagina Volume. Una modalità sola: niente più Semplice ed Esperto
-- Un solo metodo di misura: rumore rosa a righe alterne di Mauro Ottonello (StanzaEQ), tutte le casse insieme, circa 8 secondi a punto in stereo. Provato in simulazione, da confermare su impianti veri
+- Cruscotto (idea di Mauro Ottonello): banchi di memoria, volume e un grafico grande con ingresso, uscita e quanto fa la correzione, tutto nella pagina Volume. Una modalità sola: niente più Semplice ed Esperto. Menu in alto come nei programmi di sempre: File, Configura, Strumenti, Info
+- Misura: rumore rosa a righe alterne di Mauro Ottonello (StanzaEQ), tutte le casse insieme, circa 8 secondi a punto in stereo, oppure sweep con i tempi presi allo stesso modo. Provato in simulazione, da confermare su impianti veri
 - Calibrazioni nuove: aumento fino a 6 dB di base (prima 2) con le protezioni sempre attive, e il volume non scende più se ascolti sotto il massimo
 - Regolazioni del suono da StanzaEQ, di Mauro Ottonello: dinamica dei bassi, spazialità, voce, centratura, fase, tempi (spente di base)
 - Flusso del segnale, qualità della misura ed EQ della cassa a mano, di cheekit56

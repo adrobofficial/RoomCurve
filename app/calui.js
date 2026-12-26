@@ -366,7 +366,7 @@ async function autoVolume(){if(busy)return;stopLevel();if(camOff()){msg=A.camMod
    e si misura nel punto scelto; nel grafico dei bassi diventa la linea più scura (bianca nel tema scuro) "misurato" ---------- */
 let vbPt=0;
 async function verifyBass(){
- if(busy)return;if(!A.E.running){A.toast('Prima avvia la correzione (pannello a sinistra)');return}
+ if(busy)return;if(!A.E.running){A.toast('Prima avvia l\'audio (pulsante in alto a destra)');return}
  if(!A.D.dsp.on){A.toast('La correzione è spenta: riaccendila per verificarla');return}
  stopLevel();busy=true;cancel=false;const c=C();let TC=null;
  try{
@@ -393,7 +393,7 @@ async function verifyBass(){
 // (un suono di misura sembra stereo e dopo 2 s si sarebbe sparso sulle altre casse). Alla fine tutto torna com'era.
 async function verPure(on){if(!!A.E.verPure===on)return;A.E.verPure=on;A.E.plain=on;A.E.testSig=on;await A.applyDSP();A.applyVol();if(on)await sleep(700)}
 async function verify(){
- if(busy)return;if(!A.E.running){A.toast('Prima avvia la correzione (pannello a sinistra)');return}
+ if(busy)return;if(!A.E.running){A.toast('Prima avvia l\'audio (pulsante in alto a destra)');return}
  if(!A.D.dsp.on){A.toast('La correzione è spenta: riaccendila per verificarla');return}
  stopLevel();busy=true;cancel=false;const c=C();let TC=null;
  try{
@@ -1626,7 +1626,7 @@ function curPt(){const c=C(),pts=ARR[c.arr].pts;if(busy||!M||(M.arr&&M.arr!==arr
  if(!miss.length)c.cur=0;else if(M.positions[c.cur])c.cur=miss[0];return c.cur}
 const allDone=()=>measured().length>=ARR[C().arr].pts.length;
 // 3.16.21 (domanda di Mauro: «perché 2 misure su L e 1 su R?»): mentre misura si dice quante volte suona ogni cassa e perché
-function busySay(){return`<br><small>È normale: tutte le casse suonano insieme, con un rumore diverso per ognuna. Resta in silenzio.</small>`}
+function busySay(){return`<br><small>${swOn()?"Ogni cassa suona da sola, poi tutte insieme per i tempi. Resta in silenzio.":"È normale: tutte le casse suonano insieme, con un rumore diverso per ognuna. Resta in silenzio."}</small>`}
 const timSel=()=>{const T=+C().timer||0;return`<label class="wztimer">Tempo per allontanarti <select data-v="wtimer" aria-label="Attesa prima della misura" title="Secondi di attesa per allontanarti">${[0,2,5,10,15].map(s=>`<option value="${s}"${T===s?' selected':''}>${s?s+' secondi':'subito'}</option>`).join('')}</select></label>`};
 const autoSel=()=>`<label class="wztimer">Il punto dopo parte da solo <select data-v="autopt" aria-label="Partenza da sola del punto dopo" title="Dopo ogni punto riuscito hai questo tempo per spostare il microfono">${[0,10,15,20,30].map(s=>`<option value="${s}"${autoS()===s?' selected':''}>${s?'dopo '+s+' secondi':'no'}</option>`).join('')}</select></label>`;
 // frase sotto il disegno: cosa fare adesso
@@ -1799,7 +1799,8 @@ function accPanels(step){const box=step==='fil'?document.querySelector('#calView
  const own=document.body.classList.contains('simple')?[]:all0.filter(p=>step==='esp'||p.classList.contains('t-room')),all=all0.filter(p=>!own.includes(p));
  if(own.length)ownPanels(step,own);
  // 3.17: l'altezza si calcola DOPO aver chiuso i pannelli laterali, altrimenti il grafico restava al minimo
- const filH=()=>{if(step!=='fil')return;const cv=document.getElementById('cfGraph'),gp=cv&&cv.closest('.panel');if(cv&&gp){const r=cv.getBoundingClientRect(),pr=gp.getBoundingClientRect(),below=pr.bottom-r.bottom,avail=innerHeight-(r.top+scrollY)-below-14;
+ const filH=()=>{if(step!=='fil')return;if(innerWidth>1100&&box){const f=document.getElementById('avanti'),y=box.getBoundingClientRect().top+scrollY;box.style.maxHeight=Math.max(300,innerHeight-y-(f&&!f.hidden?f.offsetHeight:0)-12)+'px';box.style.overflowY='auto'}   /* comandi più lunghi dello schermo: scorrono loro, il grafico resta grande */
+  const cv=document.getElementById('cfGraph'),gp=cv&&cv.closest('.panel');if(cv&&gp){const r=cv.getBoundingClientRect(),pr=gp.getBoundingClientRect(),below=pr.bottom-r.bottom,avail=innerHeight-(r.top+scrollY)-below-14;
   cv.style.height=Math.max(190,Math.min(520,Math.round(avail)))+'px';
   {const over=document.scrollingElement.scrollHeight-innerHeight;if(over>0)cv.style.height=Math.max(250,parseFloat(cv.style.height)-over-2)+'px'}requestAnimationFrame(()=>{try{drawFil()}catch(e){}})}};
  if(all.length<2||step==='esp'&&own.length){filH();return}const key=p=>p.querySelector(':scope > h3').textContent.trim();

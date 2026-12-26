@@ -92,10 +92,10 @@ de: Mein Verstärker nimmt nur optisch oder Dolby Digital; Filme kommen optisch 
 it: Dove sono finiti Semplice ed Esperto?; non trovo la modalità Esperto; passare a Esperto; tornare alla modalità Semplice; quale interfaccia scelgo
 en: Where did Simple and Expert go?; I cannot find Expert mode; switch to Expert; back to Simple; which interface should I choose
 de: Wo sind Einfach und Experte geblieben?; ich finde den Expertenmodus nicht; zu Experte wechseln; zurück zu Einfach; welche Oberfläche soll ich wählen
-> Nel menu a sinistra ci sono
-it: Dove sono le pagine?; non trovo la pagina DSP; se chiudo la finestra la correzione resta
-en: Where are the pages?; I cannot find the DSP page; does the correction stay on if I close the window
-de: Wo sind die Seiten?; ich finde die DSP-Seite nicht; bleibt die Korrektur an, wenn ich das Fenster schließe
+> Menu in alto
+it: Dove sono le pagine?; dove trovo l'analizzatore e le opzioni; menu File e Configura; scorciatoie da tastiera; non trovo la pagina DSP; se chiudo la finestra la correzione resta
+en: Where are the pages?; where are the analyser and the options; File and Set up menus; keyboard shortcuts; I cannot find the DSP page; does the correction stay on if I close the window
+de: Wo sind die Seiten?; wo sind Analysator und Optionen; Menüs Datei und Einrichten; Tastenkürzel; ich finde die DSP-Seite nicht; bleibt die Korrektur an, wenn ich das Fenster schließe
 > RoomCurve propone la scheda collegata
 it: Come scelgo la scheda delle casse?; dire quante casse ho; cambiare impianto da 2.0 a 5.1; la mia scheda o il mio DAC non è nell'elenco
 en: How do I choose the speakers' sound card?; tell it how many speakers I have; change the system from 2.0 to 5.1; my card or DAC is not in the list
@@ -244,7 +244,7 @@ de: Wie spiele ich Stereo auf allen Lautsprechern?; was ist All Channels; Musik 
 it: Come sposto il suono a destra o a sinistra?; bilanciare le casse; destra e sinistra: bilanciare
 en: How do I move the sound right or left?; balance the speakers; balance left and right
 de: Wie verschiebe ich den Ton nach rechts oder links?; Balance der Lautsprecher; Balance links und rechts
-> Regolazioni: contiene
+> Schede: a sinistra
 it: Come alzo i bassi e gli alti?; regolare i toni; più acuti; voglio più bassi; bassi più forti nella musica
 en: How do I raise bass and treble?; tone controls; more treble; I want more bass; stronger bass in music
 de: Wie hebe ich Bass und Höhen an?; Klangregler; mehr Höhen; ich will mehr Bass; stärkerer Bass bei Musik
@@ -344,7 +344,7 @@ de: Wie benutze ich die Speicherplätze?; Platz wechseln; was ist die Abweichung
 it: Come leggo il grafico di ingresso e uscita?; confrontare due calibrazioni sul grafico; quanto alza e quanto abbassa la correzione
 en: How do I read the input and output graph?; compare two calibrations on the graph; how much does the correction raise and lower
 de: Wie lese ich die Grafik von Eingang und Ausgang?; zwei Kalibrierungen in der Grafik vergleichen; wie viel hebt und senkt die Korrektur
-> Regolazioni del suono
+> Scheda Suono
 it: Come regolo spazialità, bassi e voce?; regolazioni StanzaEQ; allargare la scena sonora; voce più chiara; centrare la voce
 en: How do I adjust width, bass and voice?; StanzaEQ settings; widen the sound stage; clearer voice; centre the voice
 de: Wie stelle ich Räumlichkeit, Bass und Stimme ein?; StanzaEQ-Einstellungen; Klangbühne breiter machen; klarere Stimme; Stimme zentrieren
@@ -352,7 +352,7 @@ de: Wie stelle ich Räumlichkeit, Bass und Stimme ein?; StanzaEQ-Einstellungen; 
 it: La correzione non alza i bassi: cosa faccio?; bassi deboli dopo la calibrazione; non sento differenza nei bassi; la cassa arriva più in basso
 en: The correction does not raise the bass: what do I do?; weak bass after the calibration; I hear no difference in the bass; the speaker goes lower
 de: Die Korrektur hebt den Bass nicht an: Was tue ich?; schwacher Bass nach der Kalibrierung; ich höre keinen Unterschied im Bass; der Lautsprecher reicht tiefer
-> C'è un solo metodo di misura
-it: Dove è finito lo sweep?; scegliere sweep o rumore rosa; perché le casse suonano tutte insieme; suono di misura
-en: Where did the sweep go?; choose sweep or pink noise; why do the speakers all play together; measuring sound
-de: Wo ist der Sweep geblieben?; Sweep oder rosa Rauschen wählen; warum spielen alle Lautsprecher gleichzeitig; Messton
+> Due segnali di misura
+it: Sweep o rumore rosa: quale scelgo?; dove è lo sweep; quale misura è più precisa; perché le casse suonano tutte insieme; suono di misura
+en: Sweep or pink noise: which one?; where is the sweep; which measurement is more accurate; why do the speakers all play together; measuring sound
+de: Sweep oder rosa Rauschen: was wähle ich?; wo ist der Sweep; welche Messung ist genauer; warum spielen alle Lautsprecher gleichzeitig; Messton
