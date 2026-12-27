@@ -134,6 +134,9 @@ async function hrPari(full,fs){if(full.tetto!==true||!D.abMatch)return 0;const L
  for(const p of L)if(p.id!==full.id&&p.tetto===true)try{const fir=p.useFir?await loadFir(p.id):null,k=[p.id,firId(p.id),D.dsp.layout,fs,!!fir,fir&&(fir.__n=fir.__n||++hrN),JSON.stringify([p.ch,p.bm,p.limiter,p.safeBoost,p.useFir,p.artch&&1,p.bassSup,p.subs,p.noSub,p.dialog,p.upmix])].join('|');
   if(!HRQ.has(k)){if(HRQ.size>12)HRQ.clear();HRQ.set(k,DSP.headroomDb(p,{layout:D.dsp.layout,fs,fir:p.useFir?firAt(p,fir,fs):null}))}m=Math.max(m,HRQ.get(k))}catch(e){}
  return m}
+// Un ritocco in più non può passare il volume massimo: a volume pieno si perdeva e il banco restava più basso degli altri. Tutti si fermano quindi più in basso
+// del ritocco in più più alto: la differenza fra i banchi resta quella misurata a ogni volume. Sotto quel punto non cambia niente
+function trimPari(full){if(full.tetto!==true||!D.abMatch)return 0;const L=savedSlots().map(x=>x.p),su=p=>{const t=+p.lvlTrim;return isFinite(t)?Math.max(0,Math.min(6,t)):0};return L.some(p=>p.id===full.id)?Math.max(...L.filter(p=>p.tetto===true).map(su))-su(full):0}
 // pareggio del livello fra i banchi (misurato con il rumore rosa nella pagina RTA)
 function slotTrim(){if(D.abMatch===false||!D.dsp.on||TRIAL)return 0;const t=+curPreset().lvlTrim;return isFinite(t)?Math.max(-6,Math.min(6,t)):0}
 // 3.16.12: «Livello» nelle regolazioni del profilo (come bassi, alti e bilanciamento): vale solo per l'audio con correzione, per pareggiarlo con quello senza
@@ -200,7 +203,7 @@ async function compile(){
  if(D.dsp.firOff&&p.useFir)p={...p,useFir:false};   // pulsante FIR: confronto con e senza i filtri FIR
  const fir=p.useFir?firAt(soundPreset(),await loadFir(p.id),fs):null;
  await loadSpk();const spkB64={};for(const [k,h] of Object.entries(spkFirs(fs)))spkB64[k]=b64f(h);
- try{/* margine solo per la correzione della stanza: i toni del profilo e il volume basso più pieno sono scelte d'ascolto, se servono li tiene a bada il limitatore (altrimenti +6 dB di bassi abbasserebbero di 6 dB medi e alti) */const full=soundPreset(),ff=full.useFir?(fir&&!bf?fir:firAt(full,await loadFir(full.id),fs)):null;HR=DSP.headroomDb(full,{layout:D.dsp.layout,fs,fir:ff});HR=Math.max(HR,await hrPari(full,fs))}catch(e){HR=0}
+ try{/* margine solo per la correzione della stanza: i toni del profilo e il volume basso più pieno sono scelte d'ascolto, se servono li tiene a bada il limitatore (altrimenti +6 dB di bassi abbasserebbero di 6 dB medi e alti) */const full=soundPreset(),ff=full.useFir?(fir&&!bf?fir:firAt(full,await loadFir(full.id),fs)):null;HR=DSP.headroomDb(full,{layout:D.dsp.layout,fs,fir:ff});if(!E.measuring)HR=Math.max(HR,await hrPari(full,fs))+trimPari(full)}catch(e){HR=0}
  // Keep speaker PEQ out of the room solver, stored slots and raw sweeps.
  // Il margine vale anche con «Audio senza correzione»: così prima e dopo si sentono allo stesso volume
  if(D.speakerEq?.on===true && window.RCSpeakerEQ){
@@ -950,7 +953,7 @@ async function renderSettings(){
  },(pair,trims)=>{
    if(D.abMatch===false||!pair.every(p=>savedSlots().some(s=>s.p===p)))return false;
    pair.forEach((p,i)=>{p.lvlTrim=trims[i]});
-   save();applyVol();return true;
+   save();applyVol();applyDSP();return true;
  },true);
  const box=$('#macroScenes');
  if(box)RCMacros.mount(box,{
@@ -1094,7 +1097,7 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='sVolMax'){D.volMax=clamp(t.value===''?12:+t.value,-40,12);save();applyVol();toast('Volume massimo: '+D.volMax+' dB');return}
  if(t.id==='sPreview'){D.targetPreview=t.checked;save();syncPreview(true);return}
- if(t.id==='sAbMatch'){D.abMatch=t.checked;save();applyVol();return}
+ if(t.id==='sAbMatch'){D.abMatch=t.checked;save();applyVol();applyDSP();return}
  if(t.id==='slotSel'){setPreset(t.value,'barra in alto');renderStatus();return}
  if(t.id==='sRemote'){D.remote={...(D.remote||{}),on:t.checked};save();remoteApply();return}
  if(t.id==='eLoud'){D.loud=t.checked;save();applyDSP();t.blur();$('#tones').__h='';renderTones();toast(t.checked?'Volume basso più pieno acceso':'Volume basso più pieno spento');return}
