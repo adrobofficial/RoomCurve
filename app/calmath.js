@@ -462,14 +462,19 @@
   const dopoTagli = (meas, sm, T, maxCut, opts) => !nuovoBassi(opts) ? meas : meas.map((v, i) => v - (1 - versoAlti(GRID[i])) * Math.max(0, Math.min(cutCap(GRID[i], maxCut), sm[i] - T[i])));
   // la media su un'ottava di quello che resta, che torna quella di sempre da 500 Hz in su (senza gradini)
   const mediaResta = (meas, resta) => { const w = smooth(meas, 1); if (resta === meas) return w; const r = smooth(resta, 1); return w.map((v, i) => { const k = versoAlti(GRID[i]); return r[i] * (1 - k) + v * k; }); };
-  function stretto(s6, T, i) {   // quanto è stretto il calo attorno al punto i (1 = stretto, 0 = largo), guardando il punto più basso entro mezza ottava
-    const n = GRID.length, manca = j => T[j] - s6[j]; let m = i; for (let j = Math.max(0, i - 24); j <= Math.min(n - 1, i + 24); j++) if (manca(j) > manca(m)) m = j;
+  // quanto è stretto il calo attorno a ogni punto (1 = stretto, 0 = largo), guardando il punto più basso entro mezza ottava
+  function stretto(s6, T) {
+    const n = GRID.length, manca = j => T[j] - s6[j], S = GRID.map((_, i) => { let m = i; for (let j = Math.max(0, i - 24); j <= Math.min(n - 1, i + 24); j++) if (manca(j) > manca(m)) m = j;
     let a = m, b = m; while (a > 0 && manca(a - 1) >= manca(m) / 2) a--; while (b < n - 1 && manca(b + 1) >= manca(m) / 2) b++;
-    return Math.min(1, Math.max(0, (LARGO[1] - (b - a)) / (LARGO[1] - LARGO[0])));
+    return Math.min(1, Math.max(0, (LARGO[1] - (b - a)) / (LARGO[1] - LARGO[0]))); });
+    return S;
   }
+  // da stretto (1) a largo (0) si passa in mezza ottava, senza gradini, e dentro il tratto stretto il valore non scende mai
+  const dolce = S => { const n = S.length, M = S.map((_, i) => { let v = 0; for (let j = Math.max(0, i - 12); j <= Math.min(n - 1, i + 12); j++) v = Math.max(v, S[j]); return v; });
+    return M.map((_, i) => { let t = 0, w = 0; for (let j = -12; j <= 12; j++) { const q = 13 - Math.abs(j); t += q * M[Math.max(0, Math.min(n - 1, i + j))]; w += q; } return t / w; }); };
   // la media su un'ottava che frena gli aumenti. Con l'aumento sbloccato a mano (opts.sblocco) nei bassi frena solo i cali stretti: in quelli larghi decide il tetto
   const freno = (meas, resta, sm, T, opts) => { const r = mediaResta(meas, resta); if (opts.sblocco !== true || !nuovoBassi(opts)) return r;
-    const s6 = smooth(meas, 6); return r.map((v, i) => { if (GRID[i] >= 500 || !(T[i] > sm[i])) return v; const q = stretto(s6, T, i); return v * q + sm[i] * (1 - q); }); };
+    const S = dolce(stretto(smooth(meas, 6), T)); return r.map((v, i) => GRID[i] >= 500 || !(T[i] > sm[i]) ? v : v * S[i] + sm[i] * (1 - S[i])); };
   // resta = misura dopo i tagli, T = curva da raggiungere (null: conta solo la profondità, come prima)
   function capOf(opts, mb, meas, resta = meas, T = null) {
     if (!opts.safe) return f => boostCap(f, mb);
@@ -478,10 +483,10 @@
     for (let i = 0; i < n; i++) if (deep[i] > 0 && !(s6[i - 1] < s6[i]) && !(s6[i + 1] < s6[i])) for (const d of [-1, 1]) {   // dal fondo di ogni buco verso i due lati
       let top = s6[i]; for (let j = i; j >= 0 && j < n; j += d) { top = Math.max(top, s6[j]); if (Math.abs(j - i) > 16 && s6[j] < top - 0.5) break; hole[j] = Math.max(hole[j], deep[i]); }
     }
+    let Q = GRID.map((_, i) => { let q = hole[i]; for (let j = Math.max(0, i - 16); j <= Math.min(n - 1, i + 16); j++) q = Math.max(q, deep[j]); return q; });
+    if (T) { const S = stretto(s6, T); Q = dolce(Q.map((q, i) => q * S[i])); }   // con la larghezza, il bordo di un buco non fa più un gradino di 2 dB
     const lim = GRID.map((f, i) => {
-      let q = hole[i]; for (let j = Math.max(0, i - 16); j <= Math.min(n - 1, i + 16); j++) q = Math.max(q, deep[j]);
-      if (q > 0 && T) q *= stretto(s6, T, i);
-      const up = opts.extra ? Math.max(0, opts.extra[i] || 0) : 0, c = Math.max(0, Math.min(mb, safeCap(f) - up));
+      const q = Q[i], up = opts.extra ? Math.max(0, opts.extra[i] || 0) : 0, c = Math.max(0, Math.min(mb, safeCap(f) - up));
       return (1 - q) * c + q * Math.min(c, 2);
     });
     // discesa dolce verso i punti dove il tetto è più basso, mai sopra il tetto
