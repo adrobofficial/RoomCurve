@@ -2467,7 +2467,7 @@ document.addEventListener('click',window.RCLavoro.su('c',async e=>{const t=e.tar
   case'bigoff':delete c.bigBoost;c.maxBoost=Math.min(9,c.mbPrev??MB0);delete c.mbPrev;A.syncCalChoice();A.save();R=null;msg='Aumento massimo riportato ai limiti normali: risalva la calibrazione nel banco.';break;
   case'todsp':A.goDsp();break;
   case'bmreset':{c.subOffset=10;c.bassTrim=0;c.maxBoost=MB0;delete c.bigBoost;c.maxCut=12;c.bmx={};if(R&&R.xoRec){const vals=Object.values(R.xoRec);const gen=Math.max(...vals);c.bm.xover=[40,50,60,70,80,90,100,110,120,150].includes(gen)?gen:80;for(const [g,v] of Object.entries(R.xoRec))c.bmx[g]=v===c.bm.xover?null:v}A.save();R=null;msg='Incroci, livelli dei bassi e limiti riportati ai valori calcolati';break}
-  case'xoUndo':if(!RCXover.undo(c))return;A.save();R=null;msg='Incroci ripristinati.';break;
+  case'xoUndo':if(!RCXover.undo(c))return;A.syncCalChoice();A.save();R=null;msg='Incroci ripristinati.';break;
   case'xoShared':{if(!R||!R.xoScores)return;if(!RCXover.apply(c,RCXover.rank(R.xoScores,c.bmx||{},R.xoFloors)))return;A.syncCalChoice();A.save();R=null;msg='Incrocio unico applicato: risalva la calibrazione nel banco.';break}
   case'xorec':{if(!R||!R.xoRec)return;c.bmx=c.bmx||{};const vals=Object.values(R.xoRec);const gen=Math.max(...vals);c.bm.xover=[40,50,60,70,80,90,100,110,120,150].includes(gen)?gen:80;for(const [g,v] of Object.entries(R.xoRec))c.bmx[g]=v===c.bm.xover?null:v;A.save();R=null;msg='Incroci consigliati applicati: risalva la calibrazione nel banco.';break}
   case'bak':{ba.k=+t.dataset.k;ba.f=null;render();return}
