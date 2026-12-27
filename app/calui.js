@@ -455,8 +455,9 @@ function verTimes(){const V=M&&M.verify;if(!V||!V.before)return null;const c=C()
 function chData({ir,o,snr,off},kGain,t0,cal,fs){const res=CAL.response(ir,fs,t0),gk=outDb(kGain);
  const mag=res.mag.map((v,i)=>v-gk-(cal?CAL.interpLog(cal,GRID[i]):0)),sc=Math.pow(10,-gk/20)*1e3;
  const a=Math.max(0,o.onset-Math.round(fs*0.02)),seg=ir.slice(a,a+Math.round(fs*IR_MS/1000)).map(v=>v*Math.pow(10,-gk/20));
- // tempo di riverbero per ottava sulla risposta intera (non solo i 400 ms salvati): serve alla curva calcolata per la stanza
- let rt;if(kGain<3&&ir.length>fs*0.9)try{rt=CAL.rtPack(CAL.rt60(ir.subarray(Math.max(0,o.onset-Math.round(fs*0.001)),Math.min(ir.length,o.onset+Math.round(fs*1.2))),fs))}catch(e){rt=undefined}
+ // tempo di riverbero per ottava sulla risposta intera (non solo i 400 ms salvati): serve alla curva calcolata per la stanza. Con il rumore rosa la risposta dura 683 ms:
+ // basta fino a 1 s di riverbero, mentre dai soli 400 ms salvati oltre 0,7 s non si leggeva più niente
+ let rt;if(kGain<3&&ir.length>fs*0.6)try{rt=CAL.rtPack(CAL.rt60(ir.subarray(Math.max(0,o.onset-Math.round(fs*0.001)),Math.min(ir.length,o.onset+Math.round(fs*1.2))),fs))}catch(e){rt=undefined}
  return{mag:r3(mag),re:r3(res.re.map(v=>v*sc)),im:r3(res.im.map(v=>v*sc)),arr:(o.onset+off)/fs,snr:Math.round(snr),ir:CAL.irEnc(Float32Array.from(seg)),rt,lz:latSnap(),fp:zfp()}}
 /* ---------- 3.14 distanze reali con lo «zero» (idea di Mauro Ottonello) ----------
    Il tempo d'arrivo di ogni misura = ritardo del sistema (browser, scheda virtuale, motore, scheda, microfono) + viaggio del suono.
@@ -583,10 +584,10 @@ async function nearMeasure(k,{filter=false,say=()=>{}}={}){
    const sf=Math.round(t0*fs)-first;let pk=0,clip=0;for(let j=0;j<data.length;j++){const v=Math.abs(data[j]);if(v>pk)pk=v;if(v>0.98)clip++}
    const q=sf-Math.round(fs*0.02);return{data,sf,rg,gap:audioGap(data,sf+Math.round(0.05*T*fs),sf+Math.round(0.95*T*fs)),pk:20*Math.log10(pk+1e-9),clip:clip>10,rise:CAL.levelRise(data,sf,sf+Math.round(T*fs),q-Math.round(fs*0.25),q)}};
   // volume: si parte piano e si sale solo se il microfono non sente
-  let L=-36,r=null;for(;;){r=await play(16384,L,'vol');if(!r)return null;if(r.clip||r.rise>=15||L>=-12)break;L+=12}
+  let L=-36,r=null;for(;;){r=await play(16384*RCRighe.volte(fs),L,'vol');if(!r)return null;if(r.clip||r.rise>=15||L>=-12)break;L+=12}
   if(!r.clip&&r.rise<MIN_RISE)return{fail:'deaf'};
   let g=clamp(r.clip?L-20:L+NEAR_GOAL-r.pk,-50,NEAR_MAX);
-  for(let t=0,q=0;t<2;t++){r=await play(65536,g,'mis');if(!r)return null;if(r.gap&&!r.clip&&q<2){q++;t--;continue}if(!r.clip)break;g-=12}
+  for(let t=0,q=0;t<2;t++){r=await play(65536*RCRighe.volte(fs),g,'mis');if(!r)return null;if(r.gap&&!r.clip&&q<2){q++;t--;continue}if(!r.clip)break;g-=12}
   if(r.clip)return{fail:'clip'};if(r.gap&&r.pk>-60)return{fail:'gap'};
   const RG=RCRighe.analyze(r.data,r.sf,r.rg);if(!RG.ch)return{fail:'gap'};const ir=RG.ch[0].ir,o=CAL.onset(ir,fs);
   let n=0,c=0;for(let j=Math.min(ir.length-1,o.peak+Math.round(fs*0.35));j<Math.min(ir.length,o.peak+Math.round(fs*0.5));j++){n+=ir[j]*ir[j];c++}

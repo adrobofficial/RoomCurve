@@ -911,7 +911,7 @@ console.log('8) Assistente IA: modifiche convalidate prima dell’applicazione')
     const h0 = C.designFIR(meas, opt).fir, h1 = C.designFIR(meas, { ...opt, low0: true }).fir; ok(mag(h0, 12) < -2 && Math.abs(mag(h1, 12)) < 0.3 && Math.abs(mag(h1, 8)) < 0.3 && Math.abs(mag(h1, 25) - mag(h0, 25)) < 0.4, `sub a 12 Hz: prima ${mag(h0, 12).toFixed(1)} dB, adesso ${mag(h1, 12).toFixed(1)}; a 25 Hz ${mag(h0, 25).toFixed(1)} e ${mag(h1, 25).toFixed(1)}`); }
   console.log('Rumore rosa a righe alterne (sperimentale)');
   {
-    const RR = require('../app/righe.js'), fsr = 48000;
+    const RR = require('../app/righe.js'), CAL = require('../app/calmath.js'), fsr = 48000;
     for (const [n, ppm] of [[2, 0], [2, 80], [6, -60]]) {
       const S = RR.make(fsr, n), dl = [500, 517, 480, 611, 530, 560], g = [1, 0.8, 0.9, 0.5, 0.7, 0.6], len = 3 * S.P + 30000, x = new Float64Array(len), t0 = 9600; let r0 = 9; const rn = () => { r0 = (r0 * 16807) % 2147483647; return r0 / 2147483647 - 0.5; };
       for (let c = 0; c < n; c++) { const y = RR.render(S, c, 0.3); for (let i = 0; i < y.length; i++) { const a = t0 + i + dl[c]; if (a < len) x[a] += y[i] * g[c]; if (a + 700 < len) x[a + 700] += y[i] * g[c] * 0.4; } }
@@ -920,6 +920,16 @@ console.log('8) Assistente IA: modifiche convalidate prima dell’applicazione')
       const A = RR.analyze(z, t0, S), pk = A.ch && A.ch.map(c => { let b = 0; for (let i = 0; i < c.ir.length; i++) if (Math.abs(c.ir[i]) > Math.abs(c.ir[b])) b = i; return [b + c.off, c.ir[b]]; });
       ok(A.ch && Math.abs(A.ppm + ppm) < 2 && pk.every((v, c) => Math.abs(v[0] - pk[0][0] - dl[c] + dl[0]) <= 1 && Math.abs(v[1] / pk[0][1] - g[c] / g[0]) < 0.06), `${n} casse insieme, orologi ${ppm} ppm: ritardi e livelli giusti, orologio trovato ${A.ppm} ` + JSON.stringify(pk));
     }
+    // riverbero: dai 683 ms del rumore rosa si legge fino a 1 s, dai soli 400 ms salvati no
+    { let q = 5; const rn = () => { q = (q * 16807) % 2147483647; return q / 2147483647 - 0.5; }, h = Float32Array.from({ length: Math.round(fsr * 0.683) }, (_, i) => i ? rn() * 0.05 * Math.pow(10, -3 * i / fsr / 0.9) : 1), a = CAL.rtPack(CAL.rt60(h, fsr)), b = CAL.rtPack(CAL.rt60(h.slice(0, Math.round(fsr * 0.38)), fsr));
+      ok(a.filter(v => Math.abs(v - 0.9) < 0.12).length >= 6 && b.filter(Boolean).length < 4, `riverbero di 0,9 s: letto dalla risposta intera ${a.join(' ')}, dai 400 ms ${b.join(' ')}`); }
+    // schede a 96 e 192 kHz: i bassi si devono leggere come a 48 kHz. Il periodo era fisso in campioni: a 192 kHz le righe di una cassa distavano 6 Hz e due rimbombi si leggevano male
+    for (const fsq of [48000, 96000, 192000]) {
+      const S = RR.make(fsq, 2), F = [['highpass', 35, 0.707, 0], ['peaking', 27, 6, 8], ['peaking', 42, 9, 9], ['peaking', 71, 9, -6]].map(([t, f, q, g]) => DSP.biquadCoefs(t, f, t === 'highpass' ? DSP.BW_DB : q, g, fsq)), rec = new Float32Array(3 * S.P + Math.round(fsq * 0.4));
+      for (let c = 0; c < 2; c++) { let y = RR.render(S, c, 0.3); for (const b of F) { let a1 = 0, a2 = 0, b1 = 0, b2 = 0; y = Float64Array.from(y, v => { const r = b[0] * v + b[1] * a1 + b[2] * a2 - b[4] * b1 - b[5] * b2; a2 = a1; a1 = v; b2 = b1; b1 = r; return r; }); } for (let i = 0; i < y.length && i + 480 < rec.length; i++) rec[i + 480] += y[i]; }
+      const A = RR.analyze(rec, 0, S), ir = A.ch[0].ir, m = CAL.response(ir, fsq, Math.max(0, CAL.onset(ir, fsq).onset - Math.round(fsq * 0.002))).mag, v = CAL.GRID.map(f => F.reduce((q, b) => { const h = DSP.biquadH(b, f, fsq); return q + 10 * Math.log10(h[0] * h[0] + h[1] * h[1]); }, 0));
+      const zone = CAL.GRID.map((f, i) => f >= 25 && f <= 200 ? Math.abs(m[i] - v[i] - (CAL.bandMean(m, 300, 2000) - CAL.bandMean(v, 300, 2000))) : 0), e = Math.max(...zone);
+      ok(e < 1.2 && ir.length > 0.6 * fsq, `rumore rosa con la scheda a ${fsq / 1000} kHz: bassi letti giusti entro ${e.toFixed(1)} dB (a ${CAL.GRID[zone.indexOf(e)].toFixed(0)} Hz), risposta lunga ${Math.round(ir.length / fsq * 1000)} ms`); }
     const TX = f => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8'); ok(/Mauro Ottonello/.test(TX('app/righe.js')) && /Mauro Ottonello/.test(TX('THIRD-PARTY.txt')), 'righe alterne: l\'idea di Mauro Ottonello è citata nel codice e nelle licenze');
   }
   console.log('Centratura del microfono: tolta, codice e licenza compresi');
@@ -1110,7 +1120,7 @@ require('./stanza.js')(ok);
   ok(Object.values(C2.TARGETS).filter(t => /curva X/i.test(t.name)).length === 1, 'nessun\'altra curva da cinema presentata come curva per casa');
   const UI = require('fs').readFileSync(require('path').join(__dirname, '../app/calui.js'), 'utf8');
   ok(/GONE=\{xs:/.test(UI) && /o\.base='home'/.test(UI), 'chi usava una curva tolta passa a «Cinema in casa» (i punti modificati a mano restano)');
-  ok(/kGain<3&&ir\.length>fs\*0\.9\)try\{rt=CAL\.rtPack\(CAL\.rt60\(/.test(UI), 'le misure nuove salvano l\'RT60 calcolato sulla risposta intera');
+  ok(/kGain<3&&ir\.length>fs\*0\.6\)try\{rt=CAL\.rtPack\(CAL\.rt60\(/.test(UI), 'le misure nuove salvano l\'RT60 calcolato sulla risposta intera');
 }
 {
   console.log('3.10: FIR solo ampiezza, più punti, import PEQ, nuove casse e arredamento');

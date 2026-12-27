@@ -6,9 +6,11 @@
 (function (root, make) { const m = make(root.CinemaCal || (typeof require === 'function' ? require('./calmath.js') : null)); if (typeof module === 'object' && module.exports) module.exports = m; else root.RCRighe = m; })(typeof window !== 'undefined' ? window : globalThis, function (CAL) {
   'use strict';
   const fft = CAL.fft, F1 = 18, F2 = 21000, RMS = 0.25, SETTLE = 1, USE = 2;   // un periodo di assestamento, due che si usano
-  const period = n => n <= 2 ? 65536 : n <= 6 ? 131072 : 262144;
+  // il periodo dura lo stesso tempo a ogni frequenza della scheda: fisso in campioni, a 192 kHz durava un quarto e nei bassi le righe erano troppo rade (fino a 5 dB di errore)
+  const volte = fs => Math.max(1, Math.pow(2, Math.round(Math.log2((fs || 48000) / 48000))));
+  const period = (n, fs) => (n <= 2 ? 65536 : n <= 6 ? 131072 : 262144) * volte(fs);
   // segnale di ogni cassa: righe k con k mod n = posto della cassa, ampiezza rosa, picchi abbassati
-  function make(fs, n, P = period(n)) {
+  function make(fs, n, P = period(n, fs)) {
     const lo = Math.max(2, Math.ceil(F1 * P / fs)), hi = Math.min(P / 2 - 1, Math.floor(Math.min(F2, fs * 0.46) * P / fs)); let seed = 1234;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, sig = [], sr = [], si = [];
     for (let c = 0; c < n; c++) {
@@ -46,7 +48,7 @@
   function analyze(rec, sf, S) {
     const { fs, n, P, lo, hi } = S, need = sf + (SETTLE + USE) * P; if (need > rec.length + P * 0.02) return { bad: 'corta' };
     // quanto ci mette il suono ad arrivare: il primo pezzo, prima c'è silenzio, si confronta con quello mandato
-    const W = Math.min(32768, P / 2), Q = 131072, a = new Float64Array(Q), b = new Float64Array(Q), c = new Float64Array(Q), d = new Float64Array(Q); for (let i = 0; i < Q / 2; i++) a[i] = rec[sf + i] || 0; for (let k = 0; k < n; k++) for (let i = 0; i < W; i++) c[i] += S.sig[k][i];
+    const W = Math.min(32768 * volte(fs), P / 2), Q = 131072 * volte(fs), a = new Float64Array(Q), b = new Float64Array(Q), c = new Float64Array(Q), d = new Float64Array(Q); for (let i = 0; i < Q / 2; i++) a[i] = rec[sf + i] || 0; for (let k = 0; k < n; k++) for (let i = 0; i < W; i++) c[i] += S.sig[k][i];
     fft(a, b); fft(c, d); for (let i = 0; i < Q; i++) { const w = i < Q / 2 ? i : Q - i, g = w * fs / Q < 100 ? 0 : w; const r = (a[i] * c[i] + b[i] * d[i]) * g, m = (b[i] * c[i] - a[i] * d[i]) * g; a[i] = r; b[i] = m; } fft(a, b, true);
     // il segnale di ogni cassa si somiglia ogni P/n campioni: l'arrivo vero è il primo, quindi si cerca solo lì
     let top = 0, L0 = 0; for (let i = 0; i < Math.min(Q / 2 - W, Math.floor(P / n)); i++) { const v = Math.hypot(a[i], 0); if (v > top) { top = v; L0 = i; } }
@@ -70,7 +72,7 @@
      suonano insieme per pochi secondi: uno scivolamento o un salto sposta tutte allo stesso modo e la differenza resta quella vera.
      La curva e i livelli restano quelli dello sweep: da qui si prende solo di quanto spostare ogni cassa rispetto alla prima. Se le due risposte non si
      somigliano (tempo saltato dentro uno sweep, registrazione rovinata) il risultato non è sicuro e il punto si rimisura. */
-  const TP = n => n <= 6 ? 65536 : 131072;
+  const TP = (n, fs) => (n <= 6 ? 65536 : 131072) * volte(fs);
   // di quanti secondi la stessa cassa arriva dopo in A rispetto a B ({ir, off}); c: quanto si somigliano le due risposte (1 = uguali)
   function shift(A, B, fs, sub) {
     const [f1, f2, pre, len] = sub ? [30, 120, 0.02, 0.2] : [500, 5000, 0.002, 0.004], N = CAL.pow2(Math.ceil((pre + len) * fs) * 4), p = Math.round(pre * fs), n = p + Math.round(len * fs), oA = CAL.onset(A.ir, fs).onset; let oB = CAL.onset(B.ir, fs).onset, d = 0, c = 0;
@@ -95,5 +97,5 @@
     const on = (x, y) => (CAL.onset(x.ir, fs).onset + x.off - CAL.onset(y.ir, fs).onset - y.off) / fs, a = sw.map((x, i) => x.sub ? q[i].t : on(x, r.ch[i]));
     return { ok: true, d: q.map(x => x.t - q[0].t), a: a.map((x, i) => sw[i].sub ? x - q[0].t : x - a[0]), c, ppm: r.ppm };
   }
-  return { make, render, analyze, shift, times, timeSig: (fs, n) => make(fs, n, TP(n)), timeSecs: (fs, n) => (SETTLE + USE) * TP(n) / fs, secs: n => (SETTLE + USE) * period(n), period, SETTLE, USE };
+  return { make, render, analyze, shift, times, timeSig: (fs, n) => make(fs, n, TP(n, fs)), timeSecs: (fs, n) => (SETTLE + USE) * TP(n, fs) / fs, secs: n => (SETTLE + USE) * period(n), period, volte, SETTLE, USE };
 });
