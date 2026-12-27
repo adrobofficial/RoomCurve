@@ -423,7 +423,9 @@
   const FDW_T = [300, 160, 80, 40, 20, 10, 5, 3, 2];
   function fdwTime(f) { if (f <= 200) return 300; const cyc = f >= 3000 ? 8 : Math.exp(Math.log(60) + (Math.log(8) - Math.log(60)) * LOG2(f / 200) / LOG2(3000 / 200)); return Math.max(2, Math.min(300, cyc / f * 1000)); }
   function fdwDelta(ir, fs, old) {   // old: misure fatte fino alla 3.19.0, lette come allora (le calibrazioni già fatte restano identiche)
-    const { k } = peakIndex(ir), st = Math.max(0, k - Math.round(fs * 0.001)), fin = Math.round(fs * 0.0005);
+    // la finestra parte dal PRIMO arrivo, non dal punto più forte: se una riflessione (tavolo, parete) è più forte del suono diretto, il diretto restava fuori, le due
+    // letture non si somigliavano più e accanto ai buchi nascevano picchi falsi di 6-9 dB. Con il diretto più forte non cambia niente
+    const { onset: o, peak: k } = onset(ir, fs), fin = Math.round(fs * 0.0005), st = Math.max(0, Math.min(k - Math.round(fs * 0.001), old ? k : o - fin));
     const mags = FDW_T.map(T => {
       const L = Math.min(ir.length - st, Math.round(fs * T / 1000)), fo = Math.max(1, Math.round(L * 0.5));
       const x = new Float64Array(L);
