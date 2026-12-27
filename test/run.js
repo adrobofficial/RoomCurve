@@ -1607,8 +1607,8 @@ console.log('3.21 Bassi: un rimbombo non nasconde il calo accanto, e lo sblocco 
   { const a = fir(st(cu, calo10)), e = eq(st(cu, calo10)); ok(a[i] > 5 && e[i] > 4, `calo largo di 10 dB accanto a un rimbombo: FIR +${n(a[i])} dB, EQ +${n(e[i])} dB`); }
   { const a = fir(st(cu, calo10), { maxBoost: 12, sblocco: true }), e = eq(st(cu, calo10), { maxBoost: 12, sblocco: true }), su = a.map((v, j) => v - Cl.safeCap(Gl[j]));
     ok(a[at(75)] > 7.5 && e[at(75)] > 6.5, `sbloccato: a 75 Hz FIR +${n(a[at(75)])} dB, EQ +${n(e[at(75)])} dB (tetto ${n(Cl.safeCap(75))})`); ok(Math.max(...su) < 1e-6, 'sbloccato: mai oltre il tetto di quella frequenza'); }
-  for (const w of [1 / 6, 1 / 3]) for (const f0 of [69, 120]) for (const o of [{}, { maxBoost: 12, sblocco: true }]) { const m = st(cu, gob(f0, -20, w)), a = fir(m, o)[at(f0)], e = eq(m, o)[at(f0)];
-    ok(a < 2.3 && e < 2.3, `buco stretto (${w < .2 ? '1/6' : '1/3'} d'ottava, 20 dB) a ${f0} Hz${o.sblocco ? ', sbloccato' : ''}: resta ai 2 dB (FIR ${n(a)}, EQ ${n(e)})`); }
+  for (const g of [-10, -20]) for (const w of [1 / 6, 1 / 3]) for (const f0 of [50, 69, 120]) for (const o of [{}, { maxBoost: 12, sblocco: true }]) { const m = st(cu, gob(f0, g, w)), a = fir(m, o)[at(f0)], e = eq(m, o)[at(f0)];
+    ok(a < 2.3 && e < 2.3, `buco stretto (${w < .2 ? '1/6' : '1/3'} d'ottava, ${-g} dB) a ${f0} Hz${o.sblocco ? ', sbloccato' : ''}: resta ai 2 dB (FIR ${n(a)}, EQ ${n(e)})`); }
   { const v = { intero: false, low0: false }, a = fir(st(cu, calo10), v); ok(Math.abs(a[i] - 2) < .05 && JSON.stringify(a) === JSON.stringify(fir(st(cu, calo10), { ...v, sblocco: true })), 'misure di prima della 3.21: la correzione resta quella di prima'); }
   { const s = o => fir(st(cu, calo10), { isSub: true, fmin: 20, ...o }); ok(JSON.stringify(s({})) === JSON.stringify(s({ sblocco: true })), 'canale del sub: non cambia'); }
 }
