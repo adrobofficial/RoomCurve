@@ -711,12 +711,15 @@
     // sopra i 300-500 Hz (dove arriva solo «Decisa») la correzione segue l'andamento largo, non i picchi e i buchi stretti:
     // quelli dipendono dal punto del microfono e dalle riflessioni, e inseguirli suona peggio. tagli e aumenti su 1 ottava
     const hfW = f => Math.min(1, Math.max(0, LOG2(f / 300) / LOG2(500 / 300)));
-    const diag = [];   // per ogni frequenza dove servirebbe alzare: quanto, e cosa resta dopo ogni regola (per dire all'utente quale lo ferma)
+    const LV = opts.vicino && !opts.natural, s6n = LV ? smooth(meas, 6) : null, r3n = LV ? smooth(resta, 3) : null, diag = [];   // per ogni frequenza dove servirebbe alzare: quanto, e cosa resta dopo ogni regola (per dire all'utente quale lo ferma)
     const C = GRID.map((f, i) => {
       const k = opts.isSub || opts.res ? 0 : hfW(f), ref = sm[i] * (1 - k) + wideB[i] * k;
       let want = (nat ? nat[i] : peq.target[i]) - ref;
       const serve = want; if (nat) want = Math.min(0, want);
       else if (want > 0) want = Math.min(want, Math.max(0, peq.target[i] - (f < 500 ? wideR : k ? wideB : wide)[i]));
+      // misure nuove: i tagli seguono 1/12 d'ottava, gli aumenti no. Un calo sottile accanto a uno largo saliva di 10 dB in due punti della griglia:
+      // l'aumento non supera quello che manca a 1/6 d'ottava, né quello che manca a 1/3 (dopo i tagli) più 1,5 dB
+      if (LV && want > 0 && f < 500) want = Math.min(want, Math.max(0, peq.target[i] - Math.max(s6n[i], r3n[i] - 1.5) + 20 * versoAlti(f)));
       const largo = want; if (lim < 20000) want *= 1 - Math.min(1, Math.max(0, LOG2(f / lim) * 2 + 0.5));
       // zona morta morbida: sotto dz niente, sopra 2·dz correzione piena, in mezzo un raccordo (prima si toglieva dz a tutto:
       // un picco di 6 dB veniva tagliato di 5)
