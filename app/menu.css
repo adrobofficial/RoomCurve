@@ -14,7 +14,6 @@
 #aiuto{left:auto;right:0;top:var(--barra);width:min(460px,100vw);border-right:0;border-left:1px solid var(--ln);box-shadow:-14px 0 34px rgba(0,0,0,.28)}
 html.withbg body::before{inset:var(--barra) 0 0 0}.wznav.avanti,#avanti{left:0}#lavoro{left:50vw}
 @media(min-width:901px){.panel.grande{left:2.5vw!important;top:calc(var(--barra) + 12px)!important}.seatz.big #seatBox,.seatz.big .seathint{left:50%}.seatz.big #seatBox{width:min(92vw,1100px)}}
-.stvol{display:grid;place-items:center;min-width:150px;padding:0 18px;border:1px solid var(--ln);border-radius:10px;background:var(--p);color:var(--ink);font-size:16px;font-weight:700;text-decoration:none}.stvol.cur{background:var(--blue);border-color:var(--blue);color:#fff}.stvol:hover{border-color:var(--blue)}
 /* Volume: una schermata sola. Banchi in alto, a sinistra un gruppo di comandi per volta, a destra il grafico */
 .crb{gap:1px 10px;padding:7px 14px}.crb .crn{grid-column:auto;font-size:15.5px}.crb{grid-template-columns:auto minmax(0,1fr) auto}.crb .crp{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:1px}.crp span,.crp span:nth-child(n+5){display:inline-flex;gap:5px}.crb.vuoto{grid-template-columns:auto 1fr}
 .crbk{margin-bottom:10px}.crdati{display:flex;flex-wrap:wrap;gap:2px 18px;margin:0 0 4px;color:var(--mu);font-size:14.5px}.crdati b{color:var(--ink);font-weight:600}
@@ -26,7 +25,7 @@ html.withbg body::before{inset:var(--barra) 0 0 0}.wznav.avanti,#avanti{left:0}#
 @media(min-width:1101px){#v-sinottico .syng{grid-template-columns:minmax(400px,5fr) minmax(0,9fr)!important;gap:12px}
  body.stnav #v-sinottico.cur .syng{height:calc(100vh - var(--barra) - var(--sopra,250px) - 84px);min-height:430px}#v-sinottico .syncol{min-height:0}#v-sinottico .syntabs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}#v-sinottico .syntabs>.panel:not(.synx){flex:1 0 auto}
  #v-sinottico .crgr{flex:1;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;min-height:0;margin:0}#v-sinottico .crgr>*{flex:none}#v-sinottico .crgr>.crtela{flex:1 1 0;min-height:150px;position:relative}#v-sinottico .crtela #crGraph{position:absolute;inset:0;height:100%!important}}
-@media(max-width:900px){.side.shell,html:not(.light) .side.shell{position:static;padding:6px 10px}.side.shell .shver{display:none}.mn>button{padding:0 9px}.side.shell .shstate{margin-left:0;width:100%}.stvol{flex:1 1 100%;min-height:42px}#aiuto{top:0}.strt .stq{flex:1}}
+@media(max-width:900px){.side.shell,html:not(.light) .side.shell{position:static;padding:6px 10px}.side.shell .shver{display:none}.mn>button{padding:0 9px}.side.shell .shstate{margin-left:0;width:100%}#aiuto{top:0}.strt .stq{flex:1}}
 .side.shell .shstate{width:auto!important}.side.shell .shbrand{width:auto!important}.mnl kbd{all:unset;font-size:13.5px;color:var(--mu);margin-left:26px}.mnl kbd:empty{display:none}
 main{padding-top:12px!important}body .top.listen{padding:5px 12px;margin-bottom:8px}.strada{margin-bottom:8px!important}
 #v-sinottico .xtabs{padding-bottom:0!important;border-bottom:0!important}.crcon{white-space:nowrap}
@@ -64,8 +63,29 @@ details.tecn{margin-top:12px}.aivt{margin:12px 0 4px;font-size:15px}.votoc{margi
 
 .mnl p{margin:4px 10px 6px;max-width:300px;color:var(--mu);font-size:13.5px;line-height:1.35}
 /* un colore leggero per argomento (idea di Mauro Ottonello): si capisce al volo su che pagina sei. I riquadri restano com'erano, cambia solo quello che sta dietro */
-html.light[data-arg=collega]{--bg:#e9f1fb;--arg:#2f7cc9}html.light[data-arg=misura]{--bg:#e6f4f1;--arg:#16897d}html.light[data-arg=ascolta]{--bg:#f0ecfa;--arg:#6c5ccf}html.light[data-arg=salva]{--bg:#ebf5e6;--arg:#4b8f2f}html.light[data-arg=volume]{--bg:#fbf3e2;--arg:#c27c0e}html.light[data-arg=strumenti]{--bg:#f8ebf4;--arg:#a8508c}html.light[data-arg=opzioni]{--arg:#7a8797}
-html:not(.light)[data-arg=collega]{--bg:#101b2e;--arg:#4992da}html:not(.light)[data-arg=misura]{--bg:#0f2222;--arg:#4fb3a9}html:not(.light)[data-arg=ascolta]{--bg:#1c1830;--arg:#9b8fe0}html:not(.light)[data-arg=salva]{--bg:#15231a;--arg:#7cbf5a}html:not(.light)[data-arg=volume]{--bg:#251e12;--arg:#d9a441}html:not(.light)[data-arg=strumenti]{--bg:#26172a;--arg:#d98cc4}html:not(.light)[data-arg=opzioni]{--arg:#8b98aa}
-html[data-arg] .side.shell{border-bottom:3px solid var(--arg)!important}
-.row a.abtn{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:1px solid var(--ln);border-radius:8px;background:var(--p);color:var(--ink);text-decoration:none}.row a.abtn:hover{border-color:var(--blue)}
+html.light[data-arg=collega]{--bg:#e3eefb;--arg:#2f7cc9}html.light[data-arg=misura]{--bg:#dff2ee;--arg:#16897d}html.light[data-arg=ascolta]{--bg:#ece6fa;--arg:#6c5ccf}html.light[data-arg=salva]{--bg:#e5f3de;--arg:#4b8f2f}html.light[data-arg=volume]{--bg:#fbefd6;--arg:#c27c0e}html.light[data-arg=strumenti]{--bg:#f8e6f2;--arg:#a8508c}html.light[data-arg=opzioni]{--bg:#eceff3;--arg:#7a8797}
+html:not(.light)[data-arg=collega]{--bg:#0f2547;--arg:#4992da}html:not(.light)[data-arg=misura]{--bg:#0c3633;--arg:#4fb3a9}html:not(.light)[data-arg=ascolta]{--bg:#2a2052;--arg:#9b8fe0}html:not(.light)[data-arg=salva]{--bg:#1b3a1c;--arg:#7cbf5a}html:not(.light)[data-arg=volume]{--bg:#40300f;--arg:#d9a441}html:not(.light)[data-arg=strumenti]{--bg:#411d3d;--arg:#d98cc4}html:not(.light)[data-arg=opzioni]{--bg:#1c222c;--arg:#8b98aa}
+html[data-arg] .side.shell{border-bottom:4px solid var(--arg)!important}
 html:not(.light)[data-arg] :is(input,select,textarea){--bg:#131924}html.light[data-arg] :is(input,select,textarea){--bg:#fff}
+/* dopo aver salvato: le altre pagine in una riga, sempre allo stesso posto */
+.dopos{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:7px 0 0}.dopos b{font-size:14px;color:var(--mu);font-weight:600;margin-right:6px}.dopos button{flex:1 1 auto;min-height:32px;padding:2px 12px;border-radius:9px;font-size:15px;background:var(--p);border:1px solid var(--ln);color:var(--ink)}.dopos button:hover{border-color:var(--arg,var(--blue))}.dopos button.cur{background:var(--arg,var(--blue));border-color:var(--arg,var(--blue));color:#fff;font-weight:650}html:not(.light) .dopos button.cur{color:#10151d}
+#v-sinottico .xtabs{display:none!important}
+#testPanel{margin:10px 0 0;padding:8px 16px}#testPanel summary{cursor:pointer;font-weight:650}#testPanel summary span{margin-left:10px;color:var(--mu);font-weight:400;font-size:14px}
+.espr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 0;border-top:1px solid var(--ln)}.espr:first-of-type{border-top:0}.espr>span{flex:1 1 260px}.espr small{display:block;color:var(--mu);font-size:14px}
+#v-sinottico #signalFlow{margin:8px 0 0;padding:6px 10px}#v-sinottico #signalFlow summary{font-size:15.5px}#v-sinottico .sfPath div{padding:4px 10px}#v-sinottico .sfPath{margin:8px 0}#v-sinottico .sfLine{min-height:26px;grid-template-columns:28px 40px 1fr 46px 46px}
+.synpie{color:inherit}
+/* i riquadri del cruscotto dicono il loro nome (la scelta è nella riga in alto) e riempiono l'altezza */
+#v-sinottico .syntabs>.panel>h3,#v-sinottico .syntabs>.panel>h3.xdup{display:block!important}
+#v-motore .ovg2{grid-template-columns:minmax(0,1fr)!important}#v-motore .ovg2>.panel,#engPanel{grid-column:1!important;grid-row:auto!important}
+@media(min-width:1001px){#calView .ovg2:has(>.espo:not(.xoff)){align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)!important}#calView .ovg2>.espo:not(.xoff){grid-column:2;grid-row:1/span 4}#calView .ovg2:has(>.espo:not(.xoff))>.panel:not(.espo){grid-column:1}}
+#testPanel{padding:6px 16px}
+@media(max-height:960px){.strada{margin-bottom:7px}.dopos{margin-top:5px}.dopos button{min-height:30px}}
+@media(min-width:1101px){body:has(.dopos) .resr .babig .bagraph{height:clamp(170px,calc(100vh - 632px),620px)!important}body:has(.dopos) #calView .chkg.uno .bagraph{height:clamp(120px,calc(100vh - 815px),520px)}}
+/* portatili piccoli (1366 x 768): righe più basse, così ogni pagina sta in una schermata */
+@media(min-width:1101px) and (max-height:870px){.stp button,.strt .stq{min-height:34px}.stp button i{width:21px;height:21px}.strw{margin-top:5px}.strada{margin-bottom:5px}.panel>h3{padding-block:5px!important;margin-bottom:6px!important}#avanti{padding-block:0!important;height:50px}.wznext,.wzback{min-height:38px!important}.resr .babig .bagraph2{height:84px!important}body:has(.dopos) .resr .babig .bagraph{height:clamp(170px,calc(100vh - 590px),620px)!important}.rch{min-height:0;padding-block:3px!important}.resg .resab .resb b{font-size:38px}.resg .resab .resb{padding-block:4px}.resb span{margin-top:0}}
+@media(min-width:1101px) and (max-height:870px){.mixer .vs{height:112px!important}.mixer .vs input.vert,.mixer .vs .vmeter{height:108px!important}#testPanel{margin-top:6px;padding-block:3px}#calView .chkg.uno .bagraph2,body:has(.dopos) #calView .chkg.uno .bagraph2{height:96px!important}body:has(.dopos) #calView .chkg.uno .bagraph{height:clamp(120px,calc(100vh - 780px),520px)!important}
+ .dsct td{padding-block:1px!important}.dsct input:not([type=checkbox]),.dsct select{min-height:34px;height:34px}.dspg .row{margin-block:6px}#speakerEq{padding:8px 16px;margin:8px 0 0}#calView .acctabs{margin-bottom:4px}#calView .filg canvas#cfGraph{max-height:calc(100vh - 520px)}}
+#v-sinottico .syntabs>.volp{flex:1 0 auto!important;display:flex;flex-direction:column;justify-content:space-evenly!important}#v-sinottico .syntabs>.volp.xoff{display:none!important}
+.row a.abtn{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid var(--ln);border-radius:8px;background:var(--p);color:var(--ink);text-decoration:none}.row a.abtn:hover{border-color:var(--blue)}
+/* i riquadri a tutto schermo stanno sotto la barra in alto: prima, nelle finestre basse, copriva la × */
+.rewdlg{top:var(--barra)}.mzdlg .mzbox,.rewdlg>div{max-height:calc(100vh - var(--barra) - 16px)!important;overflow:auto}

@@ -4,10 +4,10 @@
 it: Non sento niente: cosa controllo?; non esce nessun suono dalle casse; non si sente nulla; manca l'audio; le casse sono mute
 en: I hear nothing: what do I check?; no sound comes out of the speakers; there is no audio; speakers are silent
 de: Ich höre nichts: Was prüfe ich?; kein Ton aus den Lautsprechern; es kommt kein Ton; Lautsprecher sind stumm
-> Se il microfono di misura si riconosce ★
-it: Come metto il microfono e il suo file?; carico il file di calibrazione del microfono; microfono a 90 gradi o 0 gradi; verso dove punta il microfono; verso il soffitto o verso le casse; il microfono deve guardare il soffitto; dove prendo il file del microfono
-en: How do I set up the microphone and its file?; load the microphone calibration file; microphone at 90 or 0 degrees; where does the microphone point; towards the ceiling or the speakers; should the microphone point at the ceiling; where do I get the microphone file
-de: Wie richte ich das Mikrofon und seine Datei ein?; Kalibrierdatei des Mikrofons laden; Mikrofon mit 90 oder 0 Grad; wohin zeigt das Mikrofon; zur Decke oder zu den Lautsprechern; muss das Mikrofon zur Decke zeigen; woher bekomme ich die Mikrofondatei
+> Microfono USB ★
+it: Come metto il microfono e il suo file?; microfono; come collego il microfono; quale microfono collego; carico il file di calibrazione del microfono; microfono a 90 gradi o 0 gradi; verso dove punta il microfono; verso il soffitto o verso le casse; il microfono deve guardare il soffitto; dove prendo il file del microfono
+en: How do I set up the microphone and its file?; microphone; how do I connect the microphone; load the microphone calibration file; microphone at 90 or 0 degrees; where does the microphone point; towards the ceiling or the speakers; should the microphone point at the ceiling; where do I get the microphone file
+de: Wie richte ich das Mikrofon und seine Datei ein?; Mikrofon; wie schließe ich das Mikrofon an; Kalibrierdatei des Mikrofons laden; Mikrofon mit 90 oder 0 Grad; wohin zeigt das Mikrofon; zur Decke oder zu den Lautsprechern; muss das Mikrofon zur Decke zeigen; woher bekomme ich die Mikrofondatei
 > Quanti punti servono ★
 it: Quanti punti devo misurare?; quante misure servono; bastano tre punti; posso saltare un punto
 en: How many points do I have to measure?; how many measurements are needed; are three points enough; can I skip a point
@@ -169,8 +169,8 @@ it: Che cos'è la curva per la tua stanza?; la linea azzurra tratteggiata; usare
 en: What is the curve for your room?; the dashed light blue line; use the suggested curve
 de: Was ist die Kurve für deinen Raum?; die hellblaue gestrichelte Linie; vorgeschlagene Kurve nutzen
 > Il voto confronta prima e dopo
-it: Che cos'è il voto della stanza?; il voto è basso; come leggo il punteggio
-en: What is the room rating?; the score is low; how do I read the score
+it: Che cos'è il voto della stanza?; il voto è basso; come leggo il punteggio; la calibrazione ha un voto basso; ha preso un voto basso
+en: What is the room rating?; the score is low; how do I read the score; my room has a low rating
 de: Was ist die Raumnote?; die Note ist niedrig; wie lese ich die Bewertung
 > Di serie RoomCurve usa il FIR
 it: Quale tipo di correzione scelgo?; fase mista o fase minima; che filtri usa
@@ -184,7 +184,7 @@ de: Welche Korrektur für Spiele, ohne Verzögerung?; weniger Latenz beim Spiele
 it: Le vecchie calibrazioni cambiano suono?; calibrazione fatta con una versione vecchia; le mie calibrazioni salvate suonano uguali; dopo l'aggiornamento le calibrazioni vecchie suoneranno come prima
 en: Do old calibrations sound different?; calibration made with an older version; do my saved calibrations sound the same
 de: Klingen alte Kalibrierungen anders?; Kalibrierung mit einer älteren Version; klingen meine gespeicherten Kalibrierungen gleich
-> Esporta per altri programmi
+> Esportare e importare
 it: Come esporto i filtri per altri programmi?; esportare per Equalizer APO; file FIR in wav; miniDSP o Roon
 en: How do I export the filters for other programs?; export for Equalizer APO; FIR wav files; miniDSP or Roon
 de: Wie exportiere ich die Filter für andere Programme?; für Equalizer APO exportieren; FIR als WAV; miniDSP oder Roon
@@ -224,7 +224,7 @@ de: Wie schließe ich zwei Subwoofer an?; ich habe mehr als einen Sub; zwei Subs
 it: Come sblocco l'aumento fino a 12 dB?; alzare di più i buchi; aumento massimo; quanto alza i bassi la correzione
 en: How do I unlock the boost up to 12 dB?; fill the dips more; maximum boost; how much does the correction raise the bass
 de: Wie schalte ich die Anhebung bis 12 dB frei?; Löcher stärker auffüllen; maximale Anhebung; wie viel hebt die Korrektur den Bass an
-> 12 dB in più chiedono
+> Quando ha senso: 6 dB chiedono
 it: Il suono distorce: cosa faccio?; sento colpi secchi o fruscii; le casse gracchiano
 en: The sound distorts: what do I do?; I hear pops or rustling; the speakers crackle
 de: Der Ton verzerrt: Was tue ich?; ich höre Schläge oder Rauschen; die Lautsprecher krächzen
@@ -245,9 +245,9 @@ it: Come sposto il suono a destra o a sinistra?; bilanciare le casse; destra e s
 en: How do I move the sound right or left?; balance the speakers; balance left and right
 de: Wie verschiebe ich den Ton nach rechts oder links?; Balance der Lautsprecher; Balance links und rechts
 > Schede: a sinistra
-it: Come alzo i bassi e gli alti?; regolare i toni; più acuti; voglio più bassi; bassi più forti nella musica
-en: How do I raise bass and treble?; tone controls; more treble; I want more bass; stronger bass in music
-de: Wie hebe ich Bass und Höhen an?; Klangregler; mehr Höhen; ich will mehr Bass; stärkerer Bass bei Musik
+it: Come alzo i bassi e gli alti?; regolare i toni; più acuti; voglio più bassi; bassi più forti nella musica; volume di riferimento; dove trovo il flusso del segnale
+en: How do I raise bass and treble?; tone controls; more treble; I want more bass; stronger bass in music; reference volume; where do I find the signal flow
+de: Wie hebe ich Bass und Höhen an?; Klangregler; mehr Höhen; ich will mehr Bass; stärkerer Bass bei Musik; Referenzlautstärke; wo finde ich den Signalfluss
 > Volume basso più pieno
 it: A volume basso si sentono poco i bassi; suono pieno a basso volume; suono sottile a basso volume
 en: At low volume the bass is weak; full sound at low volume; thin sound at low volume
@@ -257,12 +257,12 @@ it: Che cos'è la deriva in ppm?; i due orologi delle schede
 en: What is the drift in ppm?; the two clocks of the cards
 de: Was bedeutet die Abweichung in ppm?; die zwei Uhren der Karten
 > Test delle vibrazioni
-it: Qualcosa vibra nella stanza: come lo trovo?; un mobile fa rumore con i bassi; un vetro trema
-en: Something rattles in the room: how do I find it?; furniture makes noise with the bass; a window rattles
-de: Etwas klappert im Raum: Wie finde ich es?; ein Möbel vibriert beim Bass; ein Fenster klappert
+it: Qualcosa vibra nella stanza: come lo trovo?; un mobile fa rumore con i bassi; un vetro trema; provare le casse una alla volta; una cassa suona dal posto sbagliato
+en: Something rattles in the room: how do I find it?; furniture makes noise with the bass; a window rattles; test the speakers one at a time; a speaker plays from the wrong place
+de: Etwas klappert im Raum: Wie finde ich es?; ein Möbel vibriert beim Bass; ein Fenster klappert; die Lautsprecher einzeln testen; ein Lautsprecher spielt an der falschen Stelle
 > Ritocchi a mano del banco
-it: Come uso l'equalizzatore a mano?; aggiungere un filtro; importare filtri PEQ; cambiare il ritardo di una cassa; invertire la polarità; tornare ai valori calcolati; annullare le modifiche del DSP
-en: How do I use the equalizer by hand?; add a filter; import PEQ filters; change the delay of a speaker; invert the polarity; go back to the calculated values; undo DSP changes
+it: Come uso l'equalizzatore a mano?; aggiungere un filtro; importare filtri PEQ; cambiare il ritardo di una cassa; invertire la polarità; tornare ai valori calcolati; annullare le modifiche del DSP; rimettere il DSP ai valori calcolati
+en: How do I use the equalizer by hand?; add a filter; import PEQ filters; change the delay of a speaker; invert the polarity; go back to the calculated values; undo DSP changes; put the DSP back to the calculated values
 de: Wie nutze ich den Equalizer von Hand?; einen Filter hinzufügen; PEQ-Filter importieren; Verzögerung eines Lautsprechers ändern; Polarität umkehren; zurück zu den berechneten Werten; DSP-Änderungen rückgängig
 > Limitatore sull'uscita
 it: Devo accendere il limitatore?; margine automatico; la musica sembra schiacciata; attivare il limitatore
@@ -304,7 +304,7 @@ de: Wie nutze ich die Lautstärketasten der Tastatur?; Drehknopf für die Lautst
 it: Lo comando dal telefono?; telecomando con iPhone o Android; usarlo dal tablet; codice segreto; alzare il volume dal telefono; iPad
 en: Can I control it from my phone?; remote control with iPhone or Android; use it from a tablet; secret code; change the volume from the phone; iPad
 de: Kann ich es vom Handy steuern?; Fernbedienung mit iPhone oder Android; vom Tablet nutzen; geheimer Code; Lautstärke vom Handy ändern; iPad
-> Configurazione: esporta
+> Configurazione: registro
 it: Come ripristino una copia di sicurezza?; tornare a una calibrazione vecchia; ricominciare da capo; salvare le impostazioni; recuperare le impostazioni da una copia; ho perso la calibrazione
 en: How do I restore a backup?; go back to an old calibration; start from scratch; save the settings; get my settings back from a backup; I lost my calibration
 de: Wie stelle ich eine Sicherung wieder her?; zu einer alten Kalibrierung zurück; neu beginnen; Einstellungen sichern; Einstellungen aus einer Sicherung holen; meine Kalibrierung ist weg
@@ -333,9 +333,9 @@ it: Come lo installo su Windows?; scaricare per Windows; quale Windows serve
 en: How do I install it on Windows?; download for Windows; which Windows is needed
 de: Wie installiere ich es unter Windows?; für Windows herunterladen; welches Windows ist nötig
 > Segnalare un problema dall'Aiuto
-it: Come segnalo un problema?; aprire un ticket; a chi segnalo un problema; ho trovato un errore nel programma; mandare un messaggio vocale; scrivere agli sviluppatori
-en: How do I report a problem?; open a ticket; where do I report a problem; I found a bug; send a voice message; contact the developers
-de: Wie melde ich ein Problem?; ein Ticket öffnen; wo melde ich ein Problem; ich habe einen Fehler gefunden; Sprachnachricht schicken; die Entwickler kontaktieren
+it: Come segnalo un problema?; aprire un ticket; a chi segnalo un problema; ho trovato un errore nel programma; mandare un messaggio vocale; scrivere agli sviluppatori; come allego il messaggio vocale al ticket; il ticket vocale come lo allego; dove metto il file audio
+en: How do I report a problem?; open a ticket; where do I report a problem; I found a bug; send a voice message; contact the developers; how do I attach the voice message to the ticket; where do I put the audio file
+de: Wie melde ich ein Problem?; ein Ticket öffnen; wo melde ich ein Problem; ich habe einen Fehler gefunden; Sprachnachricht schicken; die Entwickler kontaktieren; wie hänge ich die Sprachnachricht an das Ticket
 > Banchi di memoria
 it: Come uso i banchi di memoria?; cambiare banco; che cos'è lo scarto dalla curva; dove vedo le calibrazioni salvate; cruscotto
 en: How do I use the memory banks?; change bank; what is the distance from the curve; where do I see the saved calibrations; dashboard
@@ -356,3 +356,19 @@ de: Die Korrektur hebt den Bass nicht an: Was tue ich?; schwacher Bass nach der 
 it: Sweep o rumore rosa: quale scelgo?; dove è lo sweep; quale misura è più precisa; perché le casse suonano tutte insieme; suono di misura
 en: Sweep or pink noise: which one?; where is the sweep; which measurement is more accurate; why do the speakers all play together; measuring sound
 de: Sweep oder rosa Rauschen: was wähle ich?; wo ist der Sweep; welche Messung ist genauer; warum spielen alle Lautsprecher gleichzeitig; Messton
+> Corregge poco ★
+it: Corregge poco: cosa faccio?; ho messo 6 dB ma non alza; ho scelto 12 dB ma alza poco; perché alza meno del numero scelto; la correzione è troppo poca; non alza i bassi; vorrei che correggesse di più; corregge troppo poco; aumento massimo 6 dB ma alza 2; rimbombo a 40 Hz e buco a 60; non riempie il buco nei bassi
+en: It corrects too little: what do I do?; I set 6 dB but it does not boost; I chose 12 dB but it boosts little; why does it boost less than the number I chose; the correction is too small; it does not raise the bass; I would like it to correct more; boom at 40 Hz and dip at 60; it does not fill the dip in the bass
+de: Es korrigiert zu wenig: Was tun?; ich habe 6 dB eingestellt, aber es hebt nicht an; ich habe 12 dB gewählt, aber es hebt wenig an; warum hebt es weniger an als gewählt; die Korrektur ist zu klein; es hebt den Bass nicht an; es soll mehr korrigieren; Dröhnen bei 40 Hz und Loch bei 60
+> Si sente poco ★
+it: Si sente poco: come alzo?; il suono è basso; si sente piano; con la correzione si sente meno forte; il volume è troppo basso anche al massimo; perché il volume massimo è sceso; suona piano
+en: The sound is too quiet: how do I raise it?; too quiet; I can hardly hear it; the volume is too low even at maximum; with the correction it is less loud; why did the maximum volume drop; it plays quietly
+de: Es ist zu leise: Wie mache ich es lauter?; die Lautstärke ist auch am Maximum zu niedrig; mit Korrektur ist es leiser; warum ist die maximale Lautstärke gesunken; es spielt leise
+> Hai misurato con la 3.21.0 e la scheda a 96
+it: Devo rifare le misure a 96 kHz o 192 kHz?; ho misurato a 96 kHz; ho misurato a 192 kHz con la 3.21.0
+en: Do I have to redo measurements made at 96 or 192 kHz?; I measured at 96 kHz; I measured at 192 kHz with 3.21.0
+de: Muss ich Messungen mit 96 oder 192 kHz wiederholen?; ich habe mit 96 kHz gemessen; ich habe mit 3.21.0 bei 192 kHz gemessen
+> Linux, l'audio si ferma subito
+it: Su Linux CamillaDSP si ferma subito: perché?; Message channel error; receiving on an empty and disconnected channel; Loopback non funziona su Ubuntu; ALSA Loopback o PipeWire quale scelgo; EasyEffects e RoomCurve insieme
+en: On Linux CamillaDSP stops at once: why?; Message channel error on Linux; Loopback does not work on Ubuntu; ALSA Loopback or PipeWire, which do I choose; EasyEffects and RoomCurve together
+de: Unter Linux stoppt CamillaDSP sofort: Warum?; Message channel error unter Linux; Loopback funktioniert unter Ubuntu nicht; ALSA Loopback oder PipeWire, was wähle ich; EasyEffects und RoomCurve zusammen

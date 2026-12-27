@@ -3,31 +3,43 @@
 All releases in one place, newest first. Full notes (English and Italian) are on the
 [Releases page](https://github.com/orlandinialle12/RoomCurve/releases).
 
-## Prossima versione (in prova, non pubblicata) / Next version (testing, not published)
+## 3.22.0 — 2026-12-27
 
 **Italiano**
 
-- **Se con la 3.21.0 hai misurato con il rumore rosa e la scheda a 96 o 192 kHz, è meglio rifare la misura**: i bassi erano letti male, fino a 5 dB di errore. A 44,1 e 48 kHz andava già bene. Ora si legge anche il riverbero fino a circa 1 secondo (Stefano Barucchi).
-- Bassi: un rimbombo appena sopra il punto dove la cassa cala si taglia di nuovo, come nella 3.20.0. Sotto i 20 Hz passa tutto. Vale per le calibrazioni nuove (Stefano Barucchi).
-- Bassi: un rimbombo (per esempio a 40 Hz) non nasconde più il calo accanto, fra 60 e 80 Hz, che ora si alza davvero. Con lo sblocco a 12 dB i cali larghi salgono fino al limite di ogni frequenza. Le calibrazioni salvate suonano uguali; ricalcolando una misura della 3.21.0 il risultato può cambiare (Stefano Barucchi, dalla segnalazione di Mauro Ottonello).
-- Volume: con il volume a 0 dB ora agiscono anche il pareggio fra banchi e il «Livello» in meno, e un ritocco in più non supera il volume massimo. **Chi con la 3.21.0 aveva un ritocco in meno sentirà il volume più basso a 0 dB: è il ritocco che prima non agiva** (Stefano Barucchi).
-- Aumento massimo: ogni banco vecchio passa da 2 a 6 dB alla sua prima misura nuova. **Chi con la 3.21.0 aveva scelto apposta 2 dB può ritrovarlo a 6 una volta: rimesso a 2, resta** (Stefano Barucchi).
-- Menu in alto: passando con un clic da un menu aperto a quello accanto, il secondo si richiudeva subito (segnalato da Mauro Ottonello).
-- Un colore leggero di sfondo per ogni argomento, idea di Mauro Ottonello.
-- Ascolta: la linea Obiettivo si spegne dove RoomCurve non corregge più. «Salva» senza misure mostra i banchi già salvati e come esportarli.
-- Linux con ALSA: quando ingresso o uscita non si aprono si legge il motivo vero e cosa fare.
+- **Corregge di più dove manca davvero** (segnalato da **Mauro Ottonello**, correzione di **Stefano Barucchi**): un rimbombo, per esempio a 40 Hz, non nasconde più il calo accanto, fra 60 e 80 Hz. Con le misure di Mauro, «Da 40 Hz» e 6 dB di massimo, il calo ora sale di 6,0 dB; prima 2,4–4,6. In automatico sale ancora solo di 1,5–2 dB, perché il programma crede che la cassa finisca lì: se sai che scende di più, scegli «Bassi: da dove correggere › Da 40 Hz».
+- **Aumento massimo in vista, fino a 12 dB**: al passo Ascolta scegli 6, 9 o 12 dB. Sopra i 6 dB un avviso, una volta sola, spiega che casse e amplificatore lavorano molto più forte e di partire a volume basso. Il limite è 12 dB e le protezioni restano sempre attive. La scelta vale per il banco che salvi.
+- **Bassi**: un rimbombo appena sopra il punto dove la cassa cala si taglia di nuovo, come nella 3.20.0. Sotto la zona corretta passa tutto, con ogni tipo di filtro. Vale per le calibrazioni nuove (Stefano Barucchi).
+- **Se hai misurato con la 3.21.0 con il rumore rosa e la scheda a 96 o 192 kHz, rifai la misura**: i bassi erano letti male, fino a 5 dB di errore. A 44,1 e 48 kHz andava già bene. Ora si legge anche il riverbero fino a circa 1 secondo (Stefano Barucchi).
+- **Volume a 0 dB**: ora agiscono anche il pareggio fra banchi e il «Livello» in meno, e un ritocco in più non supera il volume massimo. **Chi con la 3.21.0 aveva un ritocco in meno sentirà un volume più basso a 0 dB**: prima quel ritocco non agiva (Stefano Barucchi).
+- **Banchi pareggiati anche a 0 dB**: con il pareggio acceso, due banchi salvati dalla 3.21.0 in poi che alzano in modo diverso ora suonano uguali anche a volume pieno, abbassando il più forte. Con un banco solo non cambia niente.
+- **Ogni banco vecchio passa da 2 a 6 dB di aumento massimo alla sua prima misura nuova.** Chi con la 3.21.0 aveva scelto apposta 2 dB può ritrovare 6 una volta: rimesso a 2, resta (Stefano Barucchi).
+- **Una strada sola, più chiara**: i quattro passi Collega, Misura, Ascolta, Salva, e sotto la riga «Dopo aver salvato» con Volume, Toni, Suono, Livelli, Stato e prove, Analizzatore, DSP e Opzioni. **Ogni argomento ha il suo colore di sfondo**, chiaro e scuro, idea di Mauro Ottonello.
+- **Niente doppioni**: alcune funzioni hanno cambiato posto, nessuna è sparita. Esportare e importare: solo in Salva › Esporta. Prova delle casse: in Misura › Livelli. Flusso del segnale: in Volume › Livelli. Volume di riferimento come al cinema: in Volume › Stato e prove. EQ della cassa a mano: nella pagina Correzione della cassa. Avvio da solo dell'audio: in Opzioni › Ascolto e avvio.
+- **Menu in alto corretti**: passando con un clic da un menu aperto a quello accanto, il secondo si richiudeva subito (segnalato da Mauro Ottonello). Le voci grigie ora dicono perché. Nelle finestre basse la barra in alto copriva «Chiudi» nel grafico grande delle misure.
+- **Schermate intere anche su schermi piccoli**: i quattro passi e Volume stanno in una schermata anche a 1366×768. La linea Obiettivo si spegne dove RoomCurve non corregge più, e una frase lo dice. «Salva» senza misure mostra i banchi già salvati.
+- **Aiuto e manuale aggiornati**: l'Aiuto risponde anche a «si sente poco», «corregge poco» e «ho messo 6 dB ma non alza». Per il microfono parte da quello USB, poi parla delle schede a due ingressi. Il manuale segue i nuovi posti delle funzioni.
+- **Linux** (segnalato da El_Duderino): quando CamillaDSP non riesce ad aprire Loopback o la scheda, ora si legge il motivo vero e cosa fare. La strada più semplice è scegliere «PulseAudio / PipeWire» al passo Collega.
+- **Calibrazioni salvate**: filtri, livelli e ritardi restano identici a chi non tocca niente. Ricalcolando una misura fatta con la 3.21.0 il risultato può cambiare.
+- **Provato al computer, non ancora all'ascolto**: aiutaci a provarlo e dicci come va. Su Mac serve macOS 13 o successivo; con macOS 11 o 12 resta sulla 3.16.21.
 
 **English**
 
-- **If you measured with 3.21.0 using pink noise and a card at 96 or 192 kHz, please measure again**: the bass was read wrongly, by up to 5 dB. 44.1 and 48 kHz were fine. Reverberation up to about 1 second is now read too (Stefano Barucchi).
-- Bass: a boom just above the point where the speaker rolls off is cut again, as in 3.20.0. Below 20 Hz everything passes. New calibrations only (Stefano Barucchi).
-- Bass: a boom (for example at 40 Hz) no longer hides the dip next to it, between 60 and 80 Hz, which is now really raised. With the 12 dB unlock, wide dips rise up to the limit of each frequency. Saved calibrations sound the same; recalculating a 3.21.0 measurement may give a different result (Stefano Barucchi, from a report by Mauro Ottonello).
-- Volume: at 0 dB the bank matching and a lower "Level" now work, and a higher trim never goes above the maximum volume. **If you had a lower trim in 3.21.0, the sound at 0 dB will be quieter: that trim had no effect before** (Stefano Barucchi).
-- Maximum boost: each old bank goes from 2 to 6 dB at its first new measurement. **If you chose 2 dB on purpose in 3.21.0 you may find 6 once: set it back to 2 and it stays** (Stefano Barucchi).
-- Top menus: clicking from one open menu to the next closed the second one at once (reported by Mauro Ottonello).
-- A light background colour for each topic, an idea by Mauro Ottonello.
-- Listen: the Target line fades where RoomCurve no longer corrects. "Save" without measurements shows the banks already saved and how to export them.
-- Linux with ALSA: when the input or output cannot be opened, the real reason and what to do are shown.
+- **It corrects more where something is really missing** (reported by **Mauro Ottonello**, fixed by **Stefano Barucchi**): a boom, for example at 40 Hz, no longer hides the dip next to it, between 60 and 80 Hz. With Mauro's measurements, “From 40 Hz” and a 6 dB maximum, the dip now rises by 6.0 dB; before it was 2.4–4.6. On automatic it still rises by only 1.5–2 dB, because the program thinks the speaker ends there: if you know it goes lower, choose “Bass: where to start correcting › From 40 Hz”.
+- **Maximum boost in plain sight, up to 12 dB**: in the Listen step you choose 6, 9 or 12 dB. Above 6 dB a warning, shown only once, explains that speakers and amplifier work much harder and to start at low volume. The limit is 12 dB and the protections are always on. The choice belongs to the bank you save.
+- **Bass**: a boom just above the point where the speaker rolls off is cut again, as in 3.20.0. Below the corrected range everything passes, with every filter type. New calibrations only (Stefano Barucchi).
+- **If you measured with 3.21.0 using pink noise and a card at 96 or 192 kHz, measure again**: the bass was read wrongly, by up to 5 dB. 44.1 and 48 kHz were already fine. Reverberation up to about 1 second is now read too (Stefano Barucchi).
+- **Volume at 0 dB**: bank matching and a lower “Level” now work there too, and a higher trim never goes above the maximum volume. **If you had a lower trim in 3.21.0, 0 dB will be quieter**: that trim had no effect before (Stefano Barucchi).
+- **Banks matched at 0 dB too**: with matching on, two banks saved from 3.21.0 on that boost differently now sound equally loud at full volume as well, by lowering the louder one. With a single bank nothing changes.
+- **Each old bank goes from 2 to 6 dB of maximum boost at its first new measurement.** If you chose 2 dB on purpose in 3.21.0 you may find 6 once: set it back to 2 and it stays (Stefano Barucchi).
+- **One clearer path**: the four steps Connect, Measure, Listen, Save, and below them the “After saving” row with Volume, Tone, Sound, Levels, Status and tests, Analyser, DSP and Options. **Each topic has its own background colour**, light and dark, an idea by Mauro Ottonello.
+- **No duplicates**: some functions moved, none is gone. Exporting and importing: only in Save › Export. Speaker test: in Measure › Levels. Signal flow: in Volume › Levels. Cinema reference volume: in Volume › Status and tests. Speaker EQ by hand: on the Speaker correction page. Starting the audio by itself: in Options › Listening and startup.
+- **Top menus fixed**: clicking from one open menu to the next closed the second one at once (reported by Mauro Ottonello). Greyed-out items now say why. In low windows the top bar covered “Close” in the large measurement graph.
+- **Whole pages on small screens too**: the four steps and Volume fit in one screen even at 1366×768. The Target line fades where RoomCurve no longer corrects, and a sentence says so. “Save” without measurements shows the banks already saved.
+- **Help and manual updated**: Help also answers “too quiet”, “it corrects too little” and “I set 6 dB but it does not boost”. For the microphone it starts from the USB one, then covers cards with two inputs. The manual follows the new places of the functions.
+- **Linux** (reported by El_Duderino): when CamillaDSP cannot open Loopback or the card, you now read the real reason and what to do. The easiest way is to choose “PulseAudio / PipeWire” in the Connect step.
+- **Saved calibrations**: filters, levels and delays stay identical if you do not touch anything. Recalculating a measurement made with 3.21.0 may give a different result.
+- **Tested on the computer, not yet by listening**: help us try it and tell us how it goes. Mac needs macOS 13 or later; with macOS 11 or 12 stay on 3.16.21.
 
 ## 3.21.0 — 2026-12-27
 

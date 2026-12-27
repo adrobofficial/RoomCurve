@@ -3,7 +3,9 @@
 'use strict';
 const fs = require('fs'), path = require('path'), Q = __dirname, OUT = path.join(Q, '../app/aiuto-manuale.js'), LL = ['it', 'en', 'de'];
 const V = require('../package.json').version;
-const pulisci = t => t.replace(/<br ?\/?>/g, ' ').replace(/<b>/g, '\x01').replace(/<\/b>/g, '\x02').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&(?!amp;|lt;|gt;)/g, '&amp;').replace(/\s+/g, ' ').trim().replace(/\x01/g, '<b>').replace(/\x02/g, '</b>');
+// i tag si tolgono finché ce n'è uno: un passaggio solo potrebbe lasciarne uno formato dai pezzi rimasti (avviso CodeQL)
+const senzaTag = t => { let p; do { p = t; t = t.replace(/<[^>]*>/g, ''); } while (t !== p); return t.replace(/[<>]/g, ''); };
+const pulisci = t => senzaTag(t.replace(/<br ?\/?>/g, ' ').replace(/<b>/g, '\x01').replace(/<\/b>/g, '\x02')).replace(/&nbsp;/g, ' ').replace(/&(?!amp;|lt;|gt;)/g, '&amp;').replace(/\s+/g, ' ').trim().replace(/\x01/g, '<b>').replace(/\x02/g, '</b>');
 const file = (l, bozze) => [l + '.html', ...(bozze ? ['bozza-' + l + '/' + l + '.html'] : [])].map(f => path.join(Q, f)).find(f => fs.existsSync(f));
 function blocchi(l, bozze) {   // [tipo, testo]: 0 paragrafo, 1 punto di elenco, 2 capitolo, 3 parte, 4 titoletto
   const h = fs.readFileSync(file(l, bozze), 'utf8').replace(/<figure.*?<\/figure>/gs, ''), o = [];

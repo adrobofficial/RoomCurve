@@ -6,6 +6,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const passo = (k, scheda) => () => { if (scheda) window.RCSchede.go('calibrazione:' + k, scheda); window.RCWz.go(k); }, pagina = (h, scheda) => () => { if (scheda) window.RCSchede.go(h, scheda); location.hash = '#' + h; };
   const premi = (a, v) => () => { const b = document.createElement('button'); b.hidden = true; b.dataset.a = a; if (v) b.dataset.u = v; document.body.append(b); b.click(); b.remove(); };
+  const apriDet = q => setTimeout(() => { const d = $(q); if (d) { d.open = true; d.scrollIntoView({ block: 'nearest' }); } }, 350);
   const aiuto = () => { const b = $('#bAiuto'); if (b && $('#aiuto').hidden) b.click(); };
   // nome, azione, scorciatoia, { off, on (spunta) }; null = riga
   const MENU = [
@@ -14,21 +15,18 @@
       [T('Importa misure (REW, WAV)…', 'Import measurements (REW, WAV)…', 'Messungen importieren (REW, WAV)…'), () => { passo('mis')(); setTimeout(() => { const m = $('#misMore'); if (m) m.open = true; }, 400); }, 'Ctrl+I'], null,
       ...s.map(x => [T('Banco', 'Bank', 'Platz') + ' ' + (x.i + 1) + ' · ' + a.calNm(x.p.name), () => a.setPreset(x.p.id, T('menu', 'menu', 'Menü'), true), '', { on: x.p.id === a.D.dsp.cur }]), ...(sal ? [null] : []),
       [T('Salva la calibrazione…', 'Save the calibration…', 'Kalibrierung speichern…'), passo('esp', 1), 'Ctrl+S'],
-      [T('Esporta i filtri…', 'Export the filters…', 'Filter exportieren…'), passo('esp', 2), 'Ctrl+E'],
-      [T('Esporta calibrazioni e impostazioni…', 'Export calibrations and settings…', 'Kalibrierungen und Einstellungen exportieren…'), premi('pr-exp')],
-      [T('Importa calibrazioni e impostazioni…', 'Import calibrations and settings…', 'Kalibrierungen und Einstellungen importieren…'), premi('pr-imp')], null,
+      [T('Esporta o importa filtri e impostazioni…', 'Export or import filters and settings…', 'Filter und Einstellungen exportieren oder importieren…'), passo('esp', 2), 'Ctrl+E'], null,
       [T('Esci', 'Quit', 'Beenden'), premi('quit'), 'Alt+F4']]; } },
     { k: 'conf', n: T('Configura', 'Set up', 'Einrichten'), v: () => { const a = A(); return [
       [T('Schede audio…', 'Sound cards…', 'Soundkarten…'), passo('out', 0)], [T('Impianto e subwoofer…', 'Speakers and subwoofers…', 'Lautsprecher und Subwoofer…'), passo('imp', 1)], [T('Dati della stanza…', 'Room data…', 'Raumdaten…'), passo('imp', 2)],
       [T('Microfono e file di calibrazione…', 'Microphone and calibration file…', 'Mikrofon und Kalibrierdatei…'), passo('mic')], [T('Dove ti siedi…', 'Where you sit…', 'Sitzplatz…'), passo('dis')], [T('Livelli delle casse…', 'Speaker levels…', 'Lautsprecherpegel…'), passo('vol')], null,
-      [T('Prova delle casse…', 'Speaker test…', 'Lautsprechertest…'), pagina('motore', 2)], [T('Volume di riferimento…', 'Reference volume…', 'Referenzlautstärke…'), pagina('motore', 3)],
+      [T('Prova delle casse…', 'Speaker test…', 'Lautsprechertest…'), () => { passo('vol')(); apriDet('#testPanel'); }], [T('Volume di riferimento…', 'Reference volume…', 'Referenzlautstärke…'), () => { pagina('sinottico', 5)(); apriDet('#refPanel'); }, '', { off: !a.savedSlots().length && !a.camMode(), cal: 1 }],
       [T('Aggiorna l\'elenco delle schede', 'Refresh the device list', 'Geräteliste aktualisieren'), () => { premi('dev-ref')(); A().toast(T('Elenco delle schede aggiornato', 'Device list refreshed', 'Geräteliste aktualisiert')); }, 'F5'],
-      [T('Avvia l\'audio quando apro RoomCurve', 'Start the audio when RoomCurve opens', 'Audio beim Öffnen starten'), () => { const e = $('#eAuto'); if (e) e.click(); }, '', { on: !!a.D.auto }], null,
+      null,
       [T('Azzera le regolazioni del suono', 'Reset the sound settings', 'Klangeinstellungen zurücksetzen'), premi('stz-reset')], [T('Opzioni…', 'Options…', 'Optionen…'), pagina('impostazioni'), 'Ctrl+,']]; } },
     { k: 'str', n: T('Strumenti', 'Tools', 'Werkzeuge'), v: () => { const a = A(), p = a.curPreset(), c = a.savedSlots().length > 0 || a.camMode(); return [
       [T('DSP: canali ed equalizzatore', 'DSP: channels and equaliser', 'DSP: Kanäle und Equalizer'), pagina('dsp'), 'Ctrl+D'], [T('Analizzatore', 'Analyser', 'Analysator'), pagina('rta'), 'Ctrl+R', { off: !c, cal: 1 }],
-      [T('Correzione della cassa', 'Speaker correction', 'Lautsprecher-Korrektur'), pagina('cassa')], [T('Livelli di ingresso e uscita', 'Input and output levels', 'Eingangs- und Ausgangspegel'), pagina('sinottico', 4), '', { off: !c, cal: 1 }],
-      [T('Flusso del segnale', 'Signal flow', 'Signalfluss'), () => { pagina('motore', 1)(); setTimeout(() => { const d = $('#signalFlow'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }, 300); }],
+      [T('Correzione della cassa', 'Speaker correction', 'Lautsprecher-Korrektur'), pagina('cassa')], [T('Livelli e flusso del segnale', 'Levels and signal flow', 'Pegel und Signalfluss'), () => { window.__vediLivelli = true; pagina('sinottico', 4)(); apriDet('#signalFlow'); }],
       [T('Test delle vibrazioni', 'Vibration test', 'Vibrationstest'), pagina('sinottico', 5), '', { off: !c, cal: 1 }], null,
       [T('Correzione accesa', 'Correction on', 'Korrektur an'), premi('ab'), 'B', { on: !!a.D.dsp.on, off: !c, cal: 1 }], [T('Filtri FIR accesi', 'FIR filters on', 'FIR-Filter an'), premi('fir-tog'), '', { on: !a.D.dsp.firOff, off: !(p && p.useFir && c) }], null,
       [T('Registro', 'Log', 'Protokoll'), () => { premi('logs')(); A().toast(T('Ho aperto la cartella del registro', 'I opened the log folder', 'Der Protokollordner ist offen')); }]]; } },
