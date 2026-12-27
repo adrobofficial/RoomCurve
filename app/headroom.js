@@ -76,7 +76,7 @@ const RCHeadroom = (() => {
       const status=margin<0?(it?'Oltre il limite':'Over ceiling'):(it?'Margine':'Headroom');
       result.innerHTML=`<p class="note"><strong class="${margin<0?'bad':'ok'}">${status} · ${Math.abs(margin).toFixed(2)} dB</strong></p>
         ${graph(points,args[3],it)}
-        <table class="peqt"><thead><tr><th>In (dBFS)</th><th>${it?'Riduzione finale':'End reduction'} (dB)</th>
+        <table><thead><tr><th>In (dBFS)</th><th>${it?'Riduzione finale':'End reduction'} (dB)</th>
         <th>${it?'Picco':'Peak'} (dBFS)</th><th>${it?'Margine':'Margin'} (dB)</th></tr></thead>
         <tbody>${rows.map(r=>`<tr><td>${r.input}</td><td>${r.reduction.toFixed(2)}</td>
           <td>${r.peak.toFixed(2)}</td><td>${r.margin.toFixed(2)}</td></tr>`).join('')}</tbody></table>`;
