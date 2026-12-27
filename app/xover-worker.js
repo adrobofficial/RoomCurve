@@ -11,12 +11,20 @@ self.onmessage=({data})=>{
   const {M,c,p,plans}=data;
   self.__app.D={dsp:{layout:M.layout}};
   try {
-    for(const plan of plans){
+    // Only bm.xover and group overrides vary during this request. Support
+    // depends on the global crossover. Alignment, filters and scoring still
+    // run separately for every group combination.
+    const cache={support:new Map(),mimo:new Map()}, pending=plans.map((_,i)=>i), rows=[];
+    while(pending.length){
+      const index=RCXover.nextPlan(plans,pending,rows);
+      pending.splice(pending.indexOf(index),1);
+      const plan=plans[index];
       const choices=structuredClone(c);
       RCXover.assign(choices,plan);
-      const {result,preset,fir}=self.solveCrossover(M,choices,structuredClone(p));
+      const {result,preset,fir}=self.solveCrossover(M,choices,structuredClone(p),cache);
       const row=RCResponse.evaluate(M,choices,result,preset,fir,plan,CinemaDSP,CinemaCal.GRID);
-      postMessage({row});
+      rows.push(row);
+      postMessage({row,index});
     }
     postMessage({done:true});
   } catch(e) {

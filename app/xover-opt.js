@@ -65,11 +65,27 @@ const RCXover = (() => {
     return best;
   }
 
+  // Evaluate current first, then sample the shared range (middle and ends).
+  // Refine near the lowest actual cost, including mixed group settings.
+  // This changes scheduling only. A complete run still tests every plan.
+  function nextPlan(plans,pending,rows){
+    if(!rows.length)return 0;
+    const shared=plans.map((p,i)=>i).filter(i=>i&&plans[i].groups.every(g=>plans[i].values[g]===plans[i].hz))
+      .sort((i,j)=>plans[i].hz-plans[j].hz);
+    for(const i of [shared[Math.floor(shared.length/2)],shared[0],shared.at(-1)]){
+      if(pending.includes(i))return i;
+    }
+    const best=rows.reduce((a,b)=>b.cost<a.cost?b:a).plan;
+    const distance=p=>p.groups.reduce((sum,g)=>sum+Math.abs(p.values[g]-best.values[g]),0);
+    return pending.reduce((a,b)=>distance(plans[b])<distance(plans[a])?b:a);
+  }
+
   const sessions=new WeakMap();
   function stop(box){
     const job=sessions.get(box);
     if(!job)return;
     clearInterval(job.timer);
+    clearTimeout(job.deadline);
     job.worker.terminate();
     sessions.delete(box);
   }
@@ -92,9 +108,9 @@ const RCXover = (() => {
     if(candidates.length<2)return finish(text('No alternative within the limits.','Non c\'è un altro incrocio adatto a queste casse.'));
     select.disabled=start.disabled=true;
     cancel.hidden=false;
-    const rows=[];
+    const completed=new Map();
     const fail=()=>finish(text('Cannot compare. Check phase, active channels and measurement data.','Confronto non riuscito: serve una misura completa di tutte le casse e del subwoofer.'));
-    const progress=()=>{output.textContent=text('Recalculating ','Prova ')+rows.length+' / '+candidates.length};
+    const progress=()=>{output.textContent=text('Recalculating ','Prova ')+completed.size+' / '+candidates.length};
     progress();
     try{
       const worker=new Worker('xover-worker.js');
@@ -102,16 +118,37 @@ const RCXover = (() => {
       const timer=setInterval(()=>{
         if(!box.isConnected||!valid())finish(text('Settings changed. Run again.','Hai cambiato un\'impostazione: premi di nuovo Confronta.'));
       },500);
-      sessions.set(box,{worker,timer});
+      // The UI owns the deadline so even a long synchronous solve can be stopped.
+      const deadline=setTimeout(()=>complete(true),90000);
+      sessions.set(box,{worker,timer,deadline});
       worker.onerror=()=>{if(active())fail()};
       worker.onmessage=({data})=>{
         if(!active())return;
         if(!valid()||!box.isConnected||data.error)return fail();
-        if(data.row){rows.push(data.row);progress();return}
-        if(!data.done||rows.length!==candidates.length)return fail();
+        if(data.row){
+          if(!candidates[data.index]||completed.has(data.index))return fail();
+          completed.set(data.index,data.row);progress();return;
+        }
+        if(!data.done||completed.size!==candidates.length)return fail();
+        complete(false);
+      };
+      function complete(timedOut){
+        if(!active())return;
+        if(!valid()||!box.isConnected)return fail();
+        // Original order preserves tie breaks even when the worker changes order.
+        const rows=candidates.map((_,i)=>completed.get(i)).filter(Boolean);
+        if(rows.length<2||!rows[0].plan.baseline)
+          return finish(text('Time limit reached before a comparison was ready. No changes.',
+            'Tempo scaduto prima del confronto. Nessuna modifica.'));
         const best=decision(rows);
         finish(best?text('Preview only. Lower scores are better.','Ho trovato un incrocio migliore. Non cambia niente finché non premi Applica.'):
           text('Keep current settings. No clear improvement.','Tieni gli incroci che hai: nessun altro è migliore in modo chiaro.'));
+        if(timedOut){
+          const note=document.createElement('p');
+          note.textContent=text('90 s limit. Only completed comparisons are shown.',
+            'Limite di 90 s. Sono mostrati solo i confronti completati.');
+          output.append(note,rows.length+' / '+candidates.length);
+        }
         const hz=r=>r.plan.groups.map(g=>r.plan.values[g]).join(' / ');
         const order=rows[0].plan.groups.map(g=>groupNames[g]).join(' / ');
         const sorted=[rows[0],...rows.slice(1).sort((a,b)=>a.cost-b.cost)];
@@ -133,7 +170,7 @@ const RCXover = (() => {
           if(apply(c,[best.plan]))context.applied();
         };
         result.append(b);
-      };
+      }
       worker.postMessage({M,c,p,plans:candidates});
     }catch{fail()}
   }
@@ -207,6 +244,6 @@ const RCXover = (() => {
       <table class="peqt"><thead><tr><th>Hz</th><th>${it?'Media':'Avg'}</th><th>Max</th><th>½ (${it?'Media':'Avg'} + Max)</th></tr></thead>
       <tbody>${rows.map(r=>`<tr><th>${r.hz}</th><td>${r.mean.toFixed(2)}</td><td>${r.worst.toFixed(2)}</td><td>${r.cost.toFixed(2)}</td></tr>`).join('')}</tbody></table></details>`;
   }
-  return {plans,assign,decision,panelFor,run,stop,rank,inspect,apply,canUndo,undo,panel};
+  return {nextPlan,plans,assign,decision,panelFor,run,stop,rank,inspect,apply,canUndo,undo,panel};
 })();
 if (typeof module!=='undefined') module.exports=RCXover;

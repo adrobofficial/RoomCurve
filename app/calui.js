@@ -26,6 +26,8 @@ const LINTAPS=fs=>M&&!M.lp?8192:CAL.linTaps(fs);   // misure fatte fino alla 3.1
    // «solo ampiezza»: FIR a fase lineare, ritardo = metà dei tap
 let M=null,R=null,busy=false,cancel=false,msg='',selG='fr',view={spread:true,meas:true,target:true,pred:true,snap:true,time:false},snap=null,progress=0;
 let mimoKey='',mimoRes=null;
+// Worker-only cache scoped to one fixed set of measurements and choices.
+let crossoverCache=null;
 let filTab='curve',selPt=null,undo={},redo={},mics=[],levelTest=null,meterT=null,autoVol=false,misPt=null,recalcT=null,drag=null,gbox=null;
 let slotChoices=null;
 const C=()=>slotChoices||A.D.calib;
@@ -1035,7 +1037,13 @@ function compute(only){
   // 3.13: le casse d'appoggio solo con almeno 3 punti misurati (con meno il calcolo si adatta a un solo posto e può peggiorare gli altri)
   if(ms.length&&PI.length<3){artFew=true;for(const k of ms){const j=items.findIndex(x=>x.k===k);if(j>=0)items.splice(j,1)}ks.length=0;ks.push(...items.map(x=>x.k));PI=M.positions.map((p,i)=>subPos(p)&&ks.every(k=>p.ch[k])?i:-1).filter(i=>i>=0)}
   const P=PI.map(i=>{const p=M.positions[i];return{w:i===0?c.firstWeight:1,sub:p.ch[3],it:Object.fromEntries(ks.map(k=>[k,p.ch[k]]))}});
-  if(P.length&&items.length){art=CAL.bassSupport(P,{fs,xover:c.bm.on?c.bm.xover:90,items});art.subs=xs;
+  if(P.length&&items.length){const xo=c.bm.on?c.bm.xover:90;
+   if(crossoverCache?.support.has(xo))art=structuredClone(crossoverCache.support.get(xo));
+   else{
+    art=CAL.bassSupport(P,{fs,xover:xo,items});
+    if(crossoverCache)crossoverCache.support.set(xo,structuredClone(art));
+   }
+   art.subs=xs;
    if(art.sup.length){const L=[],W=[];art.comb={};
     // la parte complessa delle misure (re/im) non ha la taratura del microfono che c'è nel modulo (mag): la somma va riportata
     // sulla stessa scala del sub, altrimenti il livello del sub risultava sbagliato di molti dB (es. −19 dB con i bassi coordinati)
@@ -1043,7 +1051,14 @@ function compute(only){
     M.positions.forEach((p,i)=>{if(!subPos(p)||!ks.every(k=>p.ch[k]))return;const h=scl(CAL.withSupport(p.ch[3],art.sup.map(s=>({...s,h:p.ch[s.ch]})),fs,art.own),p.ch[3]);art.comb[i]=h;L.push(h.mag);W.push(i===0?c.firstWeight:1)});
     // bassi coordinati: i filtri delle casse di supporto diventano FIR calcolati su tutti i punti (si tengono solo se migliorano)
     if(c.art.mimo!==false){const xoA=c.bm.on?c.bm.xover:90,key=JSON.stringify([art.sup,art.own,xoA,PI,M.date||0,measured().length,fs,c.firstWeight,calcLayout(),c.excl||[],M.positions.map(q=>q&&q.ch[3]?q.ch[3].mag.slice(0,8):null)]);
-     if(key!==mimoKey){mimoKey=key;try{mimoRes=CAL.mimoRefine(P,art,{fs,xover:xoA})}catch(e){mimoRes=null}}
+     if(key!==mimoKey){
+      mimoKey=key;
+      if(crossoverCache?.mimo.has(key))mimoRes=structuredClone(crossoverCache.mimo.get(key));
+      else try{
+       mimoRes=CAL.mimoRefine(P,art,{fs,xover:xoA});
+       if(crossoverCache)crossoverCache.mimo.set(key,structuredClone(mimoRes));
+      }catch(e){mimoRes=null}
+     }
      if(mimoRes&&mimoRes.better){art.mimo=mimoRes;L.length=0;W.length=0;PI.forEach((i,j)=>{const h=scl(mimoRes.comb[j],M.positions[i].ch[3]);art.comb[i]=h;L.push(h.mag);W.push(i===0?c.firstWeight:1)})}}
     avg[3]=GRID.map((_,i)=>{let s=0,w=0;L.forEach((m,j)=>{s+=W[j]*Math.pow(10,m[i]/10);w+=W[j]});return 10*Math.log10(s/w)});sm[3]=CAL.smooth(avg[3],3);
     if(nearLvl){const n3=avgOn(nearIx,i=>art.comb[i]&&art.comb[i].mag);if(n3)smN[3]=n3}}}}
@@ -1288,9 +1303,10 @@ async function exportSlot(n){
 const INTENS={soft:{boost:0,cut:0,nat:true,dz:1},normal:{boost:0,cut:0,dz:1},strong:{boost:1,cut:3,full:true,dz:0.5}};
 // A worker owns its measurement snapshot and never reaches the UI or loadM().
 if(typeof document==='undefined'){
- window.solveCrossover=(measurement,choices,preset)=>{
+ window.solveCrossover=(measurement,choices,preset,cache=null)=>{
   M=measurement;slotChoices=choices;R=null;mimoKey='';mimoRes=null;
-  R=compute();
+  crossoverCache=cache;
+  try{R=compute()}finally{crossoverCache=null}
   if(!R||!R.ch[3])throw Error('Incomplete bass measurements');
   const p=DSP.normPreset(preset);
   if(protOn())p.safeBoost=true;else delete p.safeBoost;
