@@ -9,6 +9,7 @@ All releases in one place, newest first. Full notes (English and Italian) are on
 
 - **Se con la 3.21.0 hai misurato con il rumore rosa e la scheda a 96 o 192 kHz, è meglio rifare la misura**: i bassi erano letti male, fino a 5 dB di errore. A 44,1 e 48 kHz andava già bene. Ora si legge anche il riverbero fino a circa 1 secondo (Stefano Barucchi).
 - Bassi: un rimbombo appena sopra il punto dove la cassa cala si taglia di nuovo, come nella 3.20.0. Sotto i 20 Hz passa tutto. Vale per le calibrazioni nuove (Stefano Barucchi).
+- Bassi: un rimbombo (per esempio a 40 Hz) non nasconde più il calo accanto, fra 60 e 80 Hz, che ora si alza davvero. Con lo sblocco a 12 dB i cali larghi salgono fino al limite di ogni frequenza. Le calibrazioni salvate suonano uguali; ricalcolando una misura della 3.21.0 il risultato può cambiare (Stefano Barucchi, dalla segnalazione di Mauro Ottonello).
 - Volume: con il volume a 0 dB ora agiscono anche il pareggio fra banchi e il «Livello» in meno, e un ritocco in più non supera il volume massimo. **Chi con la 3.21.0 aveva un ritocco in meno sentirà il volume più basso a 0 dB: è il ritocco che prima non agiva** (Stefano Barucchi).
 - Aumento massimo: ogni banco vecchio passa da 2 a 6 dB alla sua prima misura nuova. **Chi con la 3.21.0 aveva scelto apposta 2 dB può ritrovarlo a 6 una volta: rimesso a 2, resta** (Stefano Barucchi).
 - Menu in alto: passando con un clic da un menu aperto a quello accanto, il secondo si richiudeva subito (segnalato da Mauro Ottonello).
@@ -20,6 +21,7 @@ All releases in one place, newest first. Full notes (English and Italian) are on
 
 - **If you measured with 3.21.0 using pink noise and a card at 96 or 192 kHz, please measure again**: the bass was read wrongly, by up to 5 dB. 44.1 and 48 kHz were fine. Reverberation up to about 1 second is now read too (Stefano Barucchi).
 - Bass: a boom just above the point where the speaker rolls off is cut again, as in 3.20.0. Below 20 Hz everything passes. New calibrations only (Stefano Barucchi).
+- Bass: a boom (for example at 40 Hz) no longer hides the dip next to it, between 60 and 80 Hz, which is now really raised. With the 12 dB unlock, wide dips rise up to the limit of each frequency. Saved calibrations sound the same; recalculating a 3.21.0 measurement may give a different result (Stefano Barucchi, from a report by Mauro Ottonello).
 - Volume: at 0 dB the bank matching and a lower "Level" now work, and a higher trim never goes above the maximum volume. **If you had a lower trim in 3.21.0, the sound at 0 dB will be quieter: that trim had no effect before** (Stefano Barucchi).
 - Maximum boost: each old bank goes from 2 to 6 dB at its first new measurement. **If you chose 2 dB on purpose in 3.21.0 you may find 6 once: set it back to 2 and it stays** (Stefano Barucchi).
 - Top menus: clicking from one open menu to the next closed the second one at once (reported by Mauro Ottonello).
