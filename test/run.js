@@ -418,6 +418,14 @@ console.log('3.6.7: alti (sopra 8 kHz), finestra FDW, aumenti larghi, margine an
   ok(d.every((v, i) => G[i] > 200 || v === 0), 'FDW: sotto i 200 Hz la risposta resta quella completa (modi della stanza)');
   ok(rip(fd) < rip(long) / 3, `FDW: in alto il pettine della riflessione si riduce (da ${rip(long).toFixed(1)} a ${rip(fd).toFixed(1)} dB)`);
   ok(Math.abs(CAL.fdwTime(100) - 300) < 1e-9 && Math.abs(CAL.fdwTime(10000) - 2) < 1e-9 && Math.abs(CAL.fdwTime(3000) - 8 / 3) < 0.01, 'FDW: 300 ms sotto 200 Hz, 8 cicli da 3 kHz, minimo 2 ms');
+  // riflessione più forte del suono diretto (microfono vicino, tavolo) in una stanza vera: la curva di calcolo è l'andamento largo della misura più i dettagli letti con la
+  // finestra che si accorcia dal primo arrivo, senza picchi in più. Col punto più forte come inizio il diretto restava fuori e accanto ai buchi nascevano picchi di 6-26 dB
+  { let q = 11; const u = () => (q = q * 16807 % 2147483647) / 2147483647, g = () => Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u()), s12 = m => CAL.smooth(m, 12), TT = [300, 160, 80, 40, 20, 10, 5, 3, 2];
+    const dichiarata = (h, m) => { const R = TT.map(T => CAL.response(h, fs, 936, T).mag), v = G.map((f, i) => { const T = CAL.fdwTime(f); let j = 0; while (j < 8 && TT[j + 1] >= T) j++; if (j >= 8 || TT[j] === T) return R[j][i]; const t = Math.log(TT[j] / T) / Math.log(TT[j] / TT[j + 1]); return R[j][i] * (1 - t) + R[j + 1][i] * t; }), a = CAL.smooth(m, 1), b = CAL.smooth(v, 1); return m.map((x, i) => a[i] + v[i] - b[i]); };
+    const pic = (forte, ms) => { let su = 0; for (let j = 0; j < 5; j++) { const h = new Float32Array(fs * 0.5), c = new Float32Array(h.length); h[960] = 1; h[960 + Math.round(fs * 0.001 * ms * (1 + 0.06 * (u() - 0.5)))] = forte; let en = 0, z = 0;
+        for (let i = 1100; i < h.length; i++) { z = 0.7 * z + 0.3 * g(); c[i] = z * Math.pow(10, -3 * (i - 1100) / fs / 0.3); en += c[i] * c[i]; } const k = Math.sqrt((1 + forte * forte) / en) / 2; for (let i = 0; i < h.length; i++) h[i] += k * c[i];
+        const m = CAL.response(h, fs, 864).mag, dl = CAL.fdwDelta(h, fs), a = s12(m.map((v, i) => v + dl[i])), b = s12(dichiarata(h, m)), l = s12(m); G.forEach((f, i) => { if (f > 400 && f < 8000) su = Math.max(su, a[i] - Math.max(b[i], l[i])); }); } return su; };
+    const v = [pic(0.7, 2.5), pic(1.1, 2.5), pic(1.15, 1.2), pic(1.2, 5)]; ok(v.every(x => x < 5), `FDW: nessun picco inventato accanto ai buchi, anche con la riflessione più forte del diretto: ${v.map(x => x.toFixed(1)).join(' ')} dB`); }
   // margine anti-saturazione
   const pr = DSP.defPreset(); pr.limiter.auto = true; pr.ch[0].gain = 2; pr.ch[0].peq = [{ type: 'peaking', f: 60, g: 3, q: 2 }];
   near(DSP.headroomDb(pr, { layout: '5.1', fs }), 5, 0.01, 'margine: +2 dB di livello e +3 dB di EQ = volume giù di 5 dB');
