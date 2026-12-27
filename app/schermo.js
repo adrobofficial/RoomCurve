@@ -82,7 +82,7 @@
           if (q) { const m = $('.wzmis.solo svg.seat3d', p.v), free = Math.floor(p.limit() - bottom(p)); if (m && free > 24) { const h = m.getBoundingClientRect().height; m.style.setProperty('max-height', Math.floor(h + free - 12) + 'px', 'important'); m.dataset.cresce = 'max-height'; } centra(p, q); }
           return;
         }
-        const g = GROW.flatMap(q => [...p.v.querySelectorAll(q)]).filter(vis)[0], canvas = [...p.v.querySelectorAll('canvas')].some(vis), key = p.key + '|' + win.innerWidth + 'x' + win.innerHeight + '|' + doc.documentElement.lang + '|' + doc.body.className;
+        const g = GROW.flatMap(q => [...p.v.querySelectorAll(q)]).filter(vis)[0], canvas = [...p.v.querySelectorAll('canvas')].some(vis), key = p.key + '|' + JSON.stringify((((win.__app || {}).D || {}).tabs || {})) + '|' + win.innerWidth + 'x' + win.innerHeight + '|' + doc.documentElement.lang + '|' + doc.body.className;
         let k = 1; const fits = () => doc.documentElement.scrollHeight <= win.innerHeight + 1 && bottom(p) <= p.limit() && !wide(p);
         if (!canvas && !g && !$('.ftabs', p.box)) {
           k = seen[key] || (poco(p) ? KE : doc.body.classList.contains('simple') ? KMAX : 1.5); setK(p, k);   // Esperto: con poco contenuto si ingrandisce di più

@@ -89,3 +89,5 @@ html:not(.light)[data-arg] :is(input,select,textarea){--bg:#131924}html.light[da
 .row a.abtn{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid var(--ln);border-radius:8px;background:var(--p);color:var(--ink);text-decoration:none}.row a.abtn:hover{border-color:var(--blue)}
 /* i riquadri a tutto schermo stanno sotto la barra in alto: prima, nelle finestre basse, copriva la × */
 .rewdlg{top:var(--barra)}.mzdlg .mzbox,.rewdlg>div{max-height:calc(100vh - var(--barra) - 16px)!important;overflow:auto}
+#v-impostazioni.xone .ovg2,#v-impostazioni .ovg2.xone{columns:1!important}
+.rcsign{padding-block:4px!important}.rcsign img{width:30px!important;height:30px!important}.rcsign>div{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
