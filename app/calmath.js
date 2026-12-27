@@ -695,7 +695,7 @@
     const fs = opts.fs || 48000, taps = opts.taps || 8192, maxBoost = opts.maxBoost ?? 3, maxCut = opts.maxCut ?? 15;
     const peq = autoPEQ(meas, { ...opts, maxFilters: 0, limit: 20000, natural: false });   // qui serve solo per obiettivo e zona corretta
     const lo = peq.range[0], hi = peq.range[1];
-    // opts.vicino (misure nuove): come StanzaEQ, nei bassi si segue la misura a 1/12 d'ottava invece che a 1/6 e senza zona morta
+    // opts.vicino (misure nuove): nei bassi i tagli seguono la misura a 1/12 d'ottava invece che a 1/6 (idea dal confronto con StanzaEQ, scritta da capo)
     const V = opts.vicino && !opts.res && !opts.natural ? smooth(meas, 12) : null;
     const sm = opts.isSub ? smooth(meas, opts.res || 3) : smoothHF(meas, opts.res || 6).map((v, i) => { if (!V) return v; const k = Math.min(1, Math.max(0, LOG2(GRID[i] / 150) / LOG2(2))); return V[i] * (1 - k) + v * k; });
     // per gli aumenti conta la risposta lisciata a 1/2 ottava (media di potenza): un buco stretto (cancellazione, riflessione

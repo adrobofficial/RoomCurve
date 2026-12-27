@@ -18,6 +18,11 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 ☕ **Support / Sostieni: [ko-fi.com/roomcurve](https://ko-fi.com/roomcurve)**: RoomCurve is free; donations are voluntary / RoomCurve è gratis; le donazioni sono facoltative
 
 > 🆕 **Stable version 3.22.2, for everyone.** RoomCurve updates itself; calibrations and data stay, and saved calibrations sound the same.
+> - A speaker that is off is recognised: the point is not saved, a red message says which channel to check, and it is never corrected
+> - Bass corrected by default even with a room dip at 50–80 Hz (new measurement needed)
+> - 6, 9 and 12 dB buttons that act at once, with the protection that stops them written below. With 9 or 12 start at low volume; if you hear distortion or knocks, go back to 6
+> - Minimum phase recommended; mixed phase corrects the phase only if it helps
+> - Tested on the computer; real listening on more systems still to be collected: tell us how it goes
 > - 3.22.2 fixes: a speaker that is off is recognised and never corrected, bass corrected by default even with a room dip at 50–80 Hz, 6/9/12 dB buttons with the rule that stops them, minimum phase recommended
 > - 3.22.1 fixes: banks matched at every volume, “9 dB” really unlocked in 3.21.0 banks (Stefano Barucchi), on-screen volume in Windows (cheekit56)
 > - The correction raises more where something is really missing: a boom no longer hides the dip next to it (reported by Mauro Ottonello, fixed by Stefano Barucchi)
@@ -159,6 +164,13 @@ The Linux and macOS packages are also built automatically by GitHub Actions for 
 ---
 
 ## Italiano
+
+**Novità della 3.22.2**
+- Una cassa spenta si riconosce: il punto non si salva, una scritta rossa dice quale canale controllare e non si corregge più
+- Bassi corretti già di serie, anche con un vuoto della stanza tra 50 e 80 Hz (serve una misura nuova)
+- Pulsanti 6, 9 e 12 dB che agiscono subito, con scritta sotto la protezione che li ferma. Con 9 o 12 parti a volume basso; se senti distorsione o colpi secchi torna a 6
+- Fase minima consigliata; la fase mista corregge la fase solo se aiuta
+- Provata al computer: l'ascolto vero su più impianti è ancora da raccogliere, dicci come va
 
 **Novità della 3.22.2**
 - Una cassa spenta si riconosce e non si corregge più
