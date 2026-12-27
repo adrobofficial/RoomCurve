@@ -157,12 +157,13 @@ function spkWarn(){const b=$('#spkWarn');if(!b||!D)return;const p=curPreset(),no
  if(b.__h!==h){b.__h=h;b.innerHTML=h}b.hidden=!h}
 // p.tetto (calibrazioni salvate dalla 3.21.0): il margine contro la saturazione è un volume massimo e non un abbassamento. Chi ascolta già sotto quel punto
 // ha lo stesso volume di prima, senza perdere niente; chi sta più in alto si ferma lì. Le calibrazioni salvate prima sottraggono il margine, com'erano
+// I ritocchi in meno (pareggio fra banchi, Livello, StanzaEQ) si tolgono dopo il volume massimo: prima, col volume a 0 dB, non facevano niente. Quelli in più non passano mai quel massimo
 // regolazioni del suono (StanzaEQ, di Mauro Ottonello): livelli con e senza correzione, mai durante una misura e mai sopra il volume massimo di sicurezza
 const stzTrim=()=>E.measuring||E.plain?0:window.RCStanza.trim(D.stz,!!D.dsp.on,D.vol,vmax());
 // quanto possono alzare gli effetti accesi: anche questo è un volume massimo, così non serve nessun limitatore che schiacci la musica
 const stzTop=()=>E.measuring||E.plain||!D.dsp.on||!stzWin()?0:window.RCStanza.margin(D.stz);
-const outVol=()=>{const t=stzTrim(),x=stzTop(),old=soundPreset().tetto!==true,v=D.vol+slotTrim()+toneLvl(),o=D.vol+abOff()+slotTrim()+toneLvl()-HR-spkHR();if(old&&!x)return t?o+t:o;
- const h=HR+x+(!old&&D.dsp.layout[0]==='2'?3.0103:0);if(old)return Math.min(o+t,-h);return(v>0?v-h+Math.min(t,0):Math.min(v+t,-h))+abOff()-spkHR()};
+const outVol=()=>{const t=stzTrim(),x=stzTop(),old=soundPreset().tetto!==true,r=slotTrim()+toneLvl(),v=D.vol,o=D.vol+abOff()+slotTrim()+toneLvl()-HR-spkHR();if(old&&!x)return t?o+t:o;
+ const h=HR+x+(!old&&D.dsp.layout[0]==='2'?3.0103:0);if(old)return Math.min(o+t,-h);return(v>0?v-h:Math.min(v+Math.max(r,0)+Math.max(t,0),-h))+Math.min(r,0)+Math.min(t,0)+abOff()-spkHR()};
 function goDsp(){location.hash='#dsp'}
 // Il comando immediato e la configurazione differita devono usare lo stesso
 // livello. In misura conserviamo le attenuazioni, senza amplificare il segnale.
