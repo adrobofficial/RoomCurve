@@ -130,7 +130,7 @@ function camStart(exe, port) {
   catch (e) { broadcast('cam', { ev: 'error', msg: e.message }); return false; }
   const lg = d => String(d).split(/\r?\n/).filter(l => l && !Pulse.noisy(l)).forEach(l => {
     log('[camilladsp] ' + l.slice(0, 400));
-    if (/ERROR|panicked/i.test(l)) broadcast('cam', { ev: 'log', msg: l.slice(0, 300) });
+    if (/ERROR|panicked/i.test(l) && !Pulse.echo(l)) broadcast('cam', { ev: 'log', msg: Pulse.plain(l).slice(0, 300) });
     if (/(Capture|Playback) error/i.test(l) && me === cam) heal();
   });
   me.stdout.on('data', lg); me.stderr.on('data', lg);

@@ -363,7 +363,7 @@ function camStart(exe, port) {
   // -w: aspetta la configurazione dal websocket (la manda l'interfaccia); solo su questo PC (127.0.0.1)
   try { cam = spawn(exe, ['-w', '-p', String(port), '-a', '127.0.0.1'], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: Pulse.camEnv(camDir()) }); }
   catch (e) { send('cam', { ev: 'error', msg: e.message }); return false; }
-  const lg = d => String(d).split(/\r?\n/).filter(l => l && !Pulse.noisy(l)).forEach(l => { log('[camilladsp] ' + l.slice(0, 400)); if (/ERROR|panicked/i.test(l)) send('cam', { ev: 'log', msg: l.slice(0, 300) }); });
+  const lg = d => String(d).split(/\r?\n/).filter(l => l && !Pulse.noisy(l)).forEach(l => { log('[camilladsp] ' + l.slice(0, 400)); if (/ERROR|panicked/i.test(l) && !Pulse.echo(l)) send('cam', { ev: 'log', msg: Pulse.plain(l).slice(0, 300) }); });
   cam.stdout.on('data', lg); cam.stderr.on('data', lg);
   cam.on('error', e => { log('[camilladsp] ' + e.message); send('cam', { ev: 'error', msg: e.message }); });
   cam.on('exit', code => {

@@ -964,6 +964,11 @@ console.log('RTA: rumore rosa ideale letto piatto sui terzi d\'ottava');
   ok(/if \(strictAsio\) \{ CloseOut\(\); try \{ cap\?\.Dispose\(\); \} catch \{ \} cap = null; throw; \}/.test(EN2), 'riconnessione ASIO: nella ripresa niente strada sbagliata');
   ok(/devicechange/.test(AJ2) && /RCReconnect\.plan/.test(AJ2) && /Scheda audio ricollegata: correzione ripresa/.test(AJ2), 'riconnessione interfaccia: elenco aggiornato e ripresa da sola');
   ok(/camillaStuck/.test(CE2), 'riconnessione CamillaDSP: ricarica se resta fermo');
+  { // Linux con ALSA diretto: righe vere di CamillaDSP 4.1.3 con l'ingresso che non si apre
+    const PL = require('../app/pulse-linux.js'), ex = m => new Function('m0', 'PLAT', 'E', 'D', AJ2.slice(AJ2.indexOf('function explain('), AJ2.indexOf('if(n===\'NotAllowedError\'')) + 'return null}return explain(m0)')(m, 'linux', {}, {}), T0 = "2026-12-27 14:53:11.858322 \x1b[38;5;196mERROR\x1b[0m [camilladsp] <src/bin.rs:337> ";
+    ok(PL.echo('ERROR Message channel error: receiving on an empty and disconnected channel') && !PL.echo(T0 + 'Capture error: x') && !/\x1b/.test(PL.plain(T0)), 'CamillaDSP: la riga che è solo una conseguenza non copre il motivo vero');
+    ok(/modprobe snd-aloop/.test(ex(T0 + "Capture error: ALSA function 'snd_pcm_open' failed with error 'No such device (19)'").f) && /EasyEffects/.test(ex(T0 + "Capture error: ALSA function 'snd_pcm_hw_params_set_rate' failed with error 'EINVAL: Invalid argument'").f) && /d'uscita/.test(ex(T0 + "Playback error: ALSA function 'snd_pcm_open' failed with error 'EBUSY: Device or resource busy'").t), 'CamillaDSP su Linux: ingresso che manca, ingresso occupato e uscita occupata spiegati con cosa fare');
+  }
   ok(RC.camillaRoute({ ok: true, target: 'dac', present: false, attached: false }) === 'wait'
      && RC.camillaRoute({ ok: true, target: 'dac', present: true, attached: false, streams: [{}] }) === 'move'
      && RC.camillaRoute({ ok: true, target: 'dac', present: true, attached: true }) === 'ok'

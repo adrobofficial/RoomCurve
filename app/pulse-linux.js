@@ -27,6 +27,10 @@ function camEnv(dir) {
 const canMap = () => !!pluginPath() && !process.env.ALSA_CONFIG_PATH;
 // righe che CamillaDSP ripete molte volte al secondo con questo modulo: normali, non vanno nel registro
 const noisy = l => /Capture read \d+ frames instead of the requested/i.test(l);
+// quando ingresso o uscita non si aprono CamillaDSP scrive il motivo e subito dopo questa riga, che è solo una conseguenza: va nel registro ma
+// non sullo schermo, dove copriva il motivo vero (segnalazione da Ubuntu con ALSA Loopback) / only a consequence of the real error before it
+const echo = l => /Message channel error/i.test(l);
+const plain = l => l.replace(/\x1b\[[0-9;]*m/g, '');
 
 function run(cmd, args) {
   return new Promise(res => {
@@ -109,4 +113,4 @@ function stop(p, now) {
   try { p.kill(now ? 'SIGKILL' : 'SIGTERM'); } catch (e) {}
   if (!now) setTimeout(() => { if (p.exitCode === null && p.signalCode === null) try { p.kill('SIGKILL'); } catch (e) {} }, 700);
 }
-module.exports = { pluginPath, camEnv, canMap, noisy, sinks, route, virtual, stop, run };
+module.exports = { pluginPath, camEnv, canMap, noisy, echo, plain, sinks, route, virtual, stop, run };
