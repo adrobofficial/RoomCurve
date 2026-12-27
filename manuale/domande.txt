@@ -438,9 +438,9 @@ it: Quando devo rifare la misura?; la mia misura è vecchia; ho cambiato casse; 
 en: When do I have to measure again?; my measurement is old; I changed speakers; I changed amplifier; I changed the furniture; how often to measure again
 de: Wann muss ich neu messen?; meine Messung ist alt; ich habe neue Lautsprecher; ich habe einen neuen Verstärker; ich habe Möbel umgestellt; wie oft neu messen
 > Riverbero ed eco
-it: Toglie il riverbero della stanza?; c'è eco nella stanza; troppo riverbero; stanza vuota che rimbomba; servono pannelli acustici
-en: Does it remove the reverberation of the room?; there is echo in the room; too much reverb; empty echoing room; do I need acoustic panels
-de: Entfernt es den Nachhall im Raum?; es hallt im Raum; zu viel Nachhall; Echo im Raum; brauche ich Akustikpaneele
+it: Toglie il riverbero della stanza?; c'è eco nella stanza; troppo riverbero; stanza vuota che rimbomba; servono pannelli acustici; riflessione del tavolo; il tavolo riflette il suono
+en: Does it remove the reverberation of the room?; there is echo in the room; too much reverb; empty echoing room; do I need acoustic panels; desk reflection
+de: Entfernt es den Nachhall im Raum?; es hallt im Raum; zu viel Nachhall; Echo im Raum; brauche ich Akustikpaneele; Reflexion vom Tisch
 > Un buco nei bassi
 it: C'è un buco nei bassi: come lo riempio?; manca una frequenza nei bassi; buco a 60 Hz; cancellazione; bassi vuoti in un punto
 en: There is a hole in the bass: how do I fill it?; a bass frequency is missing; dip at 60 Hz; cancellation; no bass at one spot
