@@ -20,6 +20,11 @@
     const b = s.back, n = s.next, k = s.skip;
     return `${b ? `<button class="wzback"${at(b.at)}>${esc(b.t)}</button>` : '<span></span>'}<span class="wznextw">${s.extra ? `<button class="sm"${at(s.extra.at)}>${esc(s.extra.t)}</button>` : ''}${k ? `<button class="wzskip"${at(k.at)}>${esc(k.t)}</button>` : ''}${n ? `<button class="wznext${n.act ? ' act' : ''}"${at(n.at)}${n.off ? ' disabled' : ''}>${esc(n.t)}</button>` : ''}</span>`;
   }
+  // l'argomento della pagina, per il colore leggero dello sfondo (menu.css)
+  function argomento(s) {
+    const h = location.hash.slice(1) || 'motore', a = h === 'sinottico' ? 'volume' : h === 'dsp' || h === 'rta' ? 'strumenti' : h === 'impostazioni' ? 'opzioni' : h === 'motore' ? 'collega' : h === 'cassa' ? 'misura' : s && s.step ? ['collega', 'misura', 'ascolta', 'salva'][s.step - 1] : '';
+    if (a) document.documentElement.dataset.arg = a; else delete document.documentElement.dataset.arg;
+  }
   function render() {
     const A = document.getElementById('strada'), B = document.getElementById('avanti'); if (!A || !B || !window.__strada) return;
     let s = null; try { s = window.__strada(); } catch (e) { console.error(e); }
@@ -27,6 +32,7 @@
     // un avviso sta in un posto solo: se la pagina ha già il suo riquadro con il pulsante, la riga in alto non lo ripete; il pulsante che serve è quello grande in basso
     const box = s && s.bad && [...document.querySelectorAll('main .view.cur .vbbox')].find(e => e.offsetParent !== null);
     if (box) s.hush = 1;
+    argomento(s);
     if (!s) { A.hidden = true; B.hidden = true; document.body.classList.remove('stnav'); return; }
     A.hidden = !!s.solo; put(A, bar(s));
     const h = s.next || s.back || s.skip ? foot(s) : ''; put(B, h); B.hidden = !h; document.body.classList.toggle('stnav', !!h);

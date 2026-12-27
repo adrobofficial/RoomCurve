@@ -3,6 +3,30 @@
 All releases in one place, newest first. Full notes (English and Italian) are on the
 [Releases page](https://github.com/orlandinialle12/RoomCurve/releases).
 
+## Prossima versione (in prova, non pubblicata) / Next version (testing, not published)
+
+**Italiano**
+
+- **Se con la 3.21.0 hai misurato con il rumore rosa e la scheda a 96 o 192 kHz, è meglio rifare la misura**: i bassi erano letti male, fino a 5 dB di errore. A 44,1 e 48 kHz andava già bene. Ora si legge anche il riverbero fino a circa 1 secondo (Stefano Barucchi).
+- Bassi: un rimbombo appena sopra il punto dove la cassa cala si taglia di nuovo, come nella 3.20.0. Sotto i 20 Hz passa tutto. Vale per le calibrazioni nuove (Stefano Barucchi).
+- Volume: con il volume a 0 dB ora agiscono anche il pareggio fra banchi e il «Livello» in meno, e un ritocco in più non supera il volume massimo. **Chi con la 3.21.0 aveva un ritocco in meno sentirà il volume più basso a 0 dB: è il ritocco che prima non agiva** (Stefano Barucchi).
+- Aumento massimo: ogni banco vecchio passa da 2 a 6 dB alla sua prima misura nuova. **Chi con la 3.21.0 aveva scelto apposta 2 dB può ritrovarlo a 6 una volta: rimesso a 2, resta** (Stefano Barucchi).
+- Menu in alto: passando con un clic da un menu aperto a quello accanto, il secondo si richiudeva subito (segnalato da Mauro Ottonello).
+- Un colore leggero di sfondo per ogni argomento, idea di Mauro Ottonello.
+- Ascolta: la linea Obiettivo si spegne dove RoomCurve non corregge più. «Salva» senza misure mostra i banchi già salvati e come esportarli.
+- Linux con ALSA: quando ingresso o uscita non si aprono si legge il motivo vero e cosa fare.
+
+**English**
+
+- **If you measured with 3.21.0 using pink noise and a card at 96 or 192 kHz, please measure again**: the bass was read wrongly, by up to 5 dB. 44.1 and 48 kHz were fine. Reverberation up to about 1 second is now read too (Stefano Barucchi).
+- Bass: a boom just above the point where the speaker rolls off is cut again, as in 3.20.0. Below 20 Hz everything passes. New calibrations only (Stefano Barucchi).
+- Volume: at 0 dB the bank matching and a lower "Level" now work, and a higher trim never goes above the maximum volume. **If you had a lower trim in 3.21.0, the sound at 0 dB will be quieter: that trim had no effect before** (Stefano Barucchi).
+- Maximum boost: each old bank goes from 2 to 6 dB at its first new measurement. **If you chose 2 dB on purpose in 3.21.0 you may find 6 once: set it back to 2 and it stays** (Stefano Barucchi).
+- Top menus: clicking from one open menu to the next closed the second one at once (reported by Mauro Ottonello).
+- A light background colour for each topic, an idea by Mauro Ottonello.
+- Listen: the Target line fades where RoomCurve no longer corrects. "Save" without measurements shows the banks already saved and how to export them.
+- Linux with ALSA: when the input or output cannot be opened, the real reason and what to do are shown.
+
 ## 3.21.0 — 2026-12-27
 
 **Italiano**

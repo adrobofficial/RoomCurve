@@ -61,3 +61,11 @@ details.tecn{margin-top:12px}.aivt{margin:12px 0 4px;font-size:15px}.votoc{margi
 #v-sinottico #stzBox .tone>span{font-size:15px}.stzd{grid-column:1/-1;color:var(--mu);font-size:13.5px;line-height:1.25;margin:0 0 5px}.aivl{flex-basis:100%}
 #slotCaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}#slotCaps .lbl{display:flex;flex-direction:column;gap:3px;margin:6px 0 0}
 #macroScenes .scene>summary{cursor:pointer;font-weight:600;margin-top:12px}
+
+.mnl p{margin:4px 10px 6px;max-width:300px;color:var(--mu);font-size:13.5px;line-height:1.35}
+/* un colore leggero per argomento (idea di Mauro Ottonello): si capisce al volo su che pagina sei. I riquadri restano com'erano, cambia solo quello che sta dietro */
+html.light[data-arg=collega]{--bg:#e9f1fb;--arg:#2f7cc9}html.light[data-arg=misura]{--bg:#e6f4f1;--arg:#16897d}html.light[data-arg=ascolta]{--bg:#f0ecfa;--arg:#6c5ccf}html.light[data-arg=salva]{--bg:#ebf5e6;--arg:#4b8f2f}html.light[data-arg=volume]{--bg:#fbf3e2;--arg:#c27c0e}html.light[data-arg=strumenti]{--bg:#f8ebf4;--arg:#a8508c}html.light[data-arg=opzioni]{--arg:#7a8797}
+html:not(.light)[data-arg=collega]{--bg:#101b2e;--arg:#4992da}html:not(.light)[data-arg=misura]{--bg:#0f2222;--arg:#4fb3a9}html:not(.light)[data-arg=ascolta]{--bg:#1c1830;--arg:#9b8fe0}html:not(.light)[data-arg=salva]{--bg:#15231a;--arg:#7cbf5a}html:not(.light)[data-arg=volume]{--bg:#251e12;--arg:#d9a441}html:not(.light)[data-arg=strumenti]{--bg:#26172a;--arg:#d98cc4}html:not(.light)[data-arg=opzioni]{--arg:#8b98aa}
+html[data-arg] .side.shell{border-bottom:3px solid var(--arg)!important}
+.row a.abtn{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:1px solid var(--ln);border-radius:8px;background:var(--p);color:var(--ink);text-decoration:none}.row a.abtn:hover{border-color:var(--blue)}
+html:not(.light)[data-arg] :is(input,select,textarea){--bg:#131924}html.light[data-arg] :is(input,select,textarea){--bg:#fff}

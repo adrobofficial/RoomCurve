@@ -22,34 +22,35 @@
       [T('Schede audio…', 'Sound cards…', 'Soundkarten…'), passo('out', 0)], [T('Impianto e subwoofer…', 'Speakers and subwoofers…', 'Lautsprecher und Subwoofer…'), passo('imp', 1)], [T('Dati della stanza…', 'Room data…', 'Raumdaten…'), passo('imp', 2)],
       [T('Microfono e file di calibrazione…', 'Microphone and calibration file…', 'Mikrofon und Kalibrierdatei…'), passo('mic')], [T('Dove ti siedi…', 'Where you sit…', 'Sitzplatz…'), passo('dis')], [T('Livelli delle casse…', 'Speaker levels…', 'Lautsprecherpegel…'), passo('vol')], null,
       [T('Prova delle casse…', 'Speaker test…', 'Lautsprechertest…'), pagina('motore', 2)], [T('Volume di riferimento…', 'Reference volume…', 'Referenzlautstärke…'), pagina('motore', 3)],
-      [T('Aggiorna l\'elenco delle schede', 'Refresh the device list', 'Geräteliste aktualisieren'), premi('dev-ref'), 'F5'],
+      [T('Aggiorna l\'elenco delle schede', 'Refresh the device list', 'Geräteliste aktualisieren'), () => { premi('dev-ref')(); A().toast(T('Elenco delle schede aggiornato', 'Device list refreshed', 'Geräteliste aktualisiert')); }, 'F5'],
       [T('Avvia l\'audio quando apro RoomCurve', 'Start the audio when RoomCurve opens', 'Audio beim Öffnen starten'), () => { const e = $('#eAuto'); if (e) e.click(); }, '', { on: !!a.D.auto }], null,
       [T('Azzera le regolazioni del suono', 'Reset the sound settings', 'Klangeinstellungen zurücksetzen'), premi('stz-reset')], [T('Opzioni…', 'Options…', 'Optionen…'), pagina('impostazioni'), 'Ctrl+,']]; } },
     { k: 'str', n: T('Strumenti', 'Tools', 'Werkzeuge'), v: () => { const a = A(), p = a.curPreset(), c = a.savedSlots().length > 0 || a.camMode(); return [
-      [T('DSP: canali ed equalizzatore', 'DSP: channels and equaliser', 'DSP: Kanäle und Equalizer'), pagina('dsp'), 'Ctrl+D'], [T('Analizzatore', 'Analyser', 'Analysator'), pagina('rta'), 'Ctrl+R', { off: !c }],
-      [T('Correzione della cassa', 'Speaker correction', 'Lautsprecher-Korrektur'), pagina('cassa')], [T('Livelli di ingresso e uscita', 'Input and output levels', 'Eingangs- und Ausgangspegel'), pagina('sinottico', 4), '', { off: !c }],
+      [T('DSP: canali ed equalizzatore', 'DSP: channels and equaliser', 'DSP: Kanäle und Equalizer'), pagina('dsp'), 'Ctrl+D'], [T('Analizzatore', 'Analyser', 'Analysator'), pagina('rta'), 'Ctrl+R', { off: !c, cal: 1 }],
+      [T('Correzione della cassa', 'Speaker correction', 'Lautsprecher-Korrektur'), pagina('cassa')], [T('Livelli di ingresso e uscita', 'Input and output levels', 'Eingangs- und Ausgangspegel'), pagina('sinottico', 4), '', { off: !c, cal: 1 }],
       [T('Flusso del segnale', 'Signal flow', 'Signalfluss'), () => { pagina('motore', 1)(); setTimeout(() => { const d = $('#signalFlow'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }, 300); }],
-      [T('Test delle vibrazioni', 'Vibration test', 'Vibrationstest'), pagina('sinottico', 5), '', { off: !c }], null,
-      [T('Correzione accesa', 'Correction on', 'Korrektur an'), premi('ab'), 'B', { on: !!a.D.dsp.on, off: !c }], [T('Filtri FIR accesi', 'FIR filters on', 'FIR-Filter an'), premi('fir-tog'), '', { on: !a.D.dsp.firOff, off: !(p && p.useFir && c) }], null,
-      [T('Registro', 'Log', 'Protokoll'), premi('logs')]]; } },
+      [T('Test delle vibrazioni', 'Vibration test', 'Vibrationstest'), pagina('sinottico', 5), '', { off: !c, cal: 1 }], null,
+      [T('Correzione accesa', 'Correction on', 'Korrektur an'), premi('ab'), 'B', { on: !!a.D.dsp.on, off: !c, cal: 1 }], [T('Filtri FIR accesi', 'FIR filters on', 'FIR-Filter an'), premi('fir-tog'), '', { on: !a.D.dsp.firOff, off: !(p && p.useFir && c) }], null,
+      [T('Registro', 'Log', 'Protokoll'), () => { premi('logs')(); A().toast(T('Ho aperto la cartella del registro', 'I opened the log folder', 'Der Protokollordner ist offen')); }]]; } },
     { k: 'info', n: 'Info', v: () => [
       [T('Aiuto e manuale', 'Help and manual', 'Hilfe und Handbuch'), aiuto, 'F1'], [T('Spiegazioni sotto ai comandi', 'Explanations under the controls', 'Erklärungen unter den Reglern'), () => { const b = $('[data-why]'); if (b) b.click(); }, '', { on: !!A().D.why, off: !$('[data-why]') }], null,
       ['Discord', premi('url', 'https://discord.gg/nB8nzaXsCv')], ['GitHub', premi('url', 'https://github.com/orlandinialle12/RoomCurve')], [T('Pacchetto per chiedere aiuto', 'Help package', 'Supportpaket'), premi('help-pack')],
       ['☕ ' + T('Sostieni RoomCurve', 'Support RoomCurve', 'RoomCurve unterstützen'), premi('url', 'https://ko-fi.com/roomcurve')], null,
       [T('Informazioni su RoomCurve', 'About RoomCurve', 'Über RoomCurve'), pagina('impostazioni', 5)]] }
   ];
+  const serve = T('Prima serve una calibrazione salvata: segui i passi 1, 2, 3 e 4', 'You need a saved calibration first: follow steps 1, 2, 3 and 4', 'Zuerst wird eine gespeicherte Kalibrierung gebraucht: folge den Schritten 1, 2, 3 und 4');
   const nav = $('#nav'); if (!nav) return;
   const bar = document.createElement('div'); bar.id = 'shMenu'; bar.className = 'mnb'; bar.setAttribute('role', 'menubar'); bar.dataset.noI18n = '';
   bar.innerHTML = MENU.map(m => `<div class="mn"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false" data-mn="${m.k}">${m.n}</button><div class="mnl" role="menu" hidden></div></div>`).join(''); nav.querySelector('.shbrand').after(bar);
-  let ora = null, voci = [];
+  let ora = null, voci = [], sfiorato = false;   // sfiorato: il menu l'ha aperto il passaggio del mouse, quindi il clic che segue non lo deve richiudere
   function chiudi(fuoco) { if (!ora) return; const b = bar.querySelector(`[data-mn="${ora}"]`); b.setAttribute('aria-expanded', 'false'); b.nextElementSibling.hidden = true; ora = null; if (fuoco) b.focus(); }
   function apri(k, primo) {
     if (!A() || !A().D) return; chiudi(); const m = MENU.find(x => x.k === k), b = bar.querySelector(`[data-mn="${k}"]`), d = b.nextElementSibling; voci = m.v();
-    d.innerHTML = voci.map((x, i) => !x ? '<hr>' : `<button type="button" role="${x[3] && x[3].on !== undefined ? 'menuitemcheckbox' : 'menuitem'}" data-mi="${i}"${x[3] && x[3].on !== undefined ? ` aria-checked="${x[3].on}"` : ''}${x[3] && x[3].off ? ' disabled' : ''}><i>${x[3] && x[3].on ? '✓' : ''}</i><span>${esc(x[0])}</span><kbd>${x[2] || ''}</kbd></button>`).join('');
+    d.innerHTML = voci.map((x, i) => !x ? '<hr>' : `<button type="button" role="${x[3] && x[3].on !== undefined ? 'menuitemcheckbox' : 'menuitem'}" data-mi="${i}"${x[3] && x[3].on !== undefined ? ` aria-checked="${x[3].on}"` : ''}${x[3] && x[3].off ? ' disabled title="' + esc(serve) + '"' : ''}><i>${x[3] && x[3].on ? '✓' : ''}</i><span>${esc(x[0])}</span><kbd>${x[2] || ''}</kbd></button>`).join('') + (voci.some(x => x && x[3] && x[3].off && x[3].cal) ? `<p>${esc(serve)}</p>` : '');
     d.hidden = false; b.setAttribute('aria-expanded', 'true'); ora = k; const r = d.getBoundingClientRect(); d.style.marginLeft = r.right > innerWidth - 6 ? `${innerWidth - 6 - r.right}px` : ''; if (primo) { const f = d.querySelector('button:not(:disabled)'); if (f) f.focus(); }
   }
-  bar.addEventListener('click', e => { const m = e.target.closest('[data-mn]'), v = e.target.closest('[data-mi]'); if (m) { ora === m.dataset.mn ? chiudi() : apri(m.dataset.mn); return; } if (v) { const f = voci[+v.dataset.mi][1]; chiudi(); f(); } });
-  bar.addEventListener('pointerover', e => { const m = e.target.closest('[data-mn]'); if (m && ora && ora !== m.dataset.mn && e.pointerType !== 'touch') apri(m.dataset.mn); });
+  bar.addEventListener('click', e => { const m = e.target.closest('[data-mn]'), v = e.target.closest('[data-mi]'); if (m) { const k = m.dataset.mn, tieni = ora === k && sfiorato; sfiorato = false; if (!tieni) ora === k ? chiudi() : apri(k); return; } if (v) { const f = voci[+v.dataset.mi][1]; chiudi(); f(); } });
+  bar.addEventListener('pointerover', e => { const m = e.target.closest('[data-mn]'); if (m && ora && ora !== m.dataset.mn && e.pointerType !== 'touch') { apri(m.dataset.mn); sfiorato = true; } });
   bar.addEventListener('keydown', e => {
     if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key)) return; const k = e.target.closest('.mn').querySelector('[data-mn]').dataset.mn, i = MENU.findIndex(m => m.k === k); e.preventDefault(); e.stopPropagation();
     if (e.key === 'Escape') return chiudi(true);

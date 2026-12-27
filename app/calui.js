@@ -2145,14 +2145,16 @@ function baPanel(){const d=baData();if(!d)return'';const {ks,r,cr,rg}=d;
 /* 3.21.0 (Mauro Ottonello: «non vedo quanto ha misurato e come ha corretto»): in Ascolta e in Salva, senza aprire i dettagli */
 function baBig(){const d=baData();if(!d)return'';const {ks,r,cr,rg}=d,T=TR,n=measured().length,k=ba.k,sub=k===3||k>=8,c=C(),lim=sub?rg[1]:Math.min(rg[1],limitOf(c,cgOf(k))),nm=A.LBL[k];
  const how=r.kept?T("Questa cassa è già vicina all'obiettivo: resta com'è, cambiano solo livello e ritardo."):corrSay(cr,Math.max(FMIN,rg[0]),Math.min(FMAX,rg[1]));
- const zona=T(`Corregge da ${baHz(rg[0])} a ${baHz(lim)}, con le misure di ${n} ${n===1?'punto':'punti'}.`),giu=!sub&&rg[0]>60?T(`Sotto ${baHz(rg[0])} questa cassa scende da sola: lì non si spinge, per non rovinarla.`)+(loOk()&&!c.loB?' '+T('Se sai che arriva più in basso, dillo in «Bassi: da dove correggere».'):''):'';
+ const zona=T(`Corregge da ${baHz(rg[0])} a ${baHz(lim)}, con le misure di ${n} ${n===1?'punto':'punti'}.`)+(!sub&&lim<15000?' '+T(`Oltre ${baHz(lim)} non corregge: lì la linea Obiettivo sbiadita è solo un confronto.`):''),giu=!sub&&rg[0]>60?T(`Sotto ${baHz(rg[0])} questa cassa scende da sola: lì non si spinge, per non rovinarla.`)+(loOk()&&!c.loB?' '+T('Se sai che arriva più in basso, dillo in «Bassi: da dove correggere».'):''):'';
  return`<section class="babig" aria-label="${T('Prima e dopo: quanto ha corretto')}"><header><h3>${T('Prima e dopo: quanto ha corretto')}</h3>${ks.length>1?`<div class="leg">${ks.map(q=>`<button class="sm avk${q===k?' act':''}" data-c="bak" data-k="${q}" aria-pressed="${q===k}"><i class="sw" style="background:${COL[q]}"></i> ${A.LBL[q]}</button>`).join('')}</div>`:''}</header>
   <p class="bahow"><b>${NAMES[k]||nm}: ${how}</b> ${zona} ${giu}</p><div class="leg big">${gBefAft(1)}</div>
   <canvas id="cfBA" class="bagraph" aria-label="${T('Prima e dopo la correzione')}"></canvas><canvas id="cfBAc" class="bagraph2" aria-label="${T('Quanto corregge a ogni frequenza')}"></canvas>
   <p class="note"><span id="baTip">${T('Sopra il suono prima e dopo, sotto quanto alza e abbassa. Tocca il grafico per leggere i valori.')}</span> <button class="sm" data-c="todsp">${T('Vedi i filtri uno per uno nel DSP')}</button></p></section>`}
+// fin dove si corregge davvero: oltre, l'Obiettivo si spegne (come nel cruscotto)
+const baFine=d=>ba.k===3||ba.k>=8?d.rg[1]:Math.min(d.rg[1],limitOf(C(),cgOf(ba.k)));
 function drawBA(){const d=baData(),cv=$('#cfBA'),cv2=$('#cfBAc');if(!d||!cv||!cv2||!cv.clientWidth)return;const {cr,rg,af,bf,tg}=d,dpr=window.devicePixelRatio||1;
  const prep=c=>{const w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);return{g,w,h}};
- const iv=GRID.map((f,i)=>f>=FMIN&&f<=FMAX?i:-1).filter(i=>i>=0),x0=Math.max(FMIN,rg[0]),x1=Math.min(FMAX,rg[1]);
+ const iv=GRID.map((f,i)=>f>=FMIN&&f<=FMAX?i:-1).filter(i=>i>=0),x0=Math.max(FMIN,rg[0]),x1=Math.min(FMAX,baFine(d));
  const frame=(g,w,h,ymin,ymax,step,unit,T0,B0)=>{const gy=v=>T0+(ymax-Math.max(ymin,Math.min(ymax,v)))/(ymax-ymin)*(h-T0-B0);
   g.fillStyle='#0f1216';g.fillRect(0,0,w,h);g.strokeStyle='#262c34';g.fillStyle='#8e98a5';g.font=GR.font(w);
   for(const f of [20,50,100,200,500,1000,2000,5000,10000,20000]){const X=gx(f,w);g.beginPath();g.moveTo(X,T0);g.lineTo(X,h-B0);g.stroke();if(B0>14){g.textAlign='center';g.fillText(f>=1000?f/1000+'k':String(f),X,h-6)}}
@@ -2164,7 +2166,7 @@ function drawBA(){const d=baData(),cv=$('#cfBA'),cv2=$('#cfBAc');if(!d||!cv||!cv
  const cur=(g,w,h,T0,B0)=>{if(ba.f==null)return;const X=gx(ba.f,w);g.strokeStyle='#8e98a5';g.lineWidth=1.4;g.setLineDash([4,3]);g.beginPath();g.moveTo(X,T0);g.lineTo(X,h-B0);g.stroke();g.setLineDash([])};
  {const {g,w,h}=prep(cv);let hi=-1e9;for(const i of iv)hi=Math.max(hi,bf[i],af[i],tg?tg[i]:-1e9);if(hi<-1e8)hi=0;const ymax=Math.ceil((hi+3)/5)*5,ymin=ymax-40;
   const gy=frame(g,w,h,ymin,ymax,5,false,10,24);g.save();g.beginPath();g.rect(GL,10,w-GW,h-34);g.clip();
-  if(tg)path(g,w,gy,tg,GC.obiettivo,1.6,[7,5]);path(g,w,gy,bf,GC.prima,2.2,GR.TR);path(g,w,gy,af,GC.dopo,3.4);cur(g,w,h,10,24);g.restore();
+  if(tg){const xs=baFine(d);g.save();g.beginPath();g.rect(GL,0,gx(xs,w)-GL,h);g.clip();path(g,w,gy,tg,GC.obiettivo,1.6,[7,5]);g.restore();if(xs<FMAX){g.save();g.globalAlpha=.32;g.beginPath();g.rect(gx(xs,w),0,w-gx(xs,w),h);g.clip();path(g,w,gy,tg,GC.obiettivo,1.6,[7,5]);g.restore()}}path(g,w,gy,bf,GC.prima,2.2,GR.TR);path(g,w,gy,af,GC.dopo,3.4);cur(g,w,h,10,24);g.restore();
   }
  {const {g,w,h}=prep(cv2);let m=0;for(const i of iv)if(GRID[i]>=x0&&GRID[i]<=x1)m=Math.max(m,Math.abs(cr[i]));const st=m+1>12?6:3,lim=Math.max(6,Math.ceil((m+1)/st)*st);   // scala simmetrica con lo 0 sempre segnato
   const gy=frame(g,w,h,-lim,lim,st,true,8,20);g.save();g.beginPath();g.rect(GL,8,w-GW,h-28);g.clip();
@@ -2258,7 +2260,7 @@ function snapT(){const c=C(),k=gKey(),g=c.groups[k];(undo[k]=undo[k]||[]).push(J
 function restoreT(st){const c=C(),o=JSON.parse(st),g=c.groups[gKey()];g.pts=o.pts;g.base=o.base;c.groups[selG].lo=o.lo;c.groups[selG].hi=o.hi;if(o.zone)c.groups[selG].zone=o.zone;else delete c.groups[selG].zone;if(o.lim)c.limit=o.lim}
 function curT(){const c=C(),g=c.groups[gKey()];return JSON.stringify({pts:g.pts,base:g.base,lo:c.groups[selG].lo,hi:c.groups[selG].hi,zone:c.groups[selG].zone,lim:c.limit})}
 
-function vEsp(){const c=C();if(!M||!measured().length)return'<div class="panel"><p class="empty">Prima fai le misure.</p></div>';
+function vEsp(){const c=C();if(!M||!measured().length){const n=A.savedSlots().length;return n?`<div class="panel"><h3>Le calibrazioni che hai già salvato</h3><p>Sono al sicuro nei banchi e funzionano. Per salvarne una nuova serve prima una misura.</p><div class="row"><a class="abtn" href="#sinottico">Vai ai banchi</a><button data-a="pr-exp">Esporta calibrazioni e impostazioni…</button><a class="abtn" href="#dsp">Vedi i filtri nel DSP</a></div></div>`:'<div class="panel"><p class="empty">Prima fai le misure.</p></div>'}
  R=R||compute();
  const cp=A.curPreset(),T=window.RC_tr||((s)=>s);
  const vt=votoDi(),mz=cp.calib&&cp.calib.measured&&(!vt.n||cp.id===c.sourceSlotId)?cp.calib.measured:null;
