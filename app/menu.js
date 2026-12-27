@@ -62,6 +62,6 @@
     for (const g of MENU) for (const x of g.v()) if (x && x[2] === t && !(x[3] && x[3].off)) { e.preventDefault(); chiudi(); x[1](); return; }
   });
   // altezza della barra: serve al riquadro Aiuto e ai grafici ingranditi, che le stanno sotto
-  const alta = () => document.documentElement.style.setProperty('--barra', nav.offsetHeight + 'px'); alta(); if (window.ResizeObserver) new ResizeObserver(alta).observe(nav);
+  const alta = () => document.documentElement.style.setProperty('--barra', nav.offsetHeight + 'px'); alta(); if (window.ResizeObserver) new ResizeObserver(alta).observe(nav, { box: 'border-box' });
   window.RCMenu = { apri, chiudi, voci: k => MENU.find(m => m.k === k).v() };
 })();
