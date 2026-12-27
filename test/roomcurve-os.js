@@ -3,9 +3,94 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
 const read = (...p) => fs.readFileSync(path.join(root, ...p), 'utf8');
+
+// Functional checks for the optional USB Toslink DAC input bridge watcher.
+const spdifWatcher = path.join(root, 'ansible/roles/roomcurve_spdif/files/spdif_watcher.py');
+const spdifPy = spawnSync('python3', ['-c', `
+import importlib.util
+spec = importlib.util.spec_from_file_location('w', ${JSON.stringify(spdifWatcher)})
+w = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(w)
+
+# AC-3 IEC 61937 sync word is detected; ordinary 16-bit stereo PCM is not.
+assert w.detect_mode(b'\\x72\\xf8\\x1f\\x4e' + b'\\0' * 60) == 'ac3'
+assert w.detect_mode(b'\\0' * 64) == 'pcm'
+
+# On the wire an AC-3 burst comes every 1536 frames, longer than one 1024-frame chunk: some chunks have no sync word.
+burst = w.IEC61937_SYNC_LE + b'\\x01' * (1536 * 4 - 4)
+pcm_chunk = b'\\x10\\x00\\x20\\x00' * w.CHUNK_FRAMES
+def run(det, data):
+    size = w.CHUNK_BYTES
+    return [det.feed(data[i:i + size]) for i in range(0, len(data) - size + 1, size)]
+for offset in range(0, 4096, 97):
+    det = w.ModeDetector()
+    assert all(r == ('pcm', False) for r in run(det, pcm_chunk * 20))
+    out = run(det, b'\\0' * (offset * 4) + burst * 60)
+    first = next(i for i, r in enumerate(out) if r[0] == 'ac3')
+    assert first <= offset // w.CHUNK_FRAMES + 3, (offset, first)
+    assert all(r[0] == 'ac3' for r in out[first:]), offset
+    # from the first sync word on, coded data is never played as if it were music
+    start = offset // w.CHUNK_FRAMES + (1 if offset % w.CHUNK_FRAMES > w.CHUNK_FRAMES - 1 else 0)
+    assert all(r[0] == 'ac3' or r[1] for r in out[start:]), offset
+    back = run(det, pcm_chunk * 40)
+    assert back[-1] == ('pcm', False) and [r[0] for r in back].index('pcm') <= w.DEBOUNCE_CHUNKS + 1
+# one stray sync word inside music does not switch the decoder
+det = w.ModeDetector()
+out = run(det, pcm_chunk * 3 + w.IEC61937_SYNC_LE + pcm_chunk * 40)
+assert all(r[0] == 'pcm' for r in out) and out[-1] == ('pcm', False)
+
+ac3 = w.decoder_command('ac3')
+pcm = w.decoder_command('pcm')
+ac3_s = ' '.join(ac3)
+pcm_s = ' '.join(pcm)
+
+# Both paths must decode/map to 8-channel 48 kHz float PCM on the RoomCurve Pulse sink.
+assert '-f spdif' in ac3_s
+assert '-probesize 32' in ac3_s
+assert '-fflags nobuffer' in ac3_s
+assert '-flags low_delay' in ac3_s
+assert '-analyzeduration 0' in ac3_s
+assert '-buffer_duration 150' in ac3_s
+assert 'pan=7.1' in ac3_s
+assert '-ar 48000' in ac3_s
+assert '-ac 8' in ac3_s
+assert '-c:a pcm_f32le' in ac3_s
+assert '-f pulse' in ac3_s
+assert '-device roomcurve' in ac3_s
+assert '-f s16le' in pcm_s
+assert '-ac 2' in pcm_s
+assert 'pan=7.1' in pcm_s
+assert '-ar 48000' in pcm_s
+assert '-ac 8' in pcm_s
+assert '-c:a pcm_f32le' in pcm_s
+assert '-f pulse' in pcm_s
+assert '-device roomcurve' in pcm_s
+
+# The watcher only publishes PCM; it never controls CamillaDSP.
+assert not hasattr(w, 'switch_camilladsp_config')
+assert w.parse_capture_controls('A=B; C = D ; bad') == [('A', 'B'), ('C', 'D')]
+assert any('IEC958' in k or 'IEC958' in v for k, v in w.DEFAULT_CAPTURE_CONTROLS)
+print('ok')
+`], { encoding: 'utf8' });
+if (spdifPy.error && spdifPy.error.code === 'ENOENT') {
+  console.log('roomcurve-os: python3 not found, skipped S/PDIF watcher checks');
+} else {
+  assert.equal(spdifPy.status, 0, spdifPy.stderr || spdifPy.stdout);
+  assert.match(spdifPy.stdout, /ok/);
+}
+const spdifPlay = read('ansible', 'spdif.yml');
+const spdifTasks = read('ansible', 'roles', 'roomcurve_spdif', 'tasks', 'main.yml');
+assert.match(spdifPlay, /hosts: roomcurve_os/);
+assert.match(spdifPlay, /- roomcurve_spdif/);
+assert.match(spdifTasks, /spdif_watcher\.py/);
+assert.doesNotMatch(spdifTasks, /CamillaDSP|SetConfigFilePath/, 'S/PDIF bridge does not drive CamillaDSP directly');
+assert.match(read('ansible', 'roles', 'roomcurve_spdif', 'defaults', 'main.yml'), /roomcurve_spdif_extra_usb_ids/);
+assert.match(read('ansible', 'roles', 'roomcurve_spdif', 'defaults', 'main.yml'), /roomcurve_spdif_capture_controls/);
+assert.match(read('ansible', 'roles', 'roomcurve_spdif', 'templates', 'roomcurve-spdif-watcher.service.j2'), /SPDIF_CAPTURE_CONTROLS/);
 
 const site = read('ansible', 'site.yml');
 const receiversPlay = read('ansible', 'receivers.yml');
@@ -107,8 +192,8 @@ assert.match(headless, /const isRoomcurveOs = \(\) => process\.env\.ROOMCURVE_OS
 assert.match(headless, /startHeadless\(\{ ensureSink: isRoomcurveOs\(\) \}\)/);
 assert.match(headless, /'pulse-route': \(target, fix\) => isRoomcurveOs\(\) \? Pulse\.route/);
 for (const f of ['main.js', 'preload.js']) assert.doesNotMatch(read(f), /pulse-route|pulseRoute/, `${f}: the desktop program keeps its behaviour`);
-// l'ingresso Toslink non c'è ancora: nessun testo deve prometterlo
-for (const f of [['server', 'README-EN.md'], ['server', 'README-IT.md'], ['ansible', 'README.md'], ['ansible', 'DEVELOPERS.md'], ['ansible', 'site.yml'], ['ansible', 'receivers.yml']]) assert.doesNotMatch(read(...f), /toslink|cm620\d/i, f.join('/') + ': no Toslink yet');
+// L'ingresso Toslink opzionale vive nel suo playbook, non in site.yml o receivers.yml.
+for (const f of [['ansible', 'site.yml'], ['ansible', 'receivers.yml']]) assert.doesNotMatch(read(...f), /toslink|cm620\d/i, f.join('/') + ': Toslink stays out of the default playbooks');
 
 // Bluetooth pairing mode is opt-in and toggled from the RoomCurve web UI only on
 // RoomCurve OS (ROOMCURVE_OS=1), for 120 s; it can never be left always on.

@@ -1,0 +1,7 @@
+---
+- name: Add the optional USB Toslink DAC input bridge
+  hosts: roomcurve_os
+  become: true
+
+  roles:
+    - roomcurve_spdif
