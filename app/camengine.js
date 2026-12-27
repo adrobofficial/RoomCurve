@@ -4,7 +4,7 @@
    CamillaDSP engine adapter: same commands and events as the Windows engine. */
 (function () {
   const X = window.cabina, CC = window.CinemaCamilla;
-  let ws = null, wsOpen = false, cfg = null, running = false, want = false, vol = { db: 0, mute: false }, listeners = [], pend = {}, poll = null, slow = null, st = null, firCache = {}, stuckN = 0, lastHeal = 0;
+  let ws = null, wsOpen = false, cfg = null, running = false, want = false, vol = { db: 0, mute: false }, listeners = [], pend = {}, poll = null, slow = null, st = null, firCache = {}, stuckN = 0, lastHeal = 0, lastErr = '', lastErrAt = 0;
   let det = { stereoMs: 0, fillMs: 0, mode: 'native' };   // All Channels automatico (come il motore Windows)
   const S = () => (window.__app && window.__app.D && window.__app.D.cam) || {};
   const emit = m => listeners.forEach(f => { try { f(m); } catch (e) {} });
@@ -243,7 +243,7 @@
         case 'config': cfg = o.cfg; if (!cfg || cfg.Upmix !== 'auto') det = { stereoMs: 0, fillMs: 0, mode: 'native' }; if (running) await upload(); break;
         case 'volume': vol = { db: o.db || 0, mute: !!o.mute }; await volume(); remember(); break;
         case 'start': {
-          want = true;
+          want = true; lastErr = '';
           await pulseReady(); await waitOutputSink(15000); await ensure(); await upload(); break;
         }
         case 'stop': want = false; clearTimeout(remT); if (X.camRemember) X.camRemember({ on: false }); running = false; stuckN = 0; det = { stereoMs: 0, fillMs: 0, mode: 'native' }; stopPoll(); try { await call('Stop'); } catch (e) {} status(); break;
@@ -258,7 +258,8 @@
   X.on('cam', m => {
     if (m.ev === 'exit') { ws = null; wsOpen = false; if (running) { running = false; stopPoll(); status(); } }
     else if (m.ev === 'restarted' && want) setTimeout(() => cmd({ cmd: 'start' }), 800);
-    else if (m.ev === 'error' || m.ev === 'log') emit({ ev: 'error', msg: 'CamillaDSP: ' + m.msg });
+    else if (m.ev === 'error' || m.ev === 'log') {   // si ritenta ogni pochi secondi: lo stesso motivo si dice una volta al minuto, non a ogni tentativo
+      const msg = 'CamillaDSP: ' + m.msg, k = msg.replace(/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+/, ''); if (k === lastErr && Date.now() - lastErrAt < 60000) return; lastErr = k; lastErrAt = Date.now(); emit({ ev: 'error', msg }); }
   });
   // file .yml con la stessa configurazione, da usare senza RoomCurve
   async function exportYaml(c) {

@@ -5,7 +5,6 @@
   // pagina -> dove si mette la fila delle schede (prima di questo elemento) e nomi; ogni riquadro dice la sua scheda con data-s="1", "2"…
   const P = {
     'sinottico': { at: '#v-sinottico .syntabs', n: ['Volume', 'Toni', 'Suono', 'Livelli', 'Stato e prove'] },
-    'motore': { at: '#v-motore .ovg2', n: ['Ingresso e uscita', 'Prove · facoltativo', 'Volume cinema · facoltativo'] },
     'calibrazione:imp': { at: '#calView > .ovg2', n: ['Casse e subwoofer', 'La tua stanza · facoltativo', 'Come funziona'] },
     'calibrazione:esp': { at: '#calView > .ovg2', n: ['I quattro banchi', 'Esporta', 'Progetto e storico'] },
     'dsp': { at: '#dspView .dspg', n: ['Canali', 'Equalizzatore', 'Bassi e ascolto in casa'] },
@@ -35,7 +34,7 @@
       at.classList.toggle('xone', [...at.querySelectorAll('[data-s]:not(.xoff)')].filter(p => !p.hidden).length === 1);
     } finally { busy = false; }
   }
-  const go = (k, i) => { D().tabs = D().tabs || {}; D().tabs[k] = i; app().save(); apply(); window.dispatchEvent(new Event('resize')); };
+  const go = (k, i) => { D().tabs = D().tabs || {}; D().tabs[k] = i; app().save(); apply(); if (k === 'sinottico' && window.RCStrada) window.RCStrada.render(); window.dispatchEvent(new Event('resize')); };
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-xt]'); if (b) { go(page(), +b.dataset.xt); return; }
     if (e.target.closest && e.target.closest('[data-why]')) { D().why = !D().why; app().save(); apply(); app().renderStatus && app().renderStatus(); window.dispatchEvent(new Event('resize')); }

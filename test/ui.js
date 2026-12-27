@@ -749,7 +749,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
         for (const [p, x] of [['#asioMapPanel', '#asioMapBox'], ['#testPanel', '#tBtns'], ['#refPanel', '#refBox']]) { await pg.click(p + ' > h3'); await pg.waitForTimeout(150); ok(await pg.isVisible(x), 'Input Semplice: ' + p + ' si apre'); }
         await pg.click('#outMore > summary'); await pg.waitForTimeout(150); ok(await pg.isVisible('#eMode'), 'Input Semplice: il collegamento si apre');
         await pg.evaluate(() => window.__app.renderDevs()); ok(await pg.isVisible('#tBtns') && await pg.isVisible('#eMode'), 'Input Semplice: quello che apri resta aperto');
-      } else ok(Object.entries(iv).every(([k, v]) => v || k === '#eMode' || k === '#asioMapBox'), 'Input Esperto: tutto in vista, collegamento e uscite ASIO sotto «Vedi i dettagli» ' + JSON.stringify(iv));
+      } else ok(Object.entries(iv).every(([k, v]) => v || k === '#eMode' || k === '#asioMapBox' || k === '#tBtns' || k === '#refBox'), 'Collega: tutto in vista, collegamento e uscite ASIO sotto «Vedi i dettagli»; prova casse in Misura, riferimento in Volume ' + JSON.stringify(iv));
       // Sinottico: le due colonne finiscono quasi insieme
       await pg.setViewportSize({ width: 1366, height: 900 }); await pg.evaluate(() => { location.hash = '#sinottico'; }); await pg.waitForTimeout(500);
       const sy = await pg.evaluate(() => { const c = [...document.querySelectorAll('.syncol')].map(e => e.getBoundingClientRect().height), ids = ['volRange', 'balRange', 'profRow', 'eAutoProf', 'tones', 'upOff', 'upAuto', 'volReg', 'bVib', 'sumMain', 'eInfo']; return { c, miss: ids.filter(i => !document.querySelector('#v-sinottico #' + i)), met: document.querySelectorAll('#v-sinottico .met .ch').length }; });

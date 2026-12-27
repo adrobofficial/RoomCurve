@@ -1,3 +1,4 @@
+let PARI = null;
 // RoomCurve - controlli automatici: formule dei filtri, configurazione del motore e traduzione per CamillaDSP.
 // Uso: node test/run.js   (scrive anche test/out/*.yml, che la verifica su GitHub controlla con il vero camilladsp)
 const fs = require('fs'), path = require('path');
@@ -913,7 +914,7 @@ console.log('8) Assistente IA: modifiche convalidate prima dell’applicazione')
     const h0 = C.designFIR(meas, opt).fir, h1 = C.designFIR(meas, { ...opt, low0: true }).fir; ok(mag(h0, 12) < -2 && Math.abs(mag(h1, 12)) < 0.3 && Math.abs(mag(h1, 8)) < 0.3 && Math.abs(mag(h1, 25) - mag(h0, 25)) < 0.4, `sub a 12 Hz: prima ${mag(h0, 12).toFixed(1)} dB, adesso ${mag(h1, 12).toFixed(1)}; a 25 Hz ${mag(h0, 25).toFixed(1)} e ${mag(h1, 25).toFixed(1)}`); }
   console.log('Rumore rosa a righe alterne (sperimentale)');
   {
-    const RR = require('../app/righe.js'), fsr = 48000;
+    const RR = require('../app/righe.js'), CAL = require('../app/calmath.js'), fsr = 48000;
     for (const [n, ppm] of [[2, 0], [2, 80], [6, -60]]) {
       const S = RR.make(fsr, n), dl = [500, 517, 480, 611, 530, 560], g = [1, 0.8, 0.9, 0.5, 0.7, 0.6], len = 3 * S.P + 30000, x = new Float64Array(len), t0 = 9600; let r0 = 9; const rn = () => { r0 = (r0 * 16807) % 2147483647; return r0 / 2147483647 - 0.5; };
       for (let c = 0; c < n; c++) { const y = RR.render(S, c, 0.3); for (let i = 0; i < y.length; i++) { const a = t0 + i + dl[c]; if (a < len) x[a] += y[i] * g[c]; if (a + 700 < len) x[a + 700] += y[i] * g[c] * 0.4; } }
@@ -922,6 +923,16 @@ console.log('8) Assistente IA: modifiche convalidate prima dell’applicazione')
       const A = RR.analyze(z, t0, S), pk = A.ch && A.ch.map(c => { let b = 0; for (let i = 0; i < c.ir.length; i++) if (Math.abs(c.ir[i]) > Math.abs(c.ir[b])) b = i; return [b + c.off, c.ir[b]]; });
       ok(A.ch && Math.abs(A.ppm + ppm) < 2 && pk.every((v, c) => Math.abs(v[0] - pk[0][0] - dl[c] + dl[0]) <= 1 && Math.abs(v[1] / pk[0][1] - g[c] / g[0]) < 0.06), `${n} casse insieme, orologi ${ppm} ppm: ritardi e livelli giusti, orologio trovato ${A.ppm} ` + JSON.stringify(pk));
     }
+    // riverbero: dai 683 ms del rumore rosa si legge fino a 1 s, dai soli 400 ms salvati no
+    { let q = 5; const rn = () => { q = (q * 16807) % 2147483647; return q / 2147483647 - 0.5; }, h = Float32Array.from({ length: Math.round(fsr * 0.683) }, (_, i) => i ? rn() * 0.05 * Math.pow(10, -3 * i / fsr / 0.9) : 1), a = CAL.rtPack(CAL.rt60(h, fsr)), b = CAL.rtPack(CAL.rt60(h.slice(0, Math.round(fsr * 0.38)), fsr));
+      ok(a.filter(v => Math.abs(v - 0.9) < 0.12).length >= 6 && b.filter(Boolean).length < 4, `riverbero di 0,9 s: letto dalla risposta intera ${a.join(' ')}, dai 400 ms ${b.join(' ')}`); }
+    // schede a 96 e 192 kHz: i bassi si devono leggere come a 48 kHz. Il periodo era fisso in campioni: a 192 kHz le righe di una cassa distavano 6 Hz e due rimbombi si leggevano male
+    for (const fsq of [48000, 96000, 192000]) {
+      const S = RR.make(fsq, 2), F = [['highpass', 35, 0.707, 0], ['peaking', 27, 6, 8], ['peaking', 42, 9, 9], ['peaking', 71, 9, -6]].map(([t, f, q, g]) => DSP.biquadCoefs(t, f, t === 'highpass' ? DSP.BW_DB : q, g, fsq)), rec = new Float32Array(3 * S.P + Math.round(fsq * 0.4));
+      for (let c = 0; c < 2; c++) { let y = RR.render(S, c, 0.3); for (const b of F) { let a1 = 0, a2 = 0, b1 = 0, b2 = 0; y = Float64Array.from(y, v => { const r = b[0] * v + b[1] * a1 + b[2] * a2 - b[4] * b1 - b[5] * b2; a2 = a1; a1 = v; b2 = b1; b1 = r; return r; }); } for (let i = 0; i < y.length && i + 480 < rec.length; i++) rec[i + 480] += y[i]; }
+      const A = RR.analyze(rec, 0, S), ir = A.ch[0].ir, m = CAL.response(ir, fsq, Math.max(0, CAL.onset(ir, fsq).onset - Math.round(fsq * 0.002))).mag, v = CAL.GRID.map(f => F.reduce((q, b) => { const h = DSP.biquadH(b, f, fsq); return q + 10 * Math.log10(h[0] * h[0] + h[1] * h[1]); }, 0));
+      const zone = CAL.GRID.map((f, i) => f >= 25 && f <= 200 ? Math.abs(m[i] - v[i] - (CAL.bandMean(m, 300, 2000) - CAL.bandMean(v, 300, 2000))) : 0), e = Math.max(...zone);
+      ok(e < 1.2 && ir.length > 0.6 * fsq, `rumore rosa con la scheda a ${fsq / 1000} kHz: bassi letti giusti entro ${e.toFixed(1)} dB (a ${CAL.GRID[zone.indexOf(e)].toFixed(0)} Hz), risposta lunga ${Math.round(ir.length / fsq * 1000)} ms`); }
     const TX = f => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8'); ok(/Mauro Ottonello/.test(TX('app/righe.js')) && /Mauro Ottonello/.test(TX('THIRD-PARTY.txt')), 'righe alterne: l\'idea di Mauro Ottonello è citata nel codice e nelle licenze');
   }
   console.log('Centratura del microfono: tolta, codice e licenza compresi');
@@ -956,6 +967,11 @@ console.log('RTA: rumore rosa ideale letto piatto sui terzi d\'ottava');
   ok(/if \(strictAsio\) \{ CloseOut\(\); try \{ cap\?\.Dispose\(\); \} catch \{ \} cap = null; throw; \}/.test(EN2), 'riconnessione ASIO: nella ripresa niente strada sbagliata');
   ok(/devicechange/.test(AJ2) && /RCReconnect\.plan/.test(AJ2) && /Scheda audio ricollegata: correzione ripresa/.test(AJ2), 'riconnessione interfaccia: elenco aggiornato e ripresa da sola');
   ok(/camillaStuck/.test(CE2), 'riconnessione CamillaDSP: ricarica se resta fermo');
+  { // Linux con ALSA diretto: righe vere di CamillaDSP 4.1.3 con l'ingresso che non si apre
+    const PL = require('../app/pulse-linux.js'), ex = m => new Function('m0', 'PLAT', 'E', 'D', AJ2.slice(AJ2.indexOf('function explain('), AJ2.indexOf('if(n===\'NotAllowedError\'')) + 'return null}return explain(m0)')(m, 'linux', {}, {}), T0 = "2026-12-27 14:53:11.858322 \x1b[38;5;196mERROR\x1b[0m [camilladsp] <src/bin.rs:337> ";
+    ok(PL.echo('ERROR Message channel error: receiving on an empty and disconnected channel') && !PL.echo(T0 + 'Capture error: x') && !/\x1b/.test(PL.plain(T0)), 'CamillaDSP: la riga che è solo una conseguenza non copre il motivo vero');
+    ok(/modprobe snd-aloop/.test(ex(T0 + "Capture error: ALSA function 'snd_pcm_open' failed with error 'No such device (19)'").f) && /EasyEffects/.test(ex(T0 + "Capture error: ALSA function 'snd_pcm_hw_params_set_rate' failed with error 'EINVAL: Invalid argument'").f) && /d'uscita/.test(ex(T0 + "Playback error: ALSA function 'snd_pcm_open' failed with error 'EBUSY: Device or resource busy'").t), 'CamillaDSP su Linux: ingresso che manca, ingresso occupato e uscita occupata spiegati con cosa fare');
+  }
   ok(RC.camillaRoute({ ok: true, target: 'dac', present: false, attached: false }) === 'wait'
      && RC.camillaRoute({ ok: true, target: 'dac', present: true, attached: false, streams: [{}] }) === 'move'
      && RC.camillaRoute({ ok: true, target: 'dac', present: true, attached: true }) === 'ok'
@@ -1112,7 +1128,7 @@ require('./stanza.js')(ok);
   ok(Object.values(C2.TARGETS).filter(t => /curva X/i.test(t.name)).length === 1, 'nessun\'altra curva da cinema presentata come curva per casa');
   const UI = require('fs').readFileSync(require('path').join(__dirname, '../app/calui.js'), 'utf8');
   ok(/GONE=\{xs:/.test(UI) && /o\.base='home'/.test(UI), 'chi usava una curva tolta passa a «Cinema in casa» (i punti modificati a mano restano)');
-  ok(/kGain<3&&ir\.length>fs\*0\.9\)try\{rt=CAL\.rtPack\(CAL\.rt60\(/.test(UI), 'le misure nuove salvano l\'RT60 calcolato sulla risposta intera');
+  ok(/kGain<3&&ir\.length>fs\*0\.6\)try\{rt=CAL\.rtPack\(CAL\.rt60\(/.test(UI), 'le misure nuove salvano l\'RT60 calcolato sulla risposta intera');
 }
 {
   console.log('3.10: FIR solo ampiezza, più punti, import PEQ, nuove casse e arredamento');
@@ -1497,7 +1513,7 @@ const n20 = new Function('return {' + AJ3.slice(AJ3.indexOf("'3.16.20':{"), AJ3.
       const s1 = MC.pick([[0, 1], [0, 1]], [0, 1], 0, [-28, -30], [t(-28, -70), t(-30, -31)]); ok(s1.ch === 1 && !s1.pc, 'canale 1 quasi senza la destra, canale 2 le sente tutte e due: si legge il 2');
       ok(MC.pick([[0, 1], [0, 1]], [0, 1], 0, [-28, -30], [t(-28, -40), t(-40, -29)]).ch === 0 && MC.pick([[0, 1, 3], [0, 1, 3]], [0, 1, 3], 0, [-28, -28], [t(-28, -30), t(-28, -30)]).ch === 0, 'microfono vero, anche con una cassa molto più vicina: resta il canale di sempre'); }
     const U = require('fs').readFileSync(require('path').join(__dirname, '../app/calui.js'), 'utf8'), AP = require('fs').readFileSync(require('path').join(__dirname, '../app/app.js'), 'utf8');
-    ok(/clamp\(\+t\.value,0,bigOn\(\)\?CAL\.SAFE_MAX:9\)/.test(U) && /case'bigon':[^\n]*c\.bigBoost=true/.test(U) && (U.match(/c\.bigBoost=true/g) || []).length === 1 && /delete c\.bigBoost;delete c\.mbPrev;if\(big\)/.test(U) && /'maxBoost','bigBoost'/.test(AP) && /exportFilters\(expR\(\)/.test(U) && /exportSigmaStudio\(expR\(\)/.test(U), '12 dB: si accende solo dal pulsante di conferma, anche aprendo un progetto; i file esportati partono con i livelli già abbassati'); }
+    ok(/case'mb':if\(!setMb\(\+t\.value\)\)/.test(U) && /case'bigon':[^\n]*A\.D\.bigOk=1;[^\n]*c\.bigBoost=true/.test(U) && (U.match(/c\.bigBoost=true/g) || []).length === 3 && /if\(!A\.D\.bigOk\)\{bigAsk\(v\);return false\}/.test(U) && /case'bigask':if\(A\.D\.bigOk\)/.test(U) && /delete c\.bigBoost;delete c\.mbPrev;if\(big\)/.test(U) && /'maxBoost','bigBoost'/.test(AP) && /exportFilters\(expR\(\)/.test(U) && /exportSigmaStudio\(expR\(\)/.test(U), '12 dB: si accende solo dal pulsante di conferma, anche aprendo un progetto; i file esportati partono con i livelli già abbassati'); }
   { // 3.17.0-beta.1: Electron 45, versioni di prova
     const UP = require('../updater.js'), MJ = require('fs').readFileSync(require('path').join(__dirname, '../main.js'), 'utf8');
     ok(UP.newer('v3.17.0', '3.17.0-beta.1') && !UP.newer('3.17.0-beta.1', '3.17.0') && !UP.newer('3.17.0-beta.1', '3.17.0-beta.1') && !UP.newer('3.17.0', '3.17.0') && !UP.newer('v3.16.21', '3.17.0-beta.1') && UP.newer('v3.17.1', '3.17.0'), 'aggiornamenti: chi ha la prova riceve la definitiva, e non torna indietro da solo');
@@ -1536,7 +1552,7 @@ const n20 = new Function('return {' + AJ3.slice(AJ3.indexOf("'3.16.20':{"), AJ3.
     const F = require('../app/schermo.js').factor, U = (w, h, d) => { const z = F(w, h, d); return { z, w: w / z, h: h / z, testo: z * d }; };
     const S = { 'Full HD 100%': [1920, 1000, 1], 'Full HD 125%': [1536, 785, 1.25], 'Full HD 150%': [1280, 641, 1.5], '4K 100%': [3840, 2080, 1], '4K 150%': [2560, 1360, 1.5], '4K 200%': [1920, 1000, 2], '4K 300%': [1280, 640, 3], '2K 100%': [2560, 1360, 1] };
     for (const n in S) { const r = U(...S[n]); ok(r.w >= 1840 && r.h >= 995, 'schermo ' + n + ': la pagina ha tutto il posto che le serve (' + Math.round(r.w) + '×' + Math.round(r.h) + ')'); ok(r.testo >= .94, 'schermo ' + n + ': testi mai più piccoli che al 100%'); }
-    ok(F(3840, 2080, 1) >= 2, 'in 4K la grafica raddoppia'); ok(F(1100, 700, 1) >= .94 && F(1100, 700, 1) <= 1, 'finestra piccola: niente testi minuscoli'); ok(F(0, 0, 1) === 1 && F(NaN, 5, 1) === 1, 'finestra nascosta: grandezza normale');
+    ok(F(3840, 2080, 1) >= 2, 'in 4K la grafica raddoppia'); ok(F(1100, 700, 1) >= .82 && F(1100, 700, 1) <= 1, 'finestra piccola: niente testi minuscoli'); ok(F(0, 0, 1) === 1 && F(NaN, 5, 1) === 1, 'finestra nascosta: grandezza normale');
     const rd = f => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8'), CU = rd('app/calui.js');
     ok(/schermo\.js/.test(rd('app/index.html')) && /zoomSet/.test(rd('preload.js')) && /partition: 'riquadro-volume'/.test(rd('app/volume-osd.js')), 'grandezza della grafica: collegata, e il riquadro del volume resta com\'è');
     ok(!/cauto|Tende automatiche/.test(CU) && !/"Tende automatiche"/.test(rd('app/i18n.js') + rd('app/i18n-de.js')), 'Curva: il pulsante delle tende non c\'è più');
@@ -1572,14 +1588,38 @@ const n20 = new Function('return {' + AJ3.slice(AJ3.indexOf("'3.16.20':{"), AJ3.
     H.forEach((h, k) => { cv(sw, h, Math.round(T[k] * f) + 960, .3); cv(RG.render(B, k), h, Math.round(tb * f) + 960, .18); }); const rec = Float32Array.from({ length: L }, (_, i) => z[i < 4.7 * f ? i : i + 144] || 0);
     const A = T.map(t => { const s0 = Math.round(t * f), ir = C.deconvolve(rec.subarray(s0 - 4800, s0 + Math.round(4.6 * f)), sw, f); return { ir, off: -4800 }; }), r = RG.times(rec, Math.round(tb * f), B, A), on = A.map((x, i) => C.onset(x.ir, f).onset + x.off - (r.ok ? r.a[i] * f : 0));
     ok(r.ok && Math.abs(on[1] - on[0] - 19) <= 1, `sweep con un salto di 3 ms tra le casse: differenza vera 19 campioni, letta ${(on[1] - on[0]).toFixed(1)}`); }
+  // un rimbombo appena sopra il punto in cui la cassa cala si taglia anche con i bassi interi: lì la cassa suona ancora, e prima restava com'era
+  { const G = C.GRID, pts = C.targetPts('music'), at = x => G.findIndex(q => q >= x), H = (F, x) => D.firResponse(F, [x], f)[0];
+    for (const [f3, fm] of [[50, 60], [50, 65], [65, 78]]) {
+      const bump = D.peqResponse([{ on: true, type: 'peaking', f: fm, g: 8, q: 6 }], G, f), m = G.map((x, i) => C.target(null, pts, x) - 10 * Math.log10(1 + (f3 / x) ** 8) + bump[i]);
+      const o = { custom: pts, fmin: 20, fmax: 20000, fs: f, taps: 8192, limit: 500, deadband: 1, maxBoost: 6, safe: true, maxCut: 12, maxFilters: 12, low0: true, intero: true }, over = m[at(fm)] - C.target(null, pts, fm);
+      const a = C.designFIR(m, o), q = C.autoPEQ(m, { ...o, fmax: 600 }), cut = H(a.fir, fm), cq = D.peqResponse(q.filters, [fm], f)[0], cl = H(C.linearDesign(a, f, true, true).fir, fm), giu = Math.min(...[20, 25, 30, 35, 40].map(x => H(a.fir, x)));
+      ok(cut < -0.6 * over && cq < -0.6 * over && cl < -0.3 * over && giu > -0.3, `rimbombo a ${fm} Hz con una cassa che cala a ${f3} Hz (+${over.toFixed(1)} dB): il FIR toglie ${(-cut).toFixed(1)} dB, i filtri EQ ${(-cq).toFixed(1)}, la fase lineare ${(-cl).toFixed(1)}; sotto i 40 Hz il FIR toglie al massimo ${(-giu).toFixed(2)} dB`); } }
   // bassi: da dove correggere
   const G = C.GRID, m = G.map(x => x < 45 ? -4 : x < 95 ? -13 : 0), o = { custom: C.targetPts('flat'), fmin: 20, fmax: 20000, fs: f, taps: 8192, limit: 500, deadband: 1, maxBoost: 6, safe: true, low0: true }, a = C.designFIR(m, o), b = C.designFIR(m, { ...o, fmin: 40, loSet: true }), at = x => G.findIndex(q => q >= x);
   ok(a.range[0] > 95 && Math.abs(a.correction[at(65)]) < .1 && b.range[0] === 40 && b.correction[at(65)] >= 1.9 && b.correction.every((v, i) => v <= C.safeCap(G[i]) + 1e-6), `bassi: di serie si ferma dove la cassa scende; con la scelta corregge anche a 65 Hz (+${b.correction[at(65)].toFixed(1)} dB), sempre sotto le protezioni`);
+  { // aumento massimo: fino a 6 dB subito, oltre l'avviso una volta sola, poi la scelta resta del banco; mai sopra 12
+    const src = CU.slice(CU.indexOf('function setMb(v)'), CU.indexOf('\n', CU.indexOf("if(v<=MB0&&bigOn())"))), mk = (c, D) => { let chiesto = null; const f = new Function('C', 'clamp', 'CAL', 'MB0', 'bigOn', 'A', 'bigAsk', src + ';return setMb')(() => c, (x, a, b) => Math.max(a, Math.min(b, x)), C, 6, () => c.bigBoost === true, { D }, v => { chiesto = v; }); return v => { chiesto = null; return [f(v), chiesto]; }; };
+    const D1 = {}, c1 = { maxBoost: 6 }, f1 = mk(c1, D1), a1 = f1(5), b1 = f1(9); D1.bigOk = 1; const d1 = f1(15), bb = c1.bigBoost, m1 = c1.maxBoost; f1(6); const c2 = { maxBoost: 8 }, f2 = mk(c2, {});
+    ok(a1[0] && a1[1] === null && b1[0] === false && b1[1] === 9 && d1[0] && m1 === 12 && bb === true && c1.maxBoost === 6 && !c1.bigBoost && f2(8)[0] && c2.maxBoost === 8, 'aumento massimo: avviso solo sopra 6 dB e una volta sola, limite 12, tornando a 6 lo sblocco si toglie; un valore già salvato resta'); }
+  { // due banchi con margini diversi: a 0 dB si fermano allo stesso volume; con un banco solo, col pareggio spento o con una calibrazione vecchia non cambia niente
+    const src = AP.slice(AP.indexOf('let HRQ='), AP.indexOf('\n return m}') + 11), pr = (id, h, t = true) => ({ id, h, tetto: t, useFir: false }), go = (full, L, ab = true) => new Function('D', 'savedSlots', 'loadFir', 'firId', 'firAt', 'DSP', src + ';return hrPari')({ abMatch: ab, dsp: { layout: '5.1' } }, () => L.map(p => ({ p })), async () => null, x => x, () => null, { headroomDb: p => p.h })(full, 48000);
+    const a = pr('a', 6), b = pr('b', 9), v = pr('v', 11, false);
+    PARI = Promise.all([go(a, [a, b]), go(b, [a, b]), go(a, [a]), go(a, [a, b], false), go(a, [a, v]), go(v, [a, v]), go(pr('x', 1), [a, b])]).then(r => ok(r.join() === '9,6,0,0,0,0,0', 'banchi con margini diversi pareggiati a 0 dB: ' + r.join())); }
   ok(/const MB0=6;/.test(CU) && /if\(!c\.mb3\)\{c\.mb3=1;if\(c\.maxBoost===2\)c\.maxBoost=MB0\}/.test(CU) && (CU.match(/newBase\(\)/g) || []).length === 3, 'aumento di serie 6 dB solo con misure nuove');
+  // più banchi della 3.20.0: dopo la prima misura nuova, anche una misura fatta partendo da un altro banco vecchio ha l'aumento di serie; chi sceglie 2 dB li tiene
+  { const giro = scelto => new Function('D', 'M', AP.slice(AP.indexOf('function bassCoordOf('), AP.indexOf('function syncBassCoord(')) + 'const curPreset=()=>D.dsp.presets.find(p=>p.id===D.dsp.cur),C=()=>D.calib;' + CU.match(/const MB0=6;function newBase\(\)\{.*\}/)[0] + `
+      const vai=id=>{syncCalChoice();D.dsp.cur=id;restoreCalChoice(curPreset())};syncCalChoice();newBase();if(${scelto})D.calib.maxBoost=2;vai('b');const prima=D.calib.maxBoost;newBase();const altro=D.calib.maxBoost;vai('a');newBase();return[prima,altro,D.calib.maxBoost]`)({ calib: { maxBoost: 2, mb2: 1 }, dsp: { cur: 'a', presets: ['a', 'b'].map(id => ({ id, bm: { on: false }, calChoice: { maxBoost: 2 } })) } }, {});
+    const x = giro(false), y = giro(true); ok(x.join() === '2,6,6' && y.join() === '2,6,2', `aumento di serie anche misurando da un altro banco vecchio (${x}); un limite di 2 dB scelto dopo resta (${y})`); }
   ok(/p\.tetto=true;if\(protOn\(\)\)p\.safeBoost=true/.test(CU) && /if\(!p\.tetto\)delete old\.tetto/.test(CU) && /if\(!p\.tetto\)delete cur\.tetto/.test(CU), 'volume massimo al posto dell\'abbassamento solo nelle calibrazioni nuove');
   const mk = q => new Function('D', 'HR', 'soundPreset', 'abOff', 'slotTrim', 'toneLvl', 'spkHR', 'stzTrim', 'stzTop', AP.match(/const outVol=[\s\S]*?-spkHR\(\)\};/)[0] + 'return outVol()')({ vol: q.v, dsp: { layout: q.l || '5.1' } }, q.h, () => ({ tetto: q.t }), () => q.a || 0, () => 0, () => 0, () => 0, () => q.s || 0, () => q.x || 0);
   ok(mk({ v: -20, h: 3, s: 2 }) === -21 && mk({ v: 0, h: 0, x: 9 }) === -9 && mk({ v: -20, h: 0, x: 9 }) === -20 && mk({ v: -20, h: 4, t: true, x: 9, s: 3 }) === -17, 'effetti del suono: solo un volume massimo, mai un abbassamento sotto quel punto');
   ok(mk({ v: -10, h: 4, t: true }) === -10 && mk({ v: 0, h: 4, t: true }) === -4 && mk({ v: 0, h: 0, t: true }) === 0 && mk({ v: -10, h: 3.5 }) === -13.5 && mk({ v: 3, h: 4, t: true }) === -1 && Math.abs(mk({ v: 0, h: 0, t: true, l: '2.0' }) + 3.0103) < 1e-9 && mk({ v: -10, h: 0, t: true, l: '2.0' }) === -10, 'volume: a −10 resta −10, a 0 si ferma al margine; le calibrazioni della 3.20.0 scendono come prima');
+  // i ritocchi in meno (pareggio fra banchi, Livello, StanzaEQ) valgono anche col volume al massimo, e alzando la manopola il suono non scende mai
+  { const out = (v, h, slot, tone, stz, l) => new Function('D', 'HR', 'soundPreset', 'abOff', 'slotTrim', 'toneLvl', 'spkHR', 'stzTrim', 'stzTop', AP.match(/const outVol=[\s\S]*?-spkHR\(\)\};/)[0] + 'return outVol()')({ vol: v, dsp: { layout: l } }, h, () => ({ tetto: true }), () => 0, () => slot, () => tone, () => 0, () => stz, () => 0);
+    let scende = 0, fermo = 0, oltre = 0; for (const l of ['2.0', '5.1']) for (const h of [0, 6]) for (const [a, b, c] of [[0, 0, 0], [-3, 0, 0], [0, -3, 0], [0, 0, -3], [3, 0, 0], [0, 3, 0], [3, -2, 0], [-1.5, 0, -2]]) { let p = -99; for (let v = -400; v <= 60; v++) { const y = out(v / 10, h, a, b, c, l); scende = Math.max(scende, p - y); p = y; if (v <= 0) oltre = Math.max(oltre, y + h + (l === '2.0' ? 3.0103 : 0)); }
+      const giu = Math.min(a + b, 0) + Math.min(c, 0); for (const v of [-30, 0, 3]) fermo = Math.max(fermo, Math.abs(out(v, h, a, b, c, l) - out(v, h, Math.max(a + b, 0), 0, Math.max(c, 0), l) - giu)); }
+    ok(scende < 1e-9 && fermo < 1e-9 && oltre < 1e-9, `volume: alzando la manopola il suono scende al massimo di ${scende.toFixed(1)} dB; un ritocco in meno vale anche a volume pieno (ne mancano al massimo ${fermo.toFixed(1)} dB); fino a 0 dB non si passa mai il volume massimo (${oltre.toFixed(1)} dB)`); }
   ok(/pagina\('dsp'\)/.test(fsm.readFileSync(__dirname + '/../app/menu.js', 'utf8')) && /\$\{baBig\(\)\}/.test(CU) && (CU.match(/\$\{baBig\(\)\}/g) || []).length === 2, 'DSP nel menu Strumenti; grafico prima e dopo in Ascolta e in Salva'); }
 console.log('Importazione dei filtri: Q degli shelf, notch, separatore delle migliaia');
   // shelf con Q: confronto con la formula analogica
@@ -1595,4 +1635,27 @@ console.log('Importazione dei filtri: Q degli shelf, notch, separatore delle mig
   near(one('Filter 1: ON PK Fc 1.250 kHz Gain -3.0 dB Q 2.0').f, 1250, 1e-6, 'frequenza in kHz');
   { const p = D.parsePEQ('Filter 1: ON PK Fc 100 Hz Gain -3.0 dB BW/60 20'); ok(!p.filters.length && p.skipped.length === 1, 'campana senza larghezza leggibile: segnalata, non inventata'); }
   { const p = D.normPreset({ ch: [{ peq: [{ type: 'lowshelf', f: 100, g: 6, q: 3 }] }] }); near(D.peqResponse(p.ch[0].peq, [100], fsr)[0], 3, 0.05, 'preset già salvati: gli shelf suonano come prima'); }
+}
+
+console.log('3.21 Bassi: un rimbombo non nasconde il calo accanto, e lo sblocco a 12 dB alza davvero');
+{
+  // stanza sulla curva piatta: rimbombo a 40 Hz, calo largo 3/4 d'ottava a 69 Hz (segnalazione 63: Mauro, solo stereo)
+  const Cl = require('../app/calmath.js'), Dl = require('../app/dsp.js'), Gl = Cl.GRID, at = f => Gl.findIndex(x => x >= f), fsl = 48000;
+  const gob = (f0, g, w) => f => g * 2 ** (-((2 * Math.log2(f / f0) / w) ** 2)), st = (...p) => Gl.map(f => p.reduce((a, q) => a + q(f), 0));
+  const b = { fs: fsl, custom: [{ f: 20, db: 0 }, { f: 20000, db: 0 }], deadband: 0.5, maxCut: 15, limit: 20000, fmin: 30, fmax: 20000, loSet: true, taps: 256, intero: true, low0: true, safe: true, maxBoost: 7 };
+  const fir = (m, o) => Cl.designFIR(m, { ...b, ...o }).correction, eq = (m, o) => Dl.peqResponse(Cl.autoPEQ(m, { ...b, maxFilters: 12, ...o }).filters, Gl, fsl), n = v => v.toFixed(1), i = at(69);
+  const cu = gob(40, 10, .5), calo6 = gob(69, -6, .75), calo10 = gob(69, -10, .75);
+  { const senza = fir(st(calo6)), con = fir(st(cu, calo6)); ok(con[i] > 3 && Math.abs(con[i] - senza[i]) < 1, `calo di 6 dB a 69 Hz: sale di ${n(con[i])} dB col rimbombo a 40 Hz e di ${n(senza[i])} senza`); ok(con[at(40)] < -8, `il rimbombo a 40 Hz scende di ${n(-con[at(40)])} dB`); }
+  { const a = fir(st(cu, calo10)), e = eq(st(cu, calo10)); ok(a[i] > 5 && e[i] > 4, `calo largo di 10 dB accanto a un rimbombo: FIR +${n(a[i])} dB, EQ +${n(e[i])} dB`); }
+  { const a = fir(st(cu, calo10), { maxBoost: 12, sblocco: true }), e = eq(st(cu, calo10), { maxBoost: 12, sblocco: true }), su = a.map((v, j) => v - Cl.safeCap(Gl[j]));
+    ok(a[at(75)] > 7.5 && e[at(75)] > 6.5, `sbloccato: a 75 Hz FIR +${n(a[at(75)])} dB, EQ +${n(e[at(75)])} dB (tetto ${n(Cl.safeCap(75))})`); ok(Math.max(...su) < 1e-6, 'sbloccato: mai oltre il tetto di quella frequenza'); }
+  for (const g of [-10, -20]) for (const w of [1 / 6, 1 / 3]) for (const f0 of [50, 69, 120]) for (const o of [{}, { maxBoost: 12, sblocco: true }]) { const m = st(cu, gob(f0, g, w)), a = fir(m, o)[at(f0)], e = eq(m, o)[at(f0)];
+    ok(a < 2.3 && e < 2.3, `buco stretto (${w < .2 ? '1/6' : '1/3'} d'ottava, ${-g} dB) a ${f0} Hz${o.sblocco ? ', sbloccato' : ''}: resta ai 2 dB (FIR ${n(a)}, EQ ${n(e)})`); }
+  { // stanze a caso: niente gradini al bordo dei buchi stretti. Gradino = quanto la correzione cambia fra due punti vicini (1/48 d'ottava) oltre il doppio di quanto cambia la misura
+    let z = 7919, su = 0, su12 = 0; const r = () => (z = z * 16807 % 2147483647) / 2147483647, u = (p, q) => p + (q - p) * r();
+    for (let k = 0; k < 30; k++) { const P = []; for (let j = 0; j < 12; j++) P.push(gob(25 * 2 ** u(0, 5.3), r() < .5 ? u(2, 12) : -u(2, 18), u(.12, 1))); const m = st(...P), s6 = Cl.smooth(m, 6);
+      const gr = c => { let x = 0; for (let j = 1; Gl[j] < 500; j++) x = Math.max(x, Math.abs(c[j] - c[j - 1]) - 2 * Math.abs(s6[j] - s6[j - 1])); return x; }; su = Math.max(su, gr(fir(m))); su12 = Math.max(su12, gr(fir(m, { maxBoost: 12, sblocco: true }))); }
+    ok(su < 2 && su12 < 2, `bordo dei buchi stretti senza gradini: al massimo ${su.toFixed(2)} dB, sbloccato ${su12.toFixed(2)}`); }   // 2 dB: quanto faceva già la 3.21.0 di serie; sbloccato arrivava a 4
+  { const v = { intero: false, low0: false }, a = fir(st(cu, calo10), v); ok(Math.abs(a[i] - 2) < .05 && JSON.stringify(a) === JSON.stringify(fir(st(cu, calo10), { ...v, sblocco: true })), 'misure di prima della 3.21: la correzione resta quella di prima'); }
+  { const s = o => fir(st(cu, calo10), { isSub: true, fmin: 20, ...o }); ok(JSON.stringify(s({})) === JSON.stringify(s({ sblocco: true })), 'canale del sub: non cambia'); }
 }

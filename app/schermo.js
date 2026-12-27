@@ -1,10 +1,10 @@
 /* RoomCurve - la grafica si adatta allo schermo. Tocca solo la grandezza di quello che si vede: nessun calcolo audio passa di qui.
    1) tutta la grafica si ingrandisce o si riduce con la finestra: su un 4K riempie lo schermo, su un portatile Full HD ci sta senza barre
-      (mai più piccola di come si vedrebbe con Windows al 100%);
+      (sui portatili piccoli scende al massimo del 18% rispetto a Windows al 100%);
    2) nelle pagine con poco contenuto lo spazio che avanza va a grafici, disegni e comandi.
    In Opzioni > Interfaccia si può tornare alla grandezza normale. Nel browser (controllo da telefono o server) vale solo il punto 2. */
 (function (root, make) { const m = make(); if (typeof module === 'object' && module.exports) module.exports = m; else m.start(root); })(typeof window !== 'undefined' ? window : globalThis, function () {
-  const DW = 1912, DH = 1000, MIN = .94, MAX = 4;   // misura per cui sono disegnate le pagine
+  const DW = 1912, DH = 1000, MIN = .82, MAX = 4;   // misura per cui sono disegnate le pagine
   // w, h: finestra in punti prima dell'ingrandimento; dpr: ingrandimento di Windows (1 = 100%, 1,5 = 150%)
   function factor(w, h, dpr) {
     if (!(w > 0 && h > 0)) return 1;
@@ -74,13 +74,15 @@
         }
         if (!big) {
           setK(p, 1); levels(1);
+          // anche nella finestra normale le pagine con poco contenuto si ingrandiscono un po' e stanno in mezzo allo spazio, invece che lasciare metà schermo vuota
+          if (poco(p) && win.innerWidth >= 1100 && !$('dialog[open]')) { const sta = () => doc.documentElement.scrollHeight <= win.innerHeight + 1 && bottom(p) <= p.limit() && !wide(p); let k = 1.35; setK(p, k); while (k > 1.001 && !sta()) { k = Math.max(1, Math.round((k - .05) * 100) / 100); setK(p, k); } mezzo(p); }
           // Ascolta con i dettagli aperti: il grafico cede qualche riga, così legenda e spiegazione si leggono senza scorrere
           { const m = $('.wzfil #cfGraph', p.v), over = Math.ceil(Math.max(doc.documentElement.scrollHeight - win.innerHeight, bottom(p) - p.limit()));
             if (m && vis(m) && over > 1) { const h = m.getBoundingClientRect().height; if (h > 200) { m.style.setProperty('height', Math.floor(Math.max(200, h - over - 2)) + 'px', 'important'); m.dataset.cresce = 'height'; const ev = new Event('resize'); ev.rc = true; win.dispatchEvent(ev); } } }
           if (q) { const m = $('.wzmis.solo svg.seat3d', p.v), free = Math.floor(p.limit() - bottom(p)); if (m && free > 24) { const h = m.getBoundingClientRect().height; m.style.setProperty('max-height', Math.floor(h + free - 12) + 'px', 'important'); m.dataset.cresce = 'max-height'; } centra(p, q); }
           return;
         }
-        const g = GROW.flatMap(q => [...p.v.querySelectorAll(q)]).filter(vis)[0], canvas = [...p.v.querySelectorAll('canvas')].some(vis), key = p.key + '|' + win.innerWidth + 'x' + win.innerHeight + '|' + doc.documentElement.lang + '|' + doc.body.className;
+        const g = GROW.flatMap(q => [...p.v.querySelectorAll(q)]).filter(vis)[0], canvas = [...p.v.querySelectorAll('canvas')].some(vis), key = p.key + '|' + JSON.stringify((((win.__app || {}).D || {}).tabs || {})) + '|' + win.innerWidth + 'x' + win.innerHeight + '|' + doc.documentElement.lang + '|' + doc.body.className;
         let k = 1; const fits = () => doc.documentElement.scrollHeight <= win.innerHeight + 1 && bottom(p) <= p.limit() && !wide(p);
         if (!canvas && !g && !$('.ftabs', p.box)) {
           k = seen[key] || (poco(p) ? KE : doc.body.classList.contains('simple') ? KMAX : 1.5); setK(p, k);   // Esperto: con poco contenuto si ingrandisce di più

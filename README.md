@@ -6,7 +6,7 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 
 <p align="center"><img src="docs/img/en-risultato.jpg" width="49%" alt="Listen step: room score before and after, with buttons to hear the difference before saving"> <img src="docs/img/en-misura.jpg" width="49%" alt="Measure step: drawing of the seat with the measurement points"></p>
 <p align="center"><img src="docs/img/en-posizione.jpg" width="49%" alt="Measure step: where you sit"> <img src="docs/img/en-ascolto.jpg" width="49%" alt="Volume page: volume, profiles and levels"></p>
-<p align="center"><sub>Version 3.21.0. Top: listen before and after, then save; measuring point by point (yellow = to do, green = done). Bottom: choice of the seat; everyday page with volume and profiles.</sub></p>
+<p align="center"><sub>Version 3.22.0. Top: listen before and after, then save; measuring point by point (yellow = to do, green = done). Bottom: choice of the seat; everyday page with volume and profiles.</sub></p>
 
 ⭐ **If RoomCurve is useful to you, a star on GitHub (top right) helps other people find it.** / *Se ti è utile, una stella su GitHub (in alto a destra) aiuta altri a trovarlo.*
 
@@ -17,7 +17,13 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 👥 **Facebook group / Gruppo Facebook: [RoomCurve - Free Room Correction](https://www.facebook.com/groups/1474232074906003)**: questions, measurements, news / domande, misure, novità
 ☕ **Support / Sostieni: [ko-fi.com/roomcurve](https://ko-fi.com/roomcurve)**: RoomCurve is free; donations are voluntary / RoomCurve è gratis; le donazioni sono facoltative
 
-> 🆕 **Stable version 3.21.0, for everyone.** RoomCurve updates itself; calibrations and data stay, and saved calibrations sound the same.
+> 🆕 **Stable version 3.22.0, for everyone.** RoomCurve updates itself; calibrations and data stay, and saved calibrations sound the same.
+> - The correction raises more where something is really missing: a boom no longer hides the dip next to it (reported by Mauro Ottonello, fixed by Stefano Barucchi)
+> - Maximum boost of 6, 9 or 12 dB in the Listen step, with a warning above 6 dB and the protections always on
+> - Banks matched at full volume too; a colour for each topic, a clearer path and no duplicate functions
+> - **If you measured with 3.21.0 using pink noise and a card at 96 or 192 kHz, measure again**
+>
+> **Since 3.21.0**
 > - Dashboard (idea by Mauro Ottonello): memory banks, volume and a large graph with input, output and what the correction does, all on the Volume page. One mode only: no more Simple and Expert. Classic menus at the top: File, Set up, Tools, Info
 > - Measuring: fast interleaved pink noise (method by Mauro Ottonello, from StanzaEQ), all speakers at once, about 8 seconds per point in stereo, or sweep with the timing taken in the same way. Tested in simulation, to be confirmed on real systems
 > - New calibrations: up to 6 dB of boost by default (it was 2) with the protections always on, and no more volume drop when you listen below the maximum
@@ -38,7 +44,7 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 >
 > Manual: [English](docs/RoomCurve%20Manual.pdf) · [Italiano](docs/Manuale%20RoomCurve.pdf) · [Changelog](CHANGELOG.md)
 >
-> *Versione stabile 3.21.0 per tutti, si aggiorna da sola e tiene calibrazioni e dati: quelle salvate suonano uguali. Mac: serve macOS 13; con macOS 11 o 12 resta sulla 3.16.21. Chi ha calibrato in WASAPI esclusivo o ASIO prima della 3.16.21 deve rimisurare i punti. Le novità in italiano sono [più sotto](#italiano).*
+> *Versione stabile 3.22.0 per tutti, si aggiorna da sola e tiene calibrazioni e dati: quelle salvate suonano uguali. Mac: serve macOS 13; con macOS 11 o 12 resta sulla 3.16.21. Chi ha calibrato in WASAPI esclusivo o ASIO prima della 3.16.21 deve rimisurare i punti. Le novità in italiano sono [più sotto](#italiano).*
 
 > 🛠️ **In development.** Feedback, measurements and bug reports are very welcome: open an
 > [issue](../../issues/new/choose) for bugs, or a [discussion](../../discussions) for questions and ideas.
@@ -151,6 +157,12 @@ The Linux and macOS packages are also built automatically by GitHub Actions for 
 ---
 
 ## Italiano
+
+**Novità della 3.22.0**
+- La correzione alza di più dove manca davvero: un rimbombo non nasconde più il calo accanto (segnalato da Mauro Ottonello, correzione di Stefano Barucchi)
+- Aumento massimo di 6, 9 o 12 dB al passo Ascolta, con un avviso sopra i 6 dB e le protezioni sempre attive
+- Banchi pareggiati anche a volume pieno; un colore per ogni argomento, una strada più chiara e niente funzioni doppie
+- **Se hai misurato con la 3.21.0 con il rumore rosa e la scheda a 96 o 192 kHz, rifai la misura**
 
 **Novità della 3.21.0**
 - Cruscotto (idea di Mauro Ottonello): banchi di memoria, volume e un grafico grande con ingresso, uscita e quanto fa la correzione, tutto nella pagina Volume. Una modalità sola: niente più Semplice ed Esperto. Menu in alto come nei programmi di sempre: File, Configura, Strumenti, Info

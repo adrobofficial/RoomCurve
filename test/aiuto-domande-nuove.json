@@ -16,7 +16,7 @@
 ["si puo usare in uno studio di registrazione", [56, 47, 1]],
 ["quanti ingressi puo avere la scheda per il microfono", [40]],
 ["cancellare un punto sbagliato", [49]],
-["cos'e il volume di riferimento", [149, 155]],
+["cos'e il volume di riferimento", [149, 155, 132]],
 ["posso correggere solo i bassi", [71, 112]],
 ["tornare ai valori calcolati dopo aver toccato il dsp", [145]],
 ["surround troppo forti", [68, 138, 145]],
