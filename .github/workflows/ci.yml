@@ -73,6 +73,7 @@ jobs:
           node test/ui-primo.js
           node test/ui-passi.js
           node test/ui-veloce.js
+          node test/ui-canale.js
           node test/aiuto.js
           node test/ui-aiuto.js
           node test/levels-preview.js
