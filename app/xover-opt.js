@@ -65,6 +65,59 @@ const RCXover = (() => {
     return best;
   }
 
+  // Explanation only; never used by the scheduler or the automatic decision.
+  // Headroom may be overridden by explicit confirmation, but only if the
+  // same candidate passes the original score and worst-group guards.
+  function comparison(rows,subCount){
+    const [base,...rest]=rows;
+    if(!base?.plan.baseline||!rest.length||rows.some(r=>![r.cost,r.worst,r.reserve].every(Number.isFinite)))return null;
+    const candidate=rest.sort((a,b)=>a.cost-b.cost)[0],gain=base.cost-candidate.cost;
+    const enough=gain>=Math.max(.15,.03*base.cost),worstBlocked=candidate.worst>base.worst+.15;
+    const loss=candidate.reserve-base.reserve,headroomBlocked=gain>0&&candidate.reserve>base.reserve+1;
+    return {candidate,gain,loss,headroomBlocked,worstBlocked,enough,
+      manual:headroomBlocked&&enough&&!worstBlocked,small:subCount===2&&gain>0&&gain<.4};
+  }
+
+  function groupDetails(base,candidate){
+    const avg=(row,g,key)=>{
+      const a=(row.metrics||[]).filter(m=>m.group===g).map(m=>m[key]);
+      return a.length&&a.every(Number.isFinite)?a.reduce((s,x)=>s+x,0)/a.length:null;
+    };
+    return base.plan.groups.filter(g=>candidate.plan.groups.includes(g)).map(g=>{
+      const current=avg(base,g,'shape'),next=avg(candidate,g,'shape');
+      const currentScore=avg(base,g,'cost'),nextScore=avg(candidate,g,'cost');
+      return {group:g,current,next,delta:current!==null&&next!==null?next-current:null,currentScore,nextScore,
+        scoreDelta:currentScore!==null&&nextScore!==null?nextScore-currentScore:null};
+    });
+  }
+  function loadDetails(base,candidate){
+    const a=new Map((base.subLoad||[]).map(x=>[x.channel,x.power])),b=new Map((candidate.subLoad||[]).map(x=>[x.channel,x.power]));
+    return [...new Set([...a.keys(),...b.keys()])].sort((x,y)=>x-y).map(channel=>{
+      const x=a.get(channel),y=b.get(channel);
+      return {channel,delta:Number.isFinite(x)&&x>0&&Number.isFinite(y)&&y>0?10*(Math.log10(y)-Math.log10(x)):null};
+    });
+  }
+  const names={fr:['Front L/R','Frontali L/R'],c:['Center','Centrale'],sur:['Surround L/R','Surround L/R'],rear:['Rear surround','Surround posteriori']};
+  function details(base,candidate,text){
+    const number=(v,n=2)=>Number.isFinite(v)?v.toFixed(n):text('Unavailable','Non disponibile');
+    const signed=(v,n=2)=>{
+      if(!Number.isFinite(v))return text('Unavailable','Non disponibile');
+      const z=Math.abs(v)<.5*10**-n?0:v;
+      return (z>0?'+':'')+z.toFixed(n);
+    };
+    const groups=groupDetails(base,candidate),loads=loadDetails(base,candidate);
+    const direction=v=>!Number.isFinite(v)?'':v<-.005?text('Better','Migliora'):v>.005?text('Worse','Peggiora'):text('Unchanged','Invariato');
+    const hz=candidate.plan.groups.map(g=>candidate.plan.values[g]).join(' / ');
+    return `<details class="tdet" data-xo-details><summary>${text('Details: groups and subwoofer load','Dettagli: gruppi e carico dei subwoofer')} · ${hz} Hz</summary>
+      <p class="note keep">${text('Predicted error relative to target (25–250 Hz, after removing a constant level offset); lower is better. Group score is dimensionless and includes other terms.','Errore previsto rispetto alla curva (25–250 Hz, tolto il livello medio); meno è meglio. Il punteggio del gruppo non è in dB e comprende altri fattori.')}</p>
+      <p class="note keep">${text('Current → candidate (change)','Adesso → proposta (variazione)')}</p>
+      <div class="xo-groups">${groups.map(g=>`<div class="xo-group" data-xo-group="${g.group}"><strong>${text(...names[g.group])}</strong>
+        <div class="xo-metric"><span>${text('Target error (dB)','Errore dalla curva (dB)')}</span><span>${number(g.current)} → ${number(g.next)}<br>${signed(g.delta)} ${direction(g.delta)}</span></div>
+        <div class="xo-metric"><span>${text('Group score','Punteggio gruppo')}</span><span>${number(g.currentScore,3)} → ${number(g.nextScore,3)} (${signed(g.scoreDelta,3)})</span></div></div>`).join('')}</div>
+      <p class="note keep">${text('Digital subwoofer load: change from current (25–250 Hz, fixed master level, equal-power uncorrelated main channels, no discrete LFE). Positive means more digital signal power. This does not measure SPL, cone excursion, amplifier headroom or compression.','Carico digitale dei subwoofer: variazione rispetto ad adesso (25–250 Hz, volume fisso, casse con potenza uguale e segnali scorrelati, senza LFE separato). Positivo significa più potenza digitale. Non misura SPL, escursione del cono, margine dell’amplificatore o compressione.')}</p>
+      <div style="overflow:auto"><table class="peqt" data-xo-load><thead><tr><th>${text('Subwoofer','Subwoofer')}</th><th>${text('Change (dB)','Variazione (dB)')}</th></tr></thead><tbody>${loads.map(x=>`<tr><th>Sub ${x.channel===3?1:x.channel-6}</th><td>${signed(x.delta)}</td></tr>`).join('')}</tbody></table></div></details>`;
+  }
+
   // Evaluate current first, then sample the shared range (middle and ends).
   // Refine near the lowest actual cost, including mixed group settings.
   // This changes scheduling only. A complete run still tests every plan.
@@ -140,34 +193,48 @@ const RCXover = (() => {
         if(rows.length<2||!rows[0].plan.baseline)
           return finish(text('Time limit reached before a comparison was ready. No changes.',
             'Tempo scaduto prima del confronto. Nessuna modifica.'));
-        const best=decision(rows);
+        const best=decision(rows),info=comparison(rows,c.subs?.n||1),base=rows[0],candidate=info?.candidate;
+        const blocked=info?.headroomBlocked,manual=info?.manual;
+        const hz=r=>r.plan.groups.map(g=>r.plan.values[g]).join(' / ');
+        const lossMessage=blocked?text(`${hz(candidate)} Hz has a better score, but costs another ${info.loss.toFixed(2)} dB of headroom (limit +1 dB). Current: ${base.reserve.toFixed(2)} dB; candidate: ${candidate.reserve.toFixed(2)} dB of volume lost.`,
+          `${hz(candidate)} Hz ha un punteggio migliore, ma si perdono altri ${info.loss.toFixed(2)} dB di volume (limite +1 dB). Adesso: ${base.reserve.toFixed(2)} dB; proposta: ${candidate.reserve.toFixed(2)} dB di volume perso.`):'';
         finish(best?text('Preview only. Lower scores are better.','Ho trovato un incrocio migliore. Non cambia niente finché non premi Applica.'):
-          text('Keep current settings. No clear improvement.','Tieni gli incroci che hai: nessun altro è migliore in modo chiaro.'));
+          blocked?lossMessage:text('Keep current settings. No clear improvement.','Tieni gli incroci che hai: nessun altro è migliore in modo chiaro.'));
+        if(blocked&&!manual){const note=document.createElement('p');note.textContent=text('Another safety or improvement check also rejects this candidate. Apply is unavailable.','Anche un altro controllo di sicurezza o miglioramento respinge la proposta. Non si può applicare.');output.append(note);}
+        if(info?.small){const note=document.createElement('p');note.className='note keep';note.textContent=text('Small difference: with two subs, an improvement under 0.4 score points may not be audible.','Differenza piccola: con due subwoofer, un miglioramento sotto 0,4 punti potrebbe non sentirsi.');output.append(note);}
         if(timedOut){
           const note=document.createElement('p');
           note.textContent=text('90 s limit. Only completed comparisons are shown.',
             'Limite di 90 s. Sono mostrati solo i confronti completati.');
           output.append(note,rows.length+' / '+candidates.length);
         }
-        const hz=r=>r.plan.groups.map(g=>r.plan.values[g]).join(' / ');
         const order=rows[0].plan.groups.map(g=>groupNames[g]).join(' / ');
         const sorted=[rows[0],...rows.slice(1).sort((a,b)=>a.cost-b.cost)];
-        result.innerHTML='<div style="overflow:auto"><table><thead><tr><th>'+order+' (Hz)</th><th>'+
+        const table=list=>'<div style="overflow:auto"><table><thead><tr><th>'+order+' (Hz)</th><th>'+
           text('Cost','Punteggio (più basso = meglio)')+'</th><th>'+text('Reserve','Volume che si perde')+' (dB)</th><th>'+text('Sub delay','Ritardo del sub')+' (ms)</th></tr></thead><tbody>'+
-          sorted.map(r=>'<tr><td>'+(r.plan.baseline?text('Current ','Adesso '):r===best?'★ ':'')+hz(r)+
+          list.map(r=>'<tr><td>'+(r.plan.baseline?text('Current ','Adesso '):r===best?'★ ':'')+hz(r)+
             '</td><td>'+r.cost.toFixed(3)+'</td><td>'+r.reserve.toFixed(1)+'</td><td>'+r.delay.toFixed(2)+(r.inverted?' '+text('inverted','invertito'):'')+'</td></tr>').join('')+
           '</tbody></table></div>';
-        if(!best)return;
+        const other=candidate?sorted.filter(r=>r!==base&&r!==candidate):[];
+        result.innerHTML=table(candidate?[base,candidate]:sorted)+(other.length?'<details class="tdet"><summary>'+text('Other completed candidates','Altri incroci confrontati')+' ('+other.length+')</summary>'+table(other)+'</details>':'')+(candidate?details(base,candidate,text):'');
+        const target=best||(manual?candidate:null);
+        if(!target)return;
         const b=document.createElement('button');
         b.type='button';b.className='sm';
-        b.textContent=text('Apply ','Applica ')+hz(best)+' Hz';
-        b.onclick=()=>{
-          if(!valid()||+select.value!==cap||!result.contains(b)||!box.isConnected){
+        b.textContent=manual?text(`Apply ${hz(target)} Hz anyway…`,`Applica comunque ${hz(target)} Hz…`):text('Apply ','Applica ')+hz(target)+' Hz';
+        const stillValid=()=>valid()&&+select.value===cap&&result.contains(b)&&box.isConnected;
+        const stale=()=>{
             output.textContent=text('Settings changed. Run again.','Hai cambiato un\'impostazione: premi di nuovo Confronta.');
             b.disabled=true;
-            return;
+        };
+        b.onclick=()=>{
+          if(!stillValid())return stale();
+          if(manual){
+            const message=lossMessage+' '+text('Apply anyway? You can restore the previous crossovers.','Applicare comunque? Puoi ripristinare gli incroci precedenti.');
+            if(typeof globalThis.confirm!=='function'||!globalThis.confirm(message))return;
+            if(!stillValid())return stale();
           }
-          if(apply(c,[best.plan]))context.applied();
+          if(apply(c,[target.plan]))context.applied();
         };
         result.append(b);
       }
@@ -244,6 +311,6 @@ const RCXover = (() => {
       <table class="peqt"><thead><tr><th>Hz</th><th>${it?'Media':'Avg'}</th><th>Max</th><th>½ (${it?'Media':'Avg'} + Max)</th></tr></thead>
       <tbody>${rows.map(r=>`<tr><th>${r.hz}</th><td>${r.mean.toFixed(2)}</td><td>${r.worst.toFixed(2)}</td><td>${r.cost.toFixed(2)}</td></tr>`).join('')}</tbody></table></details>`;
   }
-  return {nextPlan,plans,assign,decision,panelFor,run,stop,rank,inspect,apply,canUndo,undo,panel};
+  return {nextPlan,plans,assign,decision,comparison,groupDetails,loadDetails,panelFor,run,stop,rank,inspect,apply,canUndo,undo,panel};
 })();
 if (typeof module!=='undefined') module.exports=RCXover;

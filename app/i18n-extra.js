@@ -1385,3 +1385,43 @@ Object.assign(window.RC_I18N_DE,{
 "L'installazione di VB-CABLE non è partita: riprova, oppure scaricalo a mano dal sito ufficiale.": "Die Installation von VB-CABLE ist nicht gestartet: Versuche es noch einmal oder lade es selbst von der offiziellen Seite.",
 "Controllo le schede audio…": "Soundkarten werden geprüft…",
 });
+
+// Crossover comparison: explanations and optional diagnostic details.
+Object.assign(window.RC_I18N_EN_EXTRA,{
+  "{} Hz ha un punteggio migliore, ma si perdono altri {} dB di volume (limite +1 dB). Adesso: {} dB; proposta: {} dB di volume perso.":"{} Hz has a better score, but costs another {} dB of headroom (limit +1 dB). Current: {} dB; candidate: {} dB of volume lost.",
+  "Anche un altro controllo di sicurezza o miglioramento respinge la proposta. Non si può applicare.":"Another safety or improvement check also rejects this candidate. Apply is unavailable.",
+  "Differenza piccola: con due subwoofer, un miglioramento sotto 0,4 punti potrebbe non sentirsi.":"Small difference: with two subs, an improvement under 0.4 score points may not be audible.",
+  "Applica comunque {} Hz…":"Apply {} Hz anyway…",
+  "Applicare comunque? Puoi ripristinare gli incroci precedenti.":"Apply anyway? You can restore the previous crossovers.",
+  "Dettagli: gruppi e carico dei subwoofer":"Details: groups and subwoofer load",
+  "Errore previsto rispetto alla curva (25–250 Hz, tolto il livello medio); meno è meglio. Il punteggio del gruppo non è in dB e comprende altri fattori.":"Predicted error relative to target (25–250 Hz, after removing a constant level offset); lower is better. Group score is dimensionless and includes other terms.",
+  "Adesso → proposta (variazione)":"Current → candidate (change)",
+  "Errore dalla curva (dB)":"Target error (dB)",
+  "Punteggio gruppo":"Group score",
+  "Altri incroci confrontati":"Other completed candidates",
+  "Variazione (dB)":"Change (dB)",
+  "Frontali L/R":"Front L/R",
+  "Surround posteriori":"Rear surround",
+  "Carico digitale dei subwoofer: variazione rispetto ad adesso (25–250 Hz, volume fisso, casse con potenza uguale e segnali scorrelati, senza LFE separato). Positivo significa più potenza digitale. Non misura SPL, escursione del cono, margine dell’amplificatore o compressione.":"Digital subwoofer load: change from current (25–250 Hz, fixed master level, equal-power uncorrelated main channels, no discrete LFE). Positive means more digital signal power. This does not measure SPL, cone excursion, amplifier headroom or compression.",
+  "{} Hz ha un punteggio migliore, ma si perdono altri {} dB di volume (limite +1 dB). Adesso: {} dB; proposta: {} dB di volume perso. Applicare comunque? Puoi ripristinare gli incroci precedenti.":"{} Hz has a better score, but costs another {} dB of headroom (limit +1 dB). Current: {} dB; candidate: {} dB of volume lost. Apply anyway? You can restore the previous crossovers.",
+  "Migliora":"Better", "Peggiora":"Worse", "Invariato":"Unchanged", "Non disponibile":"Unavailable"
+});
+Object.assign(window.RC_I18N_DE,{
+  "{} Hz ha un punteggio migliore, ma si perdono altri {} dB di volume (limite +1 dB). Adesso: {} dB; proposta: {} dB di volume perso.":"{} Hz hat eine bessere Bewertung, erfordert aber weitere {} dB Pegelabsenkung (Grenze +1 dB). Aktuell: {} dB; Vorschlag: {} dB Pegelabsenkung.",
+  "Anche un altro controllo di sicurezza o miglioramento respinge la proposta. Non si può applicare.":"Eine weitere Schutz- oder Verbesserungsprüfung lehnt den Vorschlag ebenfalls ab. Übernehmen ist nicht möglich.",
+  "Differenza piccola: con due subwoofer, un miglioramento sotto 0,4 punti potrebbe non sentirsi.":"Kleiner Unterschied: Bei zwei Subwoofern ist eine Verbesserung unter 0,4 Punkten möglicherweise nicht hörbar.",
+  "Applica comunque {} Hz…":"{} Hz trotzdem übernehmen…",
+  "Applicare comunque? Puoi ripristinare gli incroci precedenti.":"Trotzdem übernehmen? Du kannst die vorherigen Trennfrequenzen wiederherstellen.",
+  "Dettagli: gruppi e carico dei subwoofer":"Details: Gruppen und Subwooferbelastung",
+  "Errore previsto rispetto alla curva (25–250 Hz, tolto il livello medio); meno è meglio. Il punteggio del gruppo non è in dB e comprende altri fattori.":"Geschätzte Abweichung von der Zielkurve (25–250 Hz, ohne mittleren Pegelversatz); kleiner ist besser. Die Gruppenbewertung ist keine dB-Angabe und enthält weitere Faktoren.",
+  "Adesso → proposta (variazione)":"Aktuell → Vorschlag (Änderung)",
+  "Errore dalla curva (dB)":"Zielabweichung (dB)",
+  "Punteggio gruppo":"Gruppenbewertung",
+  "Altri incroci confrontati":"Weitere verglichene Trennfrequenzen",
+  "Variazione (dB)":"Änderung (dB)",
+  "Frontali L/R":"Front L/R",
+  "Surround posteriori":"Hintere Surrounds",
+  "Carico digitale dei subwoofer: variazione rispetto ad adesso (25–250 Hz, volume fisso, casse con potenza uguale e segnali scorrelati, senza LFE separato). Positivo significa più potenza digitale. Non misura SPL, escursione del cono, margine dell’amplificatore o compressione.":"Digitale Subwooferbelastung: Änderung gegenüber aktuell (25–250 Hz, fester Gesamtpegel, gleich starke unkorrelierte Hauptkanäle, ohne separaten LFE). Positiv bedeutet mehr digitale Signalleistung. Keine Messung von Schalldruck, Membranauslenkung, Verstärkerreserve oder Kompression.",
+  "{} Hz ha un punteggio migliore, ma si perdono altri {} dB di volume (limite +1 dB). Adesso: {} dB; proposta: {} dB di volume perso. Applicare comunque? Puoi ripristinare gli incroci precedenti.":"{} Hz hat eine bessere Bewertung, erfordert aber weitere {} dB Pegelabsenkung (Grenze +1 dB). Aktuell: {} dB; Vorschlag: {} dB Pegelabsenkung. Trotzdem übernehmen? Du kannst die vorherigen Trennfrequenzen wiederherstellen.",
+  "Migliora":"Besser", "Peggiora":"Schlechter", "Invariato":"Unverändert", "Non disponibile":"Nicht verfügbar"
+});
