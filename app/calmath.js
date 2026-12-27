@@ -450,17 +450,43 @@
   // in un buco stretto e profondo (almeno 3-5 dB sotto la misura lisciata a un'ottava: è una cancellazione) il tetto torna ai 2 dB di serie, per un terzo
   // d'ottava da ogni parte e poi per tutta la risalita, fin dove la misura smette di salire: prima i fianchi di un buco di 25 dB salivano ancora di quasi 5 dB.
   // Lì alzare consuma solo potenza e corsa
-  const NARROW = [3, 5];
-  function capOf(opts, mb, meas) {
+  // Misure nuove (opts.intero), casse principali: un buco è «stretto» anche per la sua larghezza, non solo per la profondità. Larghezza = quanto è largo dove manca
+  // metà di quello che manca nel punto più basso: fino a 1/3 d'ottava (20 punti: la lisciatura a 1/6 lo allarga un poco) valgono i 2 dB, da 2/3 d'ottava in su il
+  // tetto è quello della frequenza. Un calo largo si può alzare, una cancellazione stretta no (Toole, Sound Reproduction). I due numeri sono scelti da noi
+  const NARROW = [3, 5], LARGO = [20, 32];
+  // La misura come resta dopo i tagli permessi: quello che sta sopra la curva scende fin lì. Serve solo alle due medie su un'ottava che frenano gli aumenti: con la
+  // misura grezza un rimbombo a 40 Hz alzava la media fino a 80 Hz e il calo accanto non si riempiva, anche se il rimbombo veniva tagliato (Mauro, segnalazione 63).
+  // Nei bassi vale intera, da 300 a 500 Hz sfuma; per il sub e per le misure di prima della 3.21 non cambia niente
+  const nuovoBassi = opts => !!opts.intero && !opts.isSub;
+  const versoAlti = f => Math.min(1, Math.max(0, LOG2(f / 300) / LOG2(500 / 300)));   // 0 fino a 300 Hz, 1 da 500 Hz
+  const dopoTagli = (meas, sm, T, maxCut, opts) => !nuovoBassi(opts) ? meas : meas.map((v, i) => v - (1 - versoAlti(GRID[i])) * Math.max(0, Math.min(cutCap(GRID[i], maxCut), sm[i] - T[i])));
+  // la media su un'ottava di quello che resta, che torna quella di sempre da 500 Hz in su (senza gradini)
+  const mediaResta = (meas, resta) => { const w = smooth(meas, 1); if (resta === meas) return w; const r = smooth(resta, 1); return w.map((v, i) => { const k = versoAlti(GRID[i]); return r[i] * (1 - k) + v * k; }); };
+  // quanto è stretto il calo attorno a ogni punto (1 = stretto, 0 = largo), guardando il punto più basso entro mezza ottava
+  function stretto(s6, T) {
+    const n = GRID.length, manca = j => T[j] - s6[j], S = GRID.map((_, i) => { let m = i; for (let j = Math.max(0, i - 24); j <= Math.min(n - 1, i + 24); j++) if (manca(j) > manca(m)) m = j;
+    let a = m, b = m; while (a > 0 && manca(a - 1) >= manca(m) / 2) a--; while (b < n - 1 && manca(b + 1) >= manca(m) / 2) b++;
+    return Math.min(1, Math.max(0, (LARGO[1] - (b - a)) / (LARGO[1] - LARGO[0]))); });
+    return S;
+  }
+  // da stretto (1) a largo (0) si passa in mezza ottava, senza gradini, e dentro il tratto stretto il valore non scende mai
+  const dolce = S => { const n = S.length, M = S.map((_, i) => { let v = 0; for (let j = Math.max(0, i - 12); j <= Math.min(n - 1, i + 12); j++) v = Math.max(v, S[j]); return v; });
+    return M.map((_, i) => { let t = 0, w = 0; for (let j = -12; j <= 12; j++) { const q = 13 - Math.abs(j); t += q * M[Math.max(0, Math.min(n - 1, i + j))]; w += q; } return t / w; }); };
+  // la media su un'ottava che frena gli aumenti. Con l'aumento sbloccato a mano (opts.sblocco) nei bassi frena solo i cali stretti: in quelli larghi decide il tetto
+  const freno = (meas, resta, sm, T, opts) => { const r = mediaResta(meas, resta); if (opts.sblocco !== true || !nuovoBassi(opts)) return r;
+    const S = dolce(stretto(smooth(meas, 6), T)); return r.map((v, i) => GRID[i] >= 500 || !(T[i] > sm[i]) ? v : v * S[i] + sm[i] * (1 - S[i])); };
+  // resta = misura dopo i tagli, T = curva da raggiungere (null: conta solo la profondità, come prima)
+  function capOf(opts, mb, meas, resta = meas, T = null) {
     if (!opts.safe) return f => boostCap(f, mb);
-    const s6 = smooth(meas, 6), s1 = smooth(meas, 1), n = GRID.length, at = f => Math.max(0, Math.min(n - 1, Math.round(48 * LOG2(f / GRID[0]))));
+    const s6 = smooth(meas, 6), s1 = smooth(resta, 1), n = GRID.length, at = f => Math.max(0, Math.min(n - 1, Math.round(48 * LOG2(f / GRID[0]))));
     const deep = GRID.map((_, i) => Math.min(1, Math.max(0, (s1[i] - s6[i] - NARROW[0]) / (NARROW[1] - NARROW[0])))), hole = deep.slice();
     for (let i = 0; i < n; i++) if (deep[i] > 0 && !(s6[i - 1] < s6[i]) && !(s6[i + 1] < s6[i])) for (const d of [-1, 1]) {   // dal fondo di ogni buco verso i due lati
       let top = s6[i]; for (let j = i; j >= 0 && j < n; j += d) { top = Math.max(top, s6[j]); if (Math.abs(j - i) > 16 && s6[j] < top - 0.5) break; hole[j] = Math.max(hole[j], deep[i]); }
     }
+    let Q = GRID.map((_, i) => { let q = hole[i]; for (let j = Math.max(0, i - 16); j <= Math.min(n - 1, i + 16); j++) q = Math.max(q, deep[j]); return q; });
+    if (T) { const S = stretto(s6, T); Q = dolce(Q.map((q, i) => q * S[i])); }   // con la larghezza, il bordo di un buco non fa più un gradino di 2 dB
     const lim = GRID.map((f, i) => {
-      let q = hole[i]; for (let j = Math.max(0, i - 16); j <= Math.min(n - 1, i + 16); j++) q = Math.max(q, deep[j]);
-      const up = opts.extra ? Math.max(0, opts.extra[i] || 0) : 0, c = Math.max(0, Math.min(mb, safeCap(f) - up));
+      const q = Q[i], up = opts.extra ? Math.max(0, opts.extra[i] || 0) : 0, c = Math.max(0, Math.min(mb, safeCap(f) - up));
       return (1 - q) * c + q * Math.min(c, 2);
     });
     // discesa dolce verso i punti dove il tetto è più basso, mai sopra il tetto
@@ -562,12 +588,12 @@
     if (!opts.isSub && !opts.res) { const w2 = smooth(meas, 1); sm = sm.map((v, i) => { const k = Math.min(1, Math.max(0, LOG2(GRID[i] / 300) / LOG2(500 / 300))); return v * (1 - k) + w2[i] * k; }); }
     // «Delicata» (natural): come con i FIR, si segue l'andamento delle casse e si tagliano solo i picchi (niente aumenti)
     const nat = opts.natural && !opts.isSub ? naturalCurve(sm) : null, maxBoost = nat ? 0 : (opts.maxBoost ?? 3);
-    const cap = capOf(opts, maxBoost, meas);
     const tol = Math.max(opts.tol || 1, opts.deadband || 0);
     const tgt = GRID.map(f => target(opts.target, opts.custom, f));
     const ref = opts.isSub ? [40, 100] : [300, 2000];
     const off = bandMean(sm0, ref[0], ref[1]) - bandMean(tgt, ref[0], ref[1]);
     const T0 = tgt.map(v => v + off), T = nat || T0;
+    const resta = dopoTagli(meas, sm, T0, maxCut, opts), cap = capOf(opts, maxBoost, meas, resta, nuovoBassi(opts) ? T0 : null);
     // limiti naturali del diffusore: niente correzione dove il diffusore non arriva
     let lo = opts.fmin || 20, hi = opts.fmax || 20000;
     if (opts.fixedRange) { /* limite scelto a mano: nessun rilevamento automatico */ }
@@ -582,7 +608,7 @@
     const filters = [];
     // la correzione da raggiungere, già dentro i limiti: quello che i limiti non permettono non è un errore da inseguire
     // «Aumento fino a 12 dB»: come nei FIR, un aumento non supera quello che manca nella misura lisciata a un'ottava (una cancellazione lì quasi sparisce)
-    const wideB = opts.safe ? smooth(meas, 1) : null, lack = i => wideB && T[i] > sm[i] ? Math.min(T[i] - sm[i], Math.max(0, T[i] - wideB[i])) : T[i] - sm[i];
+    const wideB = opts.safe ? freno(meas, resta, sm, T0, opts) : null, lack = i => wideB && T[i] > sm[i] ? Math.min(T[i] - sm[i], Math.max(0, T[i] - wideB[i])) : T[i] - sm[i];
     const goal = GRID.map((f, i) => Math.max(-cutCap(f, maxCut), Math.min(cap(f), lack(i)))), done = new Set();
     const err = () => { const h = DSP.peqResponse(filters, GRID, fs); return h.map((v, i) => v - goal[i]); };
     const wsum = e => { let s = 0; e.forEach((v, i) => { if (inR[i]) s += (v > 0 ? v : v * 0.6) ** 2; }); return s; };
@@ -656,12 +682,13 @@
   function designFIR(meas, opts) {
     const fs = opts.fs || 48000, taps = opts.taps || 8192, maxBoost = opts.maxBoost ?? 3, maxCut = opts.maxCut ?? 15;
     const peq = autoPEQ(meas, { ...opts, maxFilters: 0, limit: 20000, natural: false });   // qui serve solo per obiettivo e zona corretta
-    const cap = capOf(opts, maxBoost, meas);
     const lo = peq.range[0], hi = peq.range[1];
     const sm = opts.isSub ? smooth(meas, opts.res || 3) : smoothHF(meas, opts.res || 6);
     // per gli aumenti conta la risposta lisciata a 1/2 ottava (media di potenza): un buco stretto (cancellazione, riflessione
     // sulla parete dietro o sul pavimento) lì quasi sparisce, quindi non si riempie; i tagli seguono invece i picchi veri
     const wide = smooth(meas, 2), wideB = smooth(meas, 1);   // nei bassi (sotto i 500 Hz) un'ottava intera: lì le cancellazioni sono più larghe
+    // e nei bassi si guarda la misura come resta dopo i tagli (vedi dopoTagli)
+    const resta = dopoTagli(meas, sm, peq.target, maxCut, opts), wideR = freno(meas, resta, sm.map((v, i) => { const k = opts.res ? 0 : versoAlti(GRID[i]); return v * (1 - k) + wideB[i] * k; }), peq.target, opts), cap = capOf(opts, maxBoost, meas, resta, nuovoBassi(opts) ? peq.target : null);
     // correzione desiderata sulla griglia, sfumata ai bordi dell'intervallo (in alto: al massimo +3 / -6 dB)
     // limite della correzione (di serie 500 Hz): sopra, il suono è soprattutto quello della cassa e del punto del microfono,
     // non della stanza, quindi non si tocca (sfumatura di mezza ottava). Zona morta: gli scarti piccoli restano come sono.
@@ -674,7 +701,7 @@
       const k = opts.isSub || opts.res ? 0 : hfW(f), ref = sm[i] * (1 - k) + wideB[i] * k;
       let want = (nat ? nat[i] : peq.target[i]) - ref;
       if (nat) want = Math.min(0, want);
-      else if (want > 0) want = Math.min(want, Math.max(0, peq.target[i] - (f < 500 ? wideB : k ? wideB : wide)[i]));
+      else if (want > 0) want = Math.min(want, Math.max(0, peq.target[i] - (f < 500 ? wideR : k ? wideB : wide)[i]));
       if (lim < 20000) want *= 1 - Math.min(1, Math.max(0, LOG2(f / lim) * 2 + 0.5));
       // zona morta morbida: sotto dz niente, sopra 2·dz correzione piena, in mezzo un raccordo (prima si toglieva dz a tutto:
       // un picco di 6 dB veniva tagliato di 5)

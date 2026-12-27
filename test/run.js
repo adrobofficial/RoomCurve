@@ -1625,3 +1625,26 @@ console.log('Importazione dei filtri: Q degli shelf, notch, separatore delle mig
   { const p = D.parsePEQ('Filter 1: ON PK Fc 100 Hz Gain -3.0 dB BW/60 20'); ok(!p.filters.length && p.skipped.length === 1, 'campana senza larghezza leggibile: segnalata, non inventata'); }
   { const p = D.normPreset({ ch: [{ peq: [{ type: 'lowshelf', f: 100, g: 6, q: 3 }] }] }); near(D.peqResponse(p.ch[0].peq, [100], fsr)[0], 3, 0.05, 'preset già salvati: gli shelf suonano come prima'); }
 }
+
+console.log('3.21 Bassi: un rimbombo non nasconde il calo accanto, e lo sblocco a 12 dB alza davvero');
+{
+  // stanza sulla curva piatta: rimbombo a 40 Hz, calo largo 3/4 d'ottava a 69 Hz (segnalazione 63: Mauro, solo stereo)
+  const Cl = require('../app/calmath.js'), Dl = require('../app/dsp.js'), Gl = Cl.GRID, at = f => Gl.findIndex(x => x >= f), fsl = 48000;
+  const gob = (f0, g, w) => f => g * 2 ** (-((2 * Math.log2(f / f0) / w) ** 2)), st = (...p) => Gl.map(f => p.reduce((a, q) => a + q(f), 0));
+  const b = { fs: fsl, custom: [{ f: 20, db: 0 }, { f: 20000, db: 0 }], deadband: 0.5, maxCut: 15, limit: 20000, fmin: 30, fmax: 20000, loSet: true, taps: 256, intero: true, low0: true, safe: true, maxBoost: 7 };
+  const fir = (m, o) => Cl.designFIR(m, { ...b, ...o }).correction, eq = (m, o) => Dl.peqResponse(Cl.autoPEQ(m, { ...b, maxFilters: 12, ...o }).filters, Gl, fsl), n = v => v.toFixed(1), i = at(69);
+  const cu = gob(40, 10, .5), calo6 = gob(69, -6, .75), calo10 = gob(69, -10, .75);
+  { const senza = fir(st(calo6)), con = fir(st(cu, calo6)); ok(con[i] > 3 && Math.abs(con[i] - senza[i]) < 1, `calo di 6 dB a 69 Hz: sale di ${n(con[i])} dB col rimbombo a 40 Hz e di ${n(senza[i])} senza`); ok(con[at(40)] < -8, `il rimbombo a 40 Hz scende di ${n(-con[at(40)])} dB`); }
+  { const a = fir(st(cu, calo10)), e = eq(st(cu, calo10)); ok(a[i] > 5 && e[i] > 4, `calo largo di 10 dB accanto a un rimbombo: FIR +${n(a[i])} dB, EQ +${n(e[i])} dB`); }
+  { const a = fir(st(cu, calo10), { maxBoost: 12, sblocco: true }), e = eq(st(cu, calo10), { maxBoost: 12, sblocco: true }), su = a.map((v, j) => v - Cl.safeCap(Gl[j]));
+    ok(a[at(75)] > 7.5 && e[at(75)] > 6.5, `sbloccato: a 75 Hz FIR +${n(a[at(75)])} dB, EQ +${n(e[at(75)])} dB (tetto ${n(Cl.safeCap(75))})`); ok(Math.max(...su) < 1e-6, 'sbloccato: mai oltre il tetto di quella frequenza'); }
+  for (const g of [-10, -20]) for (const w of [1 / 6, 1 / 3]) for (const f0 of [50, 69, 120]) for (const o of [{}, { maxBoost: 12, sblocco: true }]) { const m = st(cu, gob(f0, g, w)), a = fir(m, o)[at(f0)], e = eq(m, o)[at(f0)];
+    ok(a < 2.3 && e < 2.3, `buco stretto (${w < .2 ? '1/6' : '1/3'} d'ottava, ${-g} dB) a ${f0} Hz${o.sblocco ? ', sbloccato' : ''}: resta ai 2 dB (FIR ${n(a)}, EQ ${n(e)})`); }
+  { // stanze a caso: niente gradini al bordo dei buchi stretti. Gradino = quanto la correzione cambia fra due punti vicini (1/48 d'ottava) oltre il doppio di quanto cambia la misura
+    let z = 7919, su = 0, su12 = 0; const r = () => (z = z * 16807 % 2147483647) / 2147483647, u = (p, q) => p + (q - p) * r();
+    for (let k = 0; k < 30; k++) { const P = []; for (let j = 0; j < 12; j++) P.push(gob(25 * 2 ** u(0, 5.3), r() < .5 ? u(2, 12) : -u(2, 18), u(.12, 1))); const m = st(...P), s6 = Cl.smooth(m, 6);
+      const gr = c => { let x = 0; for (let j = 1; Gl[j] < 500; j++) x = Math.max(x, Math.abs(c[j] - c[j - 1]) - 2 * Math.abs(s6[j] - s6[j - 1])); return x; }; su = Math.max(su, gr(fir(m))); su12 = Math.max(su12, gr(fir(m, { maxBoost: 12, sblocco: true }))); }
+    ok(su < 2 && su12 < 2, `bordo dei buchi stretti senza gradini: al massimo ${su.toFixed(2)} dB, sbloccato ${su12.toFixed(2)}`); }   // 2 dB: quanto faceva già la 3.21.0 di serie; sbloccato arrivava a 4
+  { const v = { intero: false, low0: false }, a = fir(st(cu, calo10), v); ok(Math.abs(a[i] - 2) < .05 && JSON.stringify(a) === JSON.stringify(fir(st(cu, calo10), { ...v, sblocco: true })), 'misure di prima della 3.21: la correzione resta quella di prima'); }
+  { const s = o => fir(st(cu, calo10), { isSub: true, fmin: 20, ...o }); ok(JSON.stringify(s({})) === JSON.stringify(s({ sblocco: true })), 'canale del sub: non cambia'); }
+}
