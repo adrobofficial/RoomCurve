@@ -3,6 +3,28 @@
 All releases in one place, newest first. Full notes (English and Italian) are on the
 [Releases page](https://github.com/orlandinialle12/RoomCurve/releases).
 
+## 3.23.0 — 2026-12-28
+
+**Italiano**
+
+- **Aspetto nuovo, da strumento professionale**. Menu stretto a sinistra con otto voci e, in alto, una fascia sempre visibile: banco attivo, stato dell'audio, volume, muto, ingresso, formato, correzione, stato e livelli di ogni cassa. La calibrazione resta in quattro passi. Le funzioni ci sono tutte: l'Aiuto le cerca per nome e «Vai lì» apre la pagina giusta. I colori diversi per argomento sono ora una scelta in Opzioni.
+- **Un file rovinato non blocca più il programma**. Misure, progetti, preset e impostazioni si controllano a parte, con un pulsante per annullare, prima di toccare quello che c'è. La calibrazione di prima resta al sicuro e si rimette con un pulsante. Se RoomCurve si chiude male, quando lo riapri dice cosa stava facendo e propone di ripartire senza quel file, copiare l'errore o salvare il pacchetto debug: un solo file, senza password, audio o dati personali.
+- **Un punto con campioni persi non si salva più** (Stefano Barucchi). Se durante la misura con il rumore rosa la scheda perdeva qualche campione, il punto si salvava lo stesso con la curva sbagliata: in simulazione fino a 7 dB con 4 campioni persi e fino a 11 con 32. Ora RoomCurve se ne accorge e chiede di rifare solo quel punto. Le misure già salvate restano come sono. Un salto dentro lo sweep non si riconosce ancora.
+- **Rumore di fondo controllato fascia per fascia** (Stefano Barucchi). Alla fine di «Regola il volume» RoomCurve ascolta la stanza in silenzio per 2,5 secondi e dice se la misura è abbastanza sopra il rumore, o a quali frequenze non lo è: per esempio per il ronzio di un frigorifero o di una ventola. È solo un consiglio: non cambia il volume e non ferma la misura. Resta in silenzio fino alla fine. Sul Mac, con l'ingresso del sistema, resta il numero unico di prima.
+- **Ingresso ottico Toslink su RoomCurve OS** (Jordan Koehn), facoltativo e sperimentale: con una scheda USB CM6206 o simile RoomCurve riceve la musica stereo e il 5.1 in AC3 dal cavo ottico. Si installa a parte, con le istruzioni della guida, e nel programma per PC non cambia niente. Provato su una CM6206 vera. Se stacchi e riattacchi il cavo mentre suona un 5.1 può passare un colpo secco: fallo a volume basso. Dopo ogni avvio può mancare il primo secondo di musica stereo.
+- **Calibrazioni salvate**: filtri, livelli e ritardi restano identici se non tocchi niente. Non serve rifare la misura.
+- **Provata al computer**: prove automatiche, simulazioni e calcoli su misure vere. L'avviso sul rumore e quello sui campioni persi non sono ancora stati provati con schede e microfoni veri. Dicci come va da te.
+
+**English**
+
+- **New look, like a professional instrument**. A narrow left menu with eight entries and an always visible band at the top: active bank, audio status, volume, mute, input, format, correction, status and the level of every speaker. Calibration is still in four steps. All the functions are there: Help finds them by name and “Go there” opens the right page. Different colours for each topic are now a choice in Options.
+- **A broken file no longer freezes the program**. Measurements, projects, presets and settings are checked separately, with a button to cancel, before anything is touched. The previous calibration stays safe and can be put back with one button. If RoomCurve closes badly, when you reopen it it says what it was doing and offers to start without that file, copy the error or save the debug package: a single file, without passwords, audio or personal data.
+- **A point with lost samples is no longer saved** (Stefano Barucchi). If the sound card lost a few samples while measuring with pink noise, the point was saved anyway with the wrong curve: in simulation up to 7 dB with 4 lost samples and up to 11 with 32. Now RoomCurve notices it and asks you to repeat only that point. Measurements already saved stay as they are. A jump inside the sweep is not recognised yet.
+- **Background noise checked band by band** (Stefano Barucchi). At the end of “Set the volume” RoomCurve listens to the silent room for 2.5 seconds and says whether the measurement is far enough above the noise, or at which frequencies it is not: for example because of a humming fridge or a fan. It is only advice: it does not change the volume and does not stop the measurement. Stay quiet until the end. On the Mac, with the system input, the single number stays as before.
+- **Optical Toslink input on RoomCurve OS** (Jordan Koehn), optional and experimental: with a CM6206 USB card or similar, RoomCurve receives stereo music and AC3 5.1 from the optical cable. It is installed separately, with the instructions in the guide, and nothing changes in the PC program. Tested on a real CM6206. If you unplug and replug the cable while a 5.1 source is playing, a sharp click can get through: do it at low volume. After every start the first second of stereo music may be missing.
+- **Saved calibrations**: filters, levels and delays stay identical if you do not touch anything. There is no need to measure again.
+- **Tested on the computer**: automatic tests, simulations and calculations on real measurements. The noise message and the lost-samples check have not been tried yet with real sound cards and microphones. Tell us how it goes at your place.
+
 ## 3.22.2 — 2026-12-28
 
 **Italiano**
