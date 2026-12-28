@@ -10,6 +10,7 @@ require('./speaker-eq.js');
 require('./health.js');
 require('./sub-bench.js');
 require('./loudness-ab.js');
+require('./rumore.js');
 require('./art-matrix.js');
 require('./xover-opt.js');
 require('./headroom.js');
