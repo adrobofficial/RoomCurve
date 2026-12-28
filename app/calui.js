@@ -340,7 +340,15 @@ function recordAll(){if(macOn()){const j=RCMac.begin();return[{stop:()=>cancel?j
 /* ---------- regolazione automatica dei volumi ---------- */
 // Prima ascolta tutti i canali, poi sceglie il livello generale (fino a 0 dBFS) e quello di ogni cassa:
 // così con un microfono poco sensibile si alza il segnale di prova invece del guadagno del microfono.
-async function autoVolume(){if(busy)return;stopLevel();if(camOff()){msg=A.camMode()?'Con CamillaDSP il segnale di prova passa dalla correzione: avviala al passo Collega, poi premi di nuovo «Regola il volume».':'Con l\'uscita esclusiva o ASIO il segnale di prova passa dalla correzione: avviala al passo Collega, poi premi di nuovo «Regola il volume».';render();return}autoVol=true;busy=true;
+// rumore di fondo ascoltato alla fine di «Regola il volume», confrontato con la misura fascia per fascia. È solo un consiglio: il volume lo cambia chi misura
+let noiseB=null;
+function noiseSay(){const c=C(),r=busy?null:CAL.noiseCheck(noiseB,c.volRead);if(!r)return'';
+ if(!r.low.length)return`<p class="noisel ok">Rumore di fondo: la misura gli sta sopra di almeno ${r.min} dB in ogni fascia.</p>`;
+ const hz=r.low.map(f=>f<1000?Math.floor(f):f/1000+'k').join(', '),su=goalOf(c)<-28&&Object.keys(c.volRead).every(k=>c.volRead[k]==null||outDb(+k)<=-10);
+ return su?`<p class="noisel warn">Rumore di fondo vicino alla misura a ${hz} Hz: mancano circa ${r.miss} dB. Spegni ventole e condizionatori e chiudi le finestre; se non basta, scegli un «Volume delle prove» più forte.</p>`
+  :`<p class="noisel warn">Rumore di fondo vicino alla misura a ${hz} Hz: mancano circa ${r.miss} dB. Spegni ventole e condizionatori e chiudi le finestre; se non basta, alza un po' l'amplificatore e regola di nuovo il volume.</p>`;
+}
+async function autoVolume(){if(busy)return;stopLevel();if(camOff()){msg=A.camMode()?'Con CamillaDSP il segnale di prova passa dalla correzione: avviala al passo Collega, poi premi di nuovo «Regola il volume».':'Con l\'uscita esclusiva o ASIO il segnale di prova passa dalla correzione: avviala al passo Collega, poi premi di nuovo «Regola il volume».';render();return}autoVol=true;busy=true;noiseB=null;
  try{await openMics();const m=mics[0],c=C(),goal=goalOf(c),read={},RX=m.ans.map(()=>({})),lev=async(n,put)=>{const S=m.ans.map(()=>0);for(let j=0;j<n;j++){m.ans.forEach((a,q)=>{S[q]+=anLevel(a).rms});await sleep(120)}S.forEach((v,q)=>put(q,v/n))},Q=m.ans.map(()=>-150);
   if(m.ans.length>1)await lev(5,(q,v)=>{Q[q]=v});
   for(const k of chans()){if(cancel)break;msg=`Ascolto ${NAMES[k]}…`;paintVol();startLevel(k);await sleep(1400);
@@ -360,6 +368,11 @@ async function autoVolume(){if(busy)return;stopLevel();if(camOff()){msg=A.camMod
    :deaf.length?`Il microfono non ha sentito ${deaf.map(k=>A.LBL[k]).join(', ')}: controlla cavi e uscite di queste casse. Le altre sono state regolate.`
    :low.length?`Il microfono legge basso (${low.map(k=>A.LBL[k]).join(', ')}). Prima controlla che il volume di ingresso del microfono in Windows sia a 100: se è basso, l'impianto dovrebbe suonare troppo forte per compensare, e RoomCurve non spinge il segnale di prova sopra −6 dB. Con il microfono a 100, alza semmai un po' il volume dell'amplificatore. La misura riesce bene anche intorno a −45 dB.`
    :`Livelli a posto: tutti i canali arrivano al microfono intorno a ${goal} dB (segnale di prova a ${c.level} dB).`;
+  // due secondi e mezzo di silenzio, senza alcun suono: il rumore della stanza per fasce
+  // (sul Mac con l'ingresso del sistema la registrazione parte solo insieme a un suono: resta il numero unico qui accanto)
+  if(ok.length&&!cancel&&!macOn()){const dopo=msg;msg='Ascolto il rumore della stanza: resta in silenzio…';paintVol();await sleep(500);
+   try{const rec=recordAll()[0];for(let j=0;j<25&&!cancel;j++)await sleep(100);const o=await rec.stop();if(!cancel)noiseB=CAL.noiseBands(o.all&&o.all[m.ch||0]||o.data,o.fs||A.AC.sampleRate)}
+   catch(e){A.ev('warn','Rumore di fondo non letto: '+errMsg(e))}msg=dopo}
  }catch(e){msg=errMsg(e)}
  finally{stopLevel();busy=false;autoVol=false;cancel=false;A.measureEnd();A.save();render()}}
 
@@ -1645,7 +1658,7 @@ function wVol(){const c=C();
   <div class="vs"><input type="range" class="vert" min="-20" max="12" step="0.5" value="${chDb(k)}" data-v="ch" data-k="${k}" aria-label="Volume di prova ${NAMES[k]}"><div class="mbar vmeter"><i data-vm="${k}"></i><s></s></div></div>
   <output class="tc" data-o="${k}">${chDb(k)>0?'+':''}${chDb(k)} dB</output><button class="sm ${levelTest&&levelTest.ch===k?'act':''}" data-c="play" data-k="${k}" aria-label="Prova ${NAMES[k]}">${levelTest&&levelTest.ch===k?'■':'▶'}</button><span class="tc rd xp" data-r="${k}">${c.volRead[k]!=null?c.volRead[k]+' dB':'—'}</span>${subTrim(k)}</div>`;
  return`${audBox()}${exBox()}<div class="wzwrap sqw"><div class="sq"><div class="sqp"><span class="wzmic">${window.RCArt.mic((c.mics[0]||{}).orient)}</span><div class="sqt"><b>Volume del microfono</b><span class="wzmeter" title="Il livello deve restare tra le due linee: verde va bene, rosso è troppo alto, giallo è basso."><span class="mbar big"><i data-mm="0"></i><s></s></span><b class="tc" data-ml="0">—</b></span></div>${busy?'<button class="sqc warn" data-c="cancel">Annulla</button>':sqBtn('vol','Regola a mano')}</div>
-  <p class="wzline${/^Livelli a posto/.test(msg)?' good':/^(Alza il volume|Il microfono)/.test(msg)?' bad':''}" id="cMsg">${msgH(msg)}</p><p class="noisel" id="noiseL" aria-live="polite"></p>${busy?'':vpBox()}</div>
+  <p class="wzline${/^Livelli a posto/.test(msg)?' good':/^(Alza il volume|Il microfono)/.test(msg)?' bad':''}" id="cMsg">${msgH(msg)}</p><p class="noisel" id="noiseL" aria-live="polite"></p>${noiseSay()}${busy?'':vpBox()}</div>
   ${SQ.vol||busy?`<div class="wzvol"><div class="wzchs">${levelChannels().map(strip).join('')}</div>${busy?'':'<div class="wzrow"><button data-c="stop">Ferma il suono di prova</button></div>'}</div>`:''}</div>`}
 
 function wDis(){const c=C(),a=WZDIS[c.arr]||[ARR[c.arr].name,''],tot=ARR[c.arr].pts.length;
@@ -2036,7 +2049,7 @@ function vVol(){const c=C();const strip=(k)=>`<div class="strip"><div class="spk
   <div class="sep"></div>${levelChannels().map(strip).join('')}</div>
   <div class="row">${busy?'<button class="warn" data-c="cancel">Annulla</button>':vpBox()}<button data-c="stop">Ferma</button></div>
   <p class="note${grave()}" id="cMsg">${msgH(msg)}</p>
-  <p class="noisel" id="noiseL" aria-live="polite"></p><p class="note">Premi ▶ su ogni cassa: il microfono deve leggere tra <b>−45 e −18 dB</b> (0 è il massimo): la barra diventa <b class="ok">verde</b> tra le due linee verdi. <b style="color:var(--red)">Rossa</b> = troppo alto, abbassa; gialla = basso, alza il cursore Generale o l'amplificatore.</p></div>`}
+  <p class="noisel" id="noiseL" aria-live="polite"></p>${noiseSay()}<p class="note">Premi ▶ su ogni cassa: il microfono deve leggere tra <b>−45 e −18 dB</b> (0 è il massimo): la barra diventa <b class="ok">verde</b> tra le due linee verdi. <b style="color:var(--red)">Rossa</b> = troppo alto, abbassa; gialla = basso, alza il cursore Generale o l'amplificatore.</p></div>`}
 
 function vDis(){const c=C();
  return`<div class="disg"><div class="panel"><h3>Dove ti siedi</h3>
