@@ -26,7 +26,7 @@ assert.strictEqual(CAL.noiseBands(new Float32Array(1000), FS), null, 'registrazi
 const piatto = v => CAL.NOISE_F.map(() => v), con = (f, v) => { const b = piatto(-90); b[CAL.NOISE_F.indexOf(f)] = v; return b; };
 assert.deepStrictEqual(CAL.noiseCheck(piatto(-90), { 0: -38, 1: -38 }).low, [], 'stanza silenziosa: basta');
 { const r = CAL.noiseCheck(con(63, -55), { 0: -38, 1: -38 }); assert.deepStrictEqual(r.low, [63]); assert.strictEqual(r.miss, 6, "misura a -49 per ottava, rumore a -55: margine 6, ne mancano 6"); }
-{ const r = CAL.noiseCheck(con(1000, -52), { 0: -38, 1: -44 }); assert.deepStrictEqual(r.low, [1000]); assert(r.miss >= 16, 'conta la cassa più piano'); }
+{ const r = CAL.noiseCheck(con(1000, -52), { 0: -38, 1: -44 }); assert.deepStrictEqual(r.low, [1000]); assert.strictEqual(r.miss, 15, 'conta la cassa più piano: a -44 la misura è a -55 per ottava, il rumore a -52'); }
 assert.deepStrictEqual(CAL.noiseCheck(con(31.5, -50), { 0: -38, 1: -38 }).low, [], 'a 31 Hz senza sub non si giudica: la cassa può non arrivarci');
 assert.deepStrictEqual(CAL.noiseCheck(con(31.5, -50), { 0: -38, 1: -38, 3: -38 }).low, [31.5], 'col sub sì');
 { const b = con(63, -57), a = CAL.noiseCheck(b, { 0: -38 }), c = CAL.noiseCheck(b, { 0: -28 }); assert(a.low.length && !c.low.length, 'alzando le prove di 10 dB il rumore non dà più fastidio'); }
