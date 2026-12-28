@@ -70,16 +70,17 @@
      salto lo spostamento cambia a metà strada. analyze vede solo la media: la prende per una differenza di orologi e «corregge» tutta la registrazione, oppure
      non vede niente se il salto è verso la fine. In tutti e due i casi la curva è sbagliata di diversi dB. Qui si guarda lo spostamento un pezzo alla volta.
      Risultato: di quanti campioni cambia (0 = tempo regolare). I pezzi in cui i due periodi non si somigliano (rumore, salto proprio lì) non contano.
+     Si cerca entro mezzo P/n: se si sente una cassa sola (l'altra muta) il suo segnale si ripete ogni P/n, e la ripetizione sembrerebbe un salto enorme.
      Un salto proprio tra i due periodi li sposta di netto e da solo sembrerebbe una differenza di orologi: per questo si guarda anche l'ultimo quarto dell'assestamento */
   const PEZZI = 16, SIMILI = 0.5, SALTO = 2;   // SALTO, in campioni a 48 kHz: sopra, il punto si rifà (con 4 campioni persi la curva sbaglia già fino a 7 dB, con 1 circa 1 dB)
   function salto(rec, sf, S) {
-    const { P } = S, n = P / PEZZI, a0 = sf + SETTLE * P, A = spec(rec, a0, P), e = new Float64Array(2 * P + 1); for (let i = 0; i < 2 * P; i++) { const v = rec[a0 + i % P] || 0; e[i + 1] = e[i] + v * v; }
+    const { P } = S, n = P / PEZZI, a0 = sf + SETTLE * P, lim = Math.floor(P / (2 * S.n)), A = spec(rec, a0, P), e = new Float64Array(2 * P + 1); for (let i = 0; i < 2 * P; i++) { const v = rec[a0 + i % P] || 0; e[i + 1] = e[i] + v * v; }
     let mi = Infinity, ma = -Infinity;
     for (let w = -PEZZI / 4; w < PEZZI; w++) {   // sotto 0: fine dell'assestamento, un periodo prima di A invece che uno dopo
       const b0 = w < 0 ? a0 + w * n : a0 + P + w * n, m = ((w * n) % P + P) % P;
       const re = new Float64Array(P), im = new Float64Array(P); let eb = 0; for (let i = 0; i < n; i++) { const v = rec[b0 + i] || 0; re[m + i] = v; eb += v * v; }
       fft(re, im); for (let k = 0; k < P; k++) { const x = A.re[k] * re[k] + A.im[k] * im[k], y = A.im[k] * re[k] - A.re[k] * im[k]; re[k] = x; im[k] = y; } fft(re, im, true);
-      let q = 0; for (let i = 1; i < P; i++) if (re[i] > re[q]) q = i; const o = (m + q) % P, c = re[q] / Math.sqrt(eb * (e[o + n] - e[o]) + 1e-60); if (!(c > SIMILI)) continue;
+      let q = 0; for (let i = 1; i < P; i++) if ((i < lim || i > P - lim) && re[i] > re[q]) q = i; const o = (m + q) % P, c = re[q] / Math.sqrt(eb * (e[o + n] - e[o]) + 1e-60); if (!(c > SIMILI)) continue;
       const d = (q > P / 2 ? q - P : q) * (w < 0 ? -1 : 1); mi = Math.min(mi, d); ma = Math.max(ma, d);
     }
     return ma > mi ? ma - mi : 0;

@@ -1620,6 +1620,8 @@ const n20 = new Function('return {' + AJ3.slice(AJ3.indexOf("'3.16.20':{"), AJ3.
     ok(prendi(i => i < 160000 ? i : i - 32).bad === 'salto', '32 campioni ripetuti: il punto non si salva');
     for (const ppm of [0, 100, -500, 700]) { const A = prendi(i => i * (1 + ppm * 1e-6)); ok(!!A.ch, `orologi diversi (${ppm} ppm) senza salti: il punto si salva`); }
     ok(!!prendi(i => i < 40000 ? i : i + 64).ch, 'salto nel primo periodo, che non si usa: il punto si salva');
+    for (const [n2, sola] of [[2, 0], [2, 1], [6, 0], [6, 2]]) { const S2 = RG.make(48000, n2), y = RG.render(S2, sola, 0.5), rec = new Float32Array(y.length + 4800); let q0 = 7; for (let i = 0; i < rec.length; i++) { q0 = (q0 * 16807) % 2147483647; rec[i] = (i >= 700 ? 0.1 * y[i - 700] || 0 : 0) + (q0 / 2147483647 - 0.5) * 0.001; }
+      const A = RG.measure(rec, 0, S2); ok(!!A.ch, `${n2} casse, suona solo la ${sola + 1}: non è un salto (${A.bad || 'ok'}), così resta l'avviso della cassa che non si sente`); }
     ok((CU.match(/RCRighe\.measure\(/g) || []).length === 5 && (CU.match(/RCRighe\.analyze\(/g) || []).length === 1 && /r0=rgA\(data,first\),RG=SW\?r0:RCRighe\.measure\(/.test(CU), 'tutte le misure passano dal controllo dei salti, dopo aver scelto l\'ingresso del microfono'); }
   ok(!/makePink|swShort|data-v="sig"/.test(CU) && /data-v="segnale"/.test(CU) && /const swOn=\(\)=>C\(\)\.segnale==='sweep'/.test(CU), 'due segnali di misura: rumore rosa di Mauro (di serie) e sweep; quello rosa di prima non c\'è più');
   { // sweep: L e R una dopo l'altra con un salto di 3 ms in mezzo, poi insieme: la differenza letta è quella vera, come con il rumore rosa
