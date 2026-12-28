@@ -87,7 +87,7 @@ class ModeDetector:
         self._last_sync: Optional[int] = None
 
     def feed(self, chunk: bytes):
-        """Return (mode, hold). hold: a sync word was seen, wait before playing."""
+        """Return (mode, hold). hold: coded data may be passing, wait before playing."""
         data = self._tail + chunk
         base = self._pos - len(self._tail)
         i = data.find(IEC61937_SYNC_LE)
@@ -102,7 +102,10 @@ class ModeDetector:
         quiet = None if self._last_sync is None else self._pos - self._last_sync
         if self.mode == "ac3" and quiet > max(SYNC_GAP_BYTES, DEBOUNCE_CHUNKS * CHUNK_BYTES):
             self.mode = "pcm"
-        hold = self.mode == "pcm" and quiet is not None and quiet <= SYNC_GAP_BYTES
+        # The service may start in the middle of a burst, before any sync word:
+        # stay silent (128 ms) until one had the time to arrive.
+        waited = self._pos if quiet is None else quiet
+        hold = self.mode == "pcm" and waited <= SYNC_GAP_BYTES
         return self.mode, hold
 
 

@@ -28,7 +28,9 @@ def run(det, data):
     return [det.feed(data[i:i + size]) for i in range(0, len(data) - size + 1, size)]
 for offset in range(0, 4096, 97):
     det = w.ModeDetector()
-    assert all(r == ('pcm', False) for r in run(det, pcm_chunk * 20))
+    # silence only right after the start, then music passes
+    held = [r[1] for r in run(det, pcm_chunk * 20)]
+    assert held == [True] * 6 + [False] * 14, held
     out = run(det, b'\\0' * (offset * 4) + burst * 60)
     first = next(i for i, r in enumerate(out) if r[0] == 'ac3')
     assert first <= offset // w.CHUNK_FRAMES + 3, (offset, first)
@@ -38,6 +40,14 @@ for offset in range(0, 4096, 97):
     assert all(r[0] == 'ac3' or r[1] for r in out[start:]), offset
     back = run(det, pcm_chunk * 40)
     assert back[-1] == ('pcm', False) and [r[0] for r in back].index('pcm') <= w.DEBOUNCE_CHUNKS + 1
+# The service can start in the middle of a burst: the data before the first sync word must not be played as music.
+# 1536 frames between bursts for AC-3, 6144 for E-AC-3.
+for period in (1536, 6144):
+    long_burst = w.IEC61937_SYNC_LE + b'\\x01' * (period * 4 - 4)
+    for cut in range(1, period, 61):
+        out = run(w.ModeDetector(), long_burst[cut * 4:] + long_burst * (60 * 1536 // period))
+        assert all(r[0] == 'ac3' or r[1] for r in out), (period, cut)
+        assert out[-1] == ('ac3', False), (period, cut)
 # one stray sync word inside music does not switch the decoder
 det = w.ModeDetector()
 out = run(det, pcm_chunk * 3 + w.IEC61937_SYNC_LE + pcm_chunk * 40)
