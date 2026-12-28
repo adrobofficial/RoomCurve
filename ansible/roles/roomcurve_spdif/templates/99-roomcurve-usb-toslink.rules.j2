@@ -1,0 +1,8 @@
+# Managed by Ansible.
+# Give the dedicated RoomCurve user (member of the audio group) access to the
+# S/PDIF/Toslink playback and capture sound nodes without a desktop login.
+{% set spdif_ids = [roomcurve_spdif_usb_vendor_id ~ ':' ~ roomcurve_spdif_usb_product_id] + (roomcurve_spdif_extra_usb_ids | default([])) %}
+{% for id in spdif_ids %}
+{% set parts = id.split(':') %}
+SUBSYSTEM=="sound", ATTRS{idVendor}=="{{ parts[0] }}", ATTRS{idProduct}=="{{ parts[1] }}", GROUP="{{ roomcurve_audio_group }}", MODE="0660"
+{% endfor %}
