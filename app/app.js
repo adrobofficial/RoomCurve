@@ -524,7 +524,7 @@ function onEng(m){
    {const k=JSON.stringify([E.devs,E.asio,E.running,!!E.lost,D.eng.in,D.eng.out,D.eng.inName,D.eng.outName,D.eng.mode]);if(k!==onEng.devKey){onEng.devKey=k;if(window.__calRefresh)window.__calRefresh()}}
    if(!E.running&&D.eng.on&&D.eng.in&&(directAsio()?autoCheck().k==='ok':D.eng.out)&&E.wasRunning){E.autoTried=true;startEngine()}else tryAuto();break;
   case'outmap':if(E.st&&Array.isArray(m.outputMap))E.st.outputMap=m.outputMap;break;
-  case'status':{const r0=!!E.running;E.running=!!m.running;if(r0!==E.running&&window.__calAudio)window.__calAudio()}if(m.running){delete D.eng.outGuess;E.st=m;E.err='';const resumed=E.wasRunning&&E.lost;E.wasRunning=true;E.lost=false;if(camMode())camDefaults();else{D.eng.inName=m.input.name;if(m.input.id)D.eng.in=m.input.id;if(m.output.id)D.eng.out=m.output.id;if(m.output.mode!=='asio')D.eng.outName=m.output.name}save();if(!camMode())applyDSP();applyVol();if(resumed)toast('Scheda audio ricollegata: correzione ripresa');
+  case'status':{const r0=!!E.running;E.running=!!m.running;if(m.running)E.st=m;if(r0!==E.running&&window.__calAudio)window.__calAudio()}if(m.running){delete D.eng.outGuess;E.st=m;E.err='';const resumed=E.wasRunning&&E.lost;E.wasRunning=true;E.lost=false;if(camMode())camDefaults();else{D.eng.inName=m.input.name;if(m.input.id)D.eng.in=m.input.id;if(m.output.id)D.eng.out=m.output.id;if(m.output.mode!=='asio')D.eng.outName=m.output.name}save();if(!camMode())applyDSP();applyVol();if(resumed)toast('Scheda audio ricollegata: correzione ripresa');
     if(AC)sinkCtx(AC,measSink());if(TC){TC.close().catch(()=>{});TC=null}}else{LV.fill(0);LO.fill(0)}
    renderDevs();break;
   case'meters':E.m=m;autoProfile(m);window.RCStato&&window.RCStato.segnale(m);window.RCProva&&window.RCProva.misura(m);for(let i=0;i<8;i++){LV[i]=Math.max(lv(m.inp[i]),LV[i]-.06);LO[i]=Math.max(lv(m.outp[i]),LO[i]-.06);if(m.inp[i]>=0.989)CLIP.in[i]=1;if(m.outp[i]>=0.989)CLIP.out[i]=1}
@@ -683,7 +683,7 @@ function renderShell(){syncPreview();const sv=savedSlots(),cal=sv.length>0,xp=D.
  put('#volCurve',TRIAL?'':targetPicker(fp));{const e=$('#volCurve');e.hidden=!e.firstChild}window.RCStrada&&window.RCStrada.render();window.RCSchede&&window.RCSchede.apply()}
 function renderStatus(){if(!D)return;syncSlotKeys();syncVolumeKeys();renderAuto();renderShell();spkWarn();remotePush();queueMicrotask(()=>document.querySelectorAll('.top .info dd').forEach(d=>{if(d.id!=='iIn'&&d.id!=='iOut'&&d.title!==d.textContent)d.title=d.textContent}));if(location.hash==='#guida')renderChecklist();const p=curPreset(),r=E.running;
  $('#iEng').textContent=!E.ready?'non pronto':r?'attivo':'fermo';
- {const a=r?E.st.input.name:'—',o=r?E.st.output.name:'—';$('#iIn').textContent=shortDev(a);$('#iIn').title=a;$('#iOut').textContent=shortDev(o);$('#iOut').title=o}
+ {const s=r&&E.st||{},a=s.input?s.input.name:'—',o=s.output?s.output.name:'—';$('#iIn').textContent=shortDev(a);$('#iIn').title=a;$('#iOut').textContent=shortDev(o);$('#iOut').title=o}
  const pn=(PROFILES.find(x=>x[0]===D.profile)||PROFILES[0])[1];
  $('#iDsp').textContent=D.dsp.layout+(D.dsp.on?'':' · prima (senza EQ)');{const sw=$('.swapb');if(sw){const t=swapTarget();sw.disabled=!t;sw.title=t?'Passa a: '+(D.dsp.presets.find(p=>p.id===t)||{}).name:'Salva almeno 2 banchi per confrontarli'}}
  // calibrazione attiva: menu rapido con i banchi (e gli altri preset) nella barra in alto

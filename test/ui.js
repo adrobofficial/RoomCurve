@@ -608,7 +608,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       const w = ms => new Promise(r => setTimeout(r, ms)), out = {}, q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], see = e => !!(e && e.offsetParent);
       location.hash = '#calibrazione'; await w(900);
       out.bar = qa('#strada .stp button span').map(e => e.textContent); out.wzon = document.body.classList.contains('wzon');
-      out.shell = !!q('.side.shell #shMenu') && location.hash === '#calibrazione';
+      out.shell = !!q('.side.shell #lato') && location.hash === '#calibrazione';
       out.seen = [];
       for (const k of ['imp', 'mic', 'vol', 'dis', 'mis', 'fil', 'esp']) { window.__calGo(k); await w(500);
         const nx = q('#avanti .wznext'), b = nx && nx.getBoundingClientRect();
@@ -695,7 +695,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       window.__dspGraph(); await w(200);
       const cv = document.getElementById('dsGraph'), im = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), dpr = window.devicePixelRatio || 1;
       const rows = (r, g, b) => { const c = {}; for (let y = 40 * dpr | 0; y < cv.height - 30 * dpr; y++) for (let x = 50 * dpr | 0; x < cv.width; x++) { const i = (y * cv.width + x) * 4; if (im.data[i + 3] > 200 && Math.abs(im.data[i] - r) + Math.abs(im.data[i + 1] - g) + Math.abs(im.data[i + 2] - b) < 40) c[y] = (c[y] || 0) + 1; } return c; };
-      const n = o => Object.values(o).reduce((a, b) => a + b, 0), blu = rows(201, 86, 10), on = note(); A.D.dsp.firOff = true; window.__dspGraph(); await w(200); const off = note(); A.D.dsp.firOff = false;
+      const n = o => Object.values(o).reduce((a, b) => a + b, 0), blu = rows(140, 90, 52), on = note(); A.D.dsp.firOff = true; window.__dspGraph(); await w(200); const off = note(); A.D.dsp.firOff = false;
       return { theme: window.RC_THEME, dark: n(rows(100, 116, 139)), blueRows: Object.keys(blu).length, blue: n(blu), on, off };
     });
     ok(gr.theme === 'light' && gr.dark > 60, 'tema chiaro: la curva misurata si vede sul bianco (' + gr.dark + ' punti scuri)');
@@ -749,13 +749,13 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
         for (const [p, x] of [['#asioMapPanel', '#asioMapBox'], ['#testPanel', '#tBtns'], ['#refPanel', '#refBox']]) { await pg.click(p + ' > h3'); await pg.waitForTimeout(150); ok(await pg.isVisible(x), 'Input Semplice: ' + p + ' si apre'); }
         await pg.click('#outMore > summary'); await pg.waitForTimeout(150); ok(await pg.isVisible('#eMode'), 'Input Semplice: il collegamento si apre');
         await pg.evaluate(() => window.__app.renderDevs()); ok(await pg.isVisible('#tBtns') && await pg.isVisible('#eMode'), 'Input Semplice: quello che apri resta aperto');
-      } else ok(Object.entries(iv).every(([k, v]) => v || k === '#eMode' || k === '#asioMapBox' || k === '#tBtns' || k === '#refBox'), 'Collega: tutto in vista, collegamento e uscite ASIO sotto «Vedi i dettagli»; prova casse in Misura, riferimento in Volume ' + JSON.stringify(iv));
+      } else ok(Object.entries(iv).every(([k, v]) => v || k === '#eMode' || k === '#asioMapBox' || k === '#tBtns' || k === '#refBox' || k === '#bEng' /* sta in «Cambia», nella fascia */), 'Collega: tutto in vista, collegamento e uscite ASIO sotto «Vedi i dettagli»; prova casse in Misura, riferimento in Volume ' + JSON.stringify(iv));
       // Sinottico: le due colonne finiscono quasi insieme
       await pg.setViewportSize({ width: 1366, height: 900 }); await pg.evaluate(() => { location.hash = '#sinottico'; }); await pg.waitForTimeout(500);
       const sy = await pg.evaluate(() => { const c = [...document.querySelectorAll('.syncol')].map(e => e.getBoundingClientRect().height), ids = ['volRange', 'balRange', 'profRow', 'eAutoProf', 'tones', 'upOff', 'upAuto', 'volReg', 'bVib', 'sumMain', 'eInfo']; return { c, miss: ids.filter(i => !document.querySelector('#v-sinottico #' + i)), met: document.querySelectorAll('#v-sinottico .met .ch').length }; });
       ok(!sy.miss.length && sy.met === 16 && Math.min(...sy.c) / Math.max(...sy.c) > 0.75 /* con i caratteri larghi di alcuni Linux qualche nota va a capo */, L + ': Sinottico con tutte le funzioni e colonne piene ' + JSON.stringify(sy));
       // 3.16.21: volume una volta sola, pagina corta, volume e muto funzionano
-      const vo = await pg.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), q = s => [...document.querySelectorAll('#v-sinottico ' + s)].filter(e => e.offsetParent), n = ['[data-a="v-up"]', '[data-a="v-dn"]', '[data-a="mute"]', '#volRange'].map(s => q(s).length), A = window.__app, v0 = A.D.vol; document.activeElement && document.activeElement.blur(); q('[data-a="v-dn"]')[0].click(); await W(250); const v1 = A.D.vol, t1 = document.querySelector('#bigVol').textContent; q('[data-a="mute"]')[0].click(); await W(250); const m = A.D.mute, tm = document.querySelector('#bMute').textContent; q('[data-a="mute"]')[0].click(); await W(100); q('[data-a="v-up"]')[0].click(); await W(100); return { n, v0, v1, t1, m, tm, v2: A.D.vol, mu: A.D.mute, h: document.documentElement.scrollHeight }; });
+      const vo = await pg.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), q = s => [...document.querySelectorAll('#v-sinottico ' + s + ',#fascia ' + s)].filter(e => e.checkVisibility()), n = ['[data-a="v-up"]', '[data-a="v-dn"]', '[data-a="mute"]', '#volRange'].map(s => q(s).length), A = window.__app, v0 = A.D.vol; document.activeElement && document.activeElement.blur(); q('[data-a="v-dn"]')[0].click(); await W(250); const v1 = A.D.vol, t1 = document.querySelector('#bigVol').textContent; q('[data-a="mute"]')[0].click(); await W(250); const m = A.D.mute, tm = document.querySelector('#bMute').textContent; q('[data-a="mute"]')[0].click(); await W(100); q('[data-a="v-up"]')[0].click(); await W(100); return { n, v0, v1, t1, m, tm, v2: A.D.vol, mu: A.D.mute, h: document.documentElement.scrollHeight }; });
       ok(vo.n.join() === '1,1,1,1' && vo.v1 < vo.v0 && vo.m && /Muto attivo/.test(vo.tm) && !vo.mu && Math.abs(vo.v2 - vo.v0) < 1e-9 && vo.t1.includes(vo.v1.toFixed(1)), L + ': volume e muto una volta sola nel Sinottico, e funzionano ' + JSON.stringify(vo));
       ok(vo.h <= 1420 /* dalla 3.21.0 ci sono anche i banchi e il grafico di ingresso e uscita */, L + ': Volume, pagina non troppo lunga: ' + vo.h);
       ok(errs.length === 0, L + ': nessun errore: ' + errs.slice(0, 2).join(' | ')); await pg.close();

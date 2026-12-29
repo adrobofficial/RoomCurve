@@ -478,7 +478,7 @@ async function verify(){
   const weak=chs.filter(k=>chA[k].snr<25||chB[k].snr<25).map(k=>A.LBL[k]);
   msg=(v.score!=null?`Voto misurato al punto 1: senza correzione ${v.scoreBefore}, con la correzione ${v.score}. `:'')+(weak.length?'Verifica fatta, ma segnale debole su '+weak.join(', ')+': controlla volume e microfono.':'Verifica fatta: nel grafico "Tutte le casse" la linea spessa è la risposta misurata con la correzione.')+(vt&&vt.has0?' '+TR(`Misurato con la correzione: le casse arrivano entro ${vt.dA} ms e sono allo stesso livello entro ${vt.dL} dB (senza correzione: ${vt.dA0} ms e ${vt.dL0} dB).`):'');
   A.ev('info','Calibrazione: '+msg);A.toast('Verifica completata');
- }catch(e){msg='Errore nella verifica: '+e.message;A.ev('err',msg)}
+ }catch(e){msg='Errore nella verifica: '+e.message;A.ev('err',msg);RCDiario.errore('Verifica con il microfono',e);A.toast(msg)}
  finally{if(TC)TC.close().catch(()=>{});await verPure(false);busy=false;render()}}
 // quello che il banco fa davvero a ogni cassa (EQ e FIR, senza toni) contro quello che il microfono ha sentito: il giudizio lo dà verifica.js
 async function verGiudizio(v,chA,chB){const p=A.curPreset(),q=A.plainPreset(p),fs=+(p.firFs||p.calib&&p.calib.fs)||48000,fir=p.useFir&&!A.D.dsp.firOff?await A.loadFirOf(p):null,bm=!!(p.bm&&p.bm.on)&&!p.noSub,p0=M.positions[0],ch={};
@@ -2411,7 +2411,7 @@ function vEsp(){const c=C();if(!M||!measured().length){const n=A.savedSlots().le
  R=R||compute();
  const cp=A.curPreset(),T=window.RC_tr||((s)=>s);
  const vt=votoDi(),mz=cp.calib&&cp.calib.measured&&(!vt.n||cp.id===c.sourceSlotId)?cp.calib.measured:null;
- return`${sumHtml({...CAL.summary(R),scoreBefore:vt.b,scoreAfter:vt.a},{...(mz?{measured:mz}:{}),nome:votoNm(vt)},true)}${votoCon()}${verPanel()}<div class="ovg2 sav"><div class="savc"><div class="panel" data-s="1"><h3>Salva i filtri in un banco</h3>
+ return`${sumHtml({...CAL.summary(R),scoreBefore:vt.b,scoreAfter:vt.a},{...(mz?{measured:mz}:{}),nome:votoNm(vt)},true)}${busy||/^(Errore nella verifica|Verifica|Voto misurato)/.test(msg)?`<div class="panel verm"><p class="${/^Errore/.test(msg)?'bad':''}" id="cMsg">${msgH(msg)}</p><div class="prog"${busy?'':' hidden'}><i id="cProg" style="width:${progress*100}%"></i></div></div>`:''}${votoCon()}${verPanel()}<div class="ovg2 sav"><div class="savc"><div class="panel" data-s="1"><h3>Salva i filtri in un banco</h3>
   <p class="note" style="margin-top:0">Puoi tenere fino a 4 calibrazioni diverse (per esempio «Musica», «Cinema in casa», fase mista) e passare dall'una all'altra al volo per confrontarle.</p>
   ${[0,1,2,3].map(i=>{const s=c.slots[i],ok=s&&A.D.dsp.presets.some(p=>p.id===s.id),cur=ok&&A.D.dsp.cur===s.id;return`<div class="slotrow${cur?' cur':''}"><b>Banco ${i+1}${cur?' · attivo':ok?' · salvato':' · vuoto'}</b><span>${ok?`<input class="slotnm" data-c="slotnm" data-i="${i}" value="${esc(A.bankNm(slotName(i)))}" aria-label="Nome del banco ${i+1}" title="Scrivi un nome (es. Divano film) e premi Invio">`+'<small>'+new Date(s.date).toLocaleString('it-IT')+'</small>'+bassState(A.D.dsp.presets.find(p=>p.id===s.id)):'<small>libero: qui puoi salvare un\'altra calibrazione</small>'}</span><button class="pri" data-c="toslot" data-i="${i}">Salva qui</button>${ok&&!cur?`<button data-c="useslot" data-i="${i}">Attiva</button>`:''}</div>`}).join('')}
   </div>${histPanel()}${bkPanel()}</div>
