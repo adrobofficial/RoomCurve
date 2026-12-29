@@ -117,7 +117,7 @@ async function usaFile(m,cambia){const g0=selG,c0=copiaC(),D=A.D;let c1;
   M=m;R=null;mimoKey='';mimoRes=null;if(cambia)cambia(C());ensure();if(R1&&!(A.spkOn&&A.spkOn())){R=R1;avvisiFine(R);calcDate=M.date}else if(M&&measured().length)R=compute();
   D.precM=cera?1:0;await saveM();A.save();return true}
  catch(e){M=M0;mettiC(cp);selG=g0;R=null;mimoKey='';mimoRes=null;A.ev('err','file non usato: '+(e&&e.stack||e));try{await saveM();A.save()}catch(x){}RCCarica.rifiuta({err:RCMisure.errore('RC-FILE-09',[]),msg:String(e&&e.message||e)});return false}}
-async function rimettiPrima(){let d=null;try{const t=await A.X.loadBlob(PRIMA);d=t?JSON.parse(t):null}catch(e){}if(!d||!d.M){A.D.precM=0;A.save();A.toast('Non ci sono misure di prima da rimettere');return}
+async function rimettiPrima(){let d=null;try{const t=await A.X.loadBlob(PRIMA);d=t?JSON.parse(t):null}catch(e){}if(!d||!d.M){A.D.precM=0;A.save();RCLavoro.fatto({bad:1,t:'Non è cambiato niente',x:[],miss:['Non ci sono misure di prima da rimettere']});return}
  const c0=copiaC(),mie=RCMisure.calib(c0,{});if(await usaFile(d.M,()=>{mettiC({...d.c,...mie})}))A.toast('Rimesse le misure di prima')}
 async function toglieMisure(){const c0=copiaC();if(M&&measured().length)try{await A.X.saveBlob(PRIMA,JSON.stringify({M,c:c0}));A.D.precM=1}catch(e){}M=null;R=null;mettiC(RCMisure.calib(c0,{}));C().prima=false;C().step='mis';ensure();await saveM();A.save()}
 // dopo un blocco: si riparte senza il file che lo ha causato. Se c'è la copia di prima si rimette quella, altrimenti le misure aperte si mettono da parte

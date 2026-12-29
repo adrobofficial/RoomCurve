@@ -21,7 +21,7 @@
       ['fmt', T('Formato', 'Format', 'Format'), st ? `${segno || T('Silenzio', 'Silence', 'Stille')} · ${khz(st.input && st.input.rate || st.rate)}` : '—', st && st.input ? `${st.input.ch} ${T('canali', 'channels', 'Kanäle')} · ${khz(st.input.rate)}` : ''],
       ['corr', T('Correzione', 'Correction', 'Korrektur'), !corr ? T('Nessuna', 'None', 'Keine') : !on ? T('Spenta', 'Off', 'Aus') : filtro(), ''],
       ['st', T('Stato', 'Status', 'Status'), S[0], S[0]]];
-    const h = Q.map(([k, n, v, t]) => `<div data-q="${k}"${t ? ` title="${esc(t)}"` : ''}><span>${n}</span><b>${esc(v)}${k === 'st' ? `<i class="pst${S[1] === 1 ? ' ok' : S[1] ? '' : ' no'}"></i>` : ''}</b></div>`).join(''); if (e.__h !== h) { e.__h = h; e.innerHTML = h; }
+    const h = Q.map(([k, n, v, t]) => `<div data-q="${k}"${t ? ` title="${esc(t)}"` : ''}><span>${n}</span><b><em>${esc(v)}</em>${k === 'st' ? `<i class="pst${S[1] === 1 ? ' ok' : S[1] ? '' : ' no'}"></i>` : ''}</b></div>`).join(''); if (e.__h !== h) { e.__h = h; e.innerHTML = h; }
   }
 
   /* ---------- «Stato dei collegamenti» ---------- */

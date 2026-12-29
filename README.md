@@ -6,7 +6,7 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 
 <p align="center"><img src="docs/img/en-risultato.jpg" width="49%" alt="Listen step: room score before and after, with buttons to hear the difference before saving"> <img src="docs/img/en-misura.jpg" width="49%" alt="Measure step: drawing of the seat with the measurement points"></p>
 <p align="center"><img src="docs/img/en-posizione.jpg" width="49%" alt="Measure step: where you sit"> <img src="docs/img/en-ascolto.jpg" width="49%" alt="Volume page: volume, profiles and levels"></p>
-<p align="center"><sub>Version 3.23.0. Top: listen before and after, then save; measuring point by point (yellow = to do, green = done). Bottom: choice of the seat; everyday page with volume and profiles.</sub></p>
+<p align="center"><sub>Version 3.23.0. Top: listen before and after, then save; measuring point by point (lit = now, coloured = done). Bottom: choice of the seat; everyday page with volume and profiles.</sub></p>
 
 ⭐ **If RoomCurve is useful to you, a star on GitHub (top right) helps other people find it.** / *Se ti è utile, una stella su GitHub (in alto a destra) aiuta altri a trovarlo.*
 

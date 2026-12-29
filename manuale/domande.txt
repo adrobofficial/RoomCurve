@@ -124,7 +124,7 @@ de: Wie stelle ich den Pegel jedes Subwoofers ein?; nur den zweiten Sub absenken
 it: Dove metto il microfono?; dove va il microfono; dove metto microfono; posizione del microfono; a che altezza va il microfono; divano o poltrona; posso tenere il microfono in mano; serve un'asta; altezza dell'asta o del treppiede
 en: Where do I put the microphone?; where to put microphone; where does the microphone go; position of the microphone; how high should the microphone be; sofa or armchair; can I hold the microphone in my hand; do I need a stand; height of the stand or tripod
 de: Wohin stelle ich das Mikrofon?; wohin mit dem Mikrofon; Position des Mikrofons; auf welcher Höhe muss das Mikrofon sein; Sofa oder Sessel; darf ich das Mikrofon in der Hand halten; brauche ich ein Stativ; Höhe des Stativs
-> Metti il microfono sul punto giallo
+> Metti il microfono sul punto bianco
 it: Come misuro un punto?; rifare o cancellare un punto; sweep o rumore rosa; quanto dura la misura; ho spostato il divano o le casse: devo rimisurare
 en: How do I measure a point?; redo or delete a point; sweep or pink noise; how long does a measurement take; I moved the sofa or the speakers: do I measure again
 de: Wie messe ich einen Punkt?; einen Punkt wiederholen oder löschen; Sweep oder rosa Rauschen; wie lange dauert die Messung; Sofa oder Lautsprecher umgestellt: neu messen

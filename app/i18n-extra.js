@@ -1191,6 +1191,7 @@ Object.assign(window.RC_I18N_EN_EXTRA,{
 "progetto": "project",
 "preset": "preset",
 "copia completa": "full copy",
+"Non è cambiato niente": "Nothing has changed",
 "Dalla calibrazione: {} m più vicina della cassa più lontana (ritardo × 343 m/s). Scrivi la distanza vera per calcolare i ritardi da qui.": "From the calibration: {} m closer than the farthest speaker (delay × 343 m/s). Type the real distance to calculate the delays from here.",
 "Punto {}: {} suona di nuovo, controllo del tempo (è normale)…": "Point {}: {} plays again, timing check (this is normal)…",
 "Il computer ha perso un pezzo di audio durante la misura: chiudi i programmi che lo tengono occupato e riprova. Questa misura non è stata salvata.": "The computer lost a piece of audio during the measurement: close the programs that keep it busy and try again. This measurement was not saved."
@@ -1653,6 +1654,7 @@ Object.assign(window.RC_I18N_DE,{
 "progetto": "Projekt",
 "preset": "Preset",
 "copia completa": "vollständige Kopie",
+"Non è cambiato niente": "Es hat sich nichts geändert",
 "Dalla calibrazione: {} m più vicina della cassa più lontana (ritardo × 343 m/s). Scrivi la distanza vera per calcolare i ritardi da qui.": "Aus der Kalibrierung: {} m näher als der am weitesten entfernte Lautsprecher (Verzögerung × 343 m/s). Gib den echten Abstand ein, um die Verzögerungen hier zu berechnen.",
 "Punto {}: {} suona di nuovo, controllo del tempo (è normale)…": "Punkt {}: {} spielt noch einmal, Zeitprüfung (das ist normal)…",
 "Il computer ha perso un pezzo di audio durante la misura: chiudi i programmi che lo tengono occupato e riprova. Questa misura non è stata salvata.": "Der Computer hat während der Messung ein Stück Audio verloren: Schließe Programme, die ihn auslasten, und versuche es erneut. Diese Messung wurde nicht gespeichert."
