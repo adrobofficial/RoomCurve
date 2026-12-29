@@ -213,7 +213,7 @@
     backupCfg: tag => invoke('cfg-backup', tag),
     saveBlob: (n, t) => invoke('blob-save', n, t),
     loadBlob: n => invoke('blob-load', n),
-    saveText: async (n, t) => download(n, new Blob([String(t == null ? '' : t)], { type: 'text/plain;charset=utf-8' })) ? n : null,
+    saveText: async (n, t) => download(n, new Blob([String(t == null ? '' : t)], { type: /\.pdf$/.test(n) ? 'application/pdf' : 'text/plain;charset=utf-8' })) ? n : null,
     saveImage: async (n, d) => {
       const m = /^data:image\/png;base64,(.+)$/.exec(String(d || '')); if (!m) return false;
       return download(n, new Blob([bytesOfB64(m[1])], { type: 'image/png' })) ? n : false;

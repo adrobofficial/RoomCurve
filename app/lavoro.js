@@ -6,7 +6,7 @@
   'use strict';
   // azioni che lavorano: attributo -> nome -> cosa si legge mentre lavora
   const W = {
-    c: { fromrewmdat: 'Sto leggendo le misure di REW', fromrewwav: 'Sto leggendo le misure di REW', fromrewapi: 'Sto leggendo le misure da REW', import: 'Sto leggendo le misure', calfile: 'Sto leggendo il file del microfono',
+    c: { rapporto: 'Sto scrivendo il rapporto', fromrewmdat: 'Sto leggendo le misure di REW', fromrewwav: 'Sto leggendo le misure di REW', fromrewapi: 'Sto leggendo le misure da REW', import: 'Sto leggendo le misure', calfile: 'Sto leggendo il file del microfono',
       toslot: 'Sto salvando la correzione', geosave: 'Sto salvando la correzione', reopen: 'Sto riaprendo la calibrazione', bkrest: 'Sto ripristinando la versione di prima', export: 'Sto esportando le misure', rew: 'Sto esportando per REW', rewba: 'Sto esportando per REW',
       torew: 'Sto mandando le misure a REW', expfilt: 'Sto esportando i filtri', expsigma: 'Sto esportando i filtri', psave: 'Sto salvando il progetto', pload: 'Sto aprendo il progetto', saveimg: 'Sto salvando l\'immagine', copyimg: 'Sto copiando l\'immagine', cvexp: 'Sto esportando la curva', cvimp: 'Sto leggendo la curva' },
     a: { 'cfg-exp': 'Sto esportando la configurazione', 'copia-exp': 'Sto preparando la copia completa', 'copia-imp': 'Sto controllando la copia', 'copia-imp-go': 'Sto ripristinando la copia', 'copia-prima': 'Sto rimettendo com\'era prima', 'pr-exp-go': 'Sto esportando il preset', 'pr-imp': 'Sto leggendo il preset', 'cam-yml': 'Sto esportando la configurazione', 'help-pack': 'Sto preparando il pacchetto per l\'aiuto', 'ady-go': 'Sto scrivendo la curva nel file di Audyssey' },
