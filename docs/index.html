@@ -97,7 +97,9 @@ ul.lim{color:#c7cfd8;padding-left:20px;margin:18px 0 0}ul.lim li{margin:6px 0}
 .links2{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 @media(max-width:860px){.links2{grid-template-columns:1fr}}
 .links2 a{display:block;margin:6px 0}
-.vidw{max-width:820px;margin:30px auto 0}
+.vidw{max-width:820px;margin:44px auto 0;scroll-margin-top:80px}.vidw h3{font-size:22px;margin:0 0 14px;text-align:center}
+.vidl{display:flex;gap:8px;justify-content:center;margin:0 0 14px}.vidl button{background:var(--p2);border:1px solid var(--ln);color:var(--ink);border-radius:8px;min-height:40px;padding:0 18px;font:inherit;font-size:15px;cursor:pointer}.vidl button.on{border-color:var(--cue);color:#f3d79a}
+.vidy{font-size:14px;color:#c7cfd8;text-align:center;margin:12px 0 0}
 @media(max-width:560px){body{font-size:16px}.wrap{padding:0 16px}section{padding:42px 0}.btn{width:100%;justify-content:center}.hero p.lead{font-size:17px}.feat h3{font-size:21px}}
 [data-l]{display:none}html[lang=it] [data-l=it],html[lang=en] [data-l=en]{display:revert}
 </style>
@@ -150,7 +152,7 @@ ul.lim{color:#c7cfd8;padding-left:20px;margin:18px 0 0}ul.lim li{margin:6px 0}
       <li><span data-l="it">Controllo automatico di cavi e polarità nelle prime misure</span><span data-l="en">Automatic cable and polarity check in the first measurements</span></li></ul></div>
     <div class="card"><h3><i>②</i><span data-l="it">Correzione</span><span data-l="en">Correction</span></h3><ul>
       <li><span data-l="it">PEQ fino a 12 filtri per canale, oppure FIR a fase minima, mista (corregge anche il tempo dei bassi) o lineare</span><span data-l="en">PEQ up to 12 filters per channel, or minimum, mixed (also fixes bass timing) or linear-phase FIR</span></li>
-      <li><span data-l="it">Aumenti limitati (+3 dB predefinito): i buchi profondi non si riempiono</span><span data-l="en">Limited boosts (+3 dB by default): deep dips are left alone</span></li>
+      <li><span data-l="it">Aumenti limitati (al massimo +6 dB di serie): i buchi profondi non si riempiono</span><span data-l="en">Limited boosts (+6 dB at most by default): deep dips are left alone</span></li>
       <li><span data-l="it">Curve Musica, Da ascolto in casa, Automatica, piatta, curva X o la tua</span><span data-l="en">Music, In-home, Automatic, flat, X-curve or your own target</span></li></ul></div>
     <div class="card"><h3><i>③</i><span data-l="it">Bassi e casse</span><span data-l="en">Bass and speakers</span></h3><ul>
       <li><span data-l="it">Fino a 6 sub ottimizzati insieme; bassi coordinati (anche le altre casse aiutano il sub)</span><span data-l="en">Up to 6 subs optimised together; coordinated bass (other speakers help the sub)</span></li>
@@ -188,7 +190,10 @@ ul.lim{color:#c7cfd8;padding-left:20px;margin:18px 0 0}ul.lim li{margin:6px 0}
     <div class="step"><h3><span data-l="it">Scegli la curva</span><span data-l="en">Pick the curve</span></h3><p><span data-l="it">RoomCurve calcola i filtri e ti mostra il risultato previsto. Lo ascolti prima di salvarlo, poi puoi tenerne fino a 4.</span><span data-l="en">RoomCurve calculates the filters and shows the predicted result. You hear it before saving, and you can keep up to 4.</span></p></div>
     <div class="step"><h3><span data-l="it">Verifica e ascolta</span><span data-l="en">Check and listen</span></h3><p><span data-l="it">Una misura attraverso la correzione mostra il risultato vero. Poi Prima/Dopo allo stesso volume.</span><span data-l="en">A measurement through the correction shows the real result. Then Before/After at the same loudness.</span></p></div>
   </div>
-  <div class="vidw"><div class="vid"><video id="vid" preload="none" poster="img/it-poster.jpg" playsinline src="video/roomcurve-it.mp4"></video><button class="play" id="play" aria-label="Play"><span>▶</span></button></div></div>
+  <div class="vidw" id="tutorial"><h3><span data-l="it">Video tutorial: come si usa, dall'inizio alla fine</span><span data-l="en">Video tutorial: how to use it, from start to finish</span></h3>
+    <div class="vidl"><button data-vid="it">Italiano</button><button data-vid="en">English</button></div>
+    <div class="vid"><video id="vid" preload="none" poster="img/it-tutorial.jpg" playsinline src="video/tutorial-it.mp4"></video><button class="play" id="play" aria-label="Play"><span>▶</span></button></div>
+    <p class="vidy"><span data-l="it">11 minuti, con testi a schermo e musica.</span><span data-l="en">11 minutes, with on-screen text and music.</span> <a id="vidYt" href="https://youtu.be/SN-mxtC7uy8" target="_blank" rel="noopener"><span data-l="it">Guardalo su YouTube</span><span data-l="en">Watch it on YouTube</span></a></p></div>
 </div></section>
 
 <section id="funzioni"><div class="wrap">
@@ -305,6 +310,9 @@ ul.lim{color:#c7cfd8;padding-left:20px;margin:18px 0 0}ul.lim li{margin:6px 0}
   const os=/Win/i.test(pl+ua)?'win':/Mac|iPhone|iPad/i.test(pl+ua)?'mac':/Linux|X11/i.test(pl+ua)&&!/Android/i.test(ua)?'linux':'win';
   const T={it:{win:'Scarica per Windows',mac:'Scarica per Mac (Apple Silicon)',linux:'Scarica per Linux (AppImage)'},en:{win:'Download for Windows',mac:'Download for Mac (Apple Silicon)',linux:'Download for Linux (AppImage)'}};
   const F={win:'RoomCurve-Windows.exe',mac:'RoomCurve-Mac-AppleSilicon.dmg',linux:'RoomCurve-Linux.AppImage'};
+  // il tutorial segue la lingua del sito; i due pulsanti sopra il video la cambiano solo per il video
+  const YT={it:'SN-mxtC7uy8',en:'ydd0lZAYfbw'};
+  function video(l){const v=document.getElementById('vid');v.poster='img/'+l+'-tutorial.jpg';if(!v.src.endsWith('tutorial-'+l+'.mp4'))v.src='video/tutorial-'+l+'.mp4';document.getElementById('vidYt').href='https://youtu.be/'+YT[l];document.querySelectorAll('[data-vid]').forEach(b=>b.classList.toggle('on',b.dataset.vid===l))}
   function set(l){
     document.documentElement.lang=l;try{localStorage.setItem('rc-site-lang',l)}catch(e){}
     document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.set===l));
@@ -312,7 +320,7 @@ ul.lim{color:#c7cfd8;padding-left:20px;margin:18px 0 0}ul.lim li{margin:6px 0}
     ['dlMain','dlMain2'].forEach(id=>{document.getElementById(id).href=R+F[os]});
     document.getElementById('manual').href='https://github.com/orlandinialle12/RoomCurve/raw/main/docs/'+(l==='it'?'Manuale%20RoomCurve.pdf':'RoomCurve%20Manual.pdf');
     document.querySelectorAll('img[data-src]').forEach(i=>{i.src='img/'+l+'-'+i.dataset.src+'.jpg'});
-    {const v=document.getElementById('vid');if(v&&v.paused){v.poster='img/'+l+'-poster.jpg';if(!v.src.endsWith('roomcurve-'+l+'.mp4'))v.src='video/roomcurve-'+l+'.mp4'}}
+    {const v=document.getElementById('vid');if(v&&v.paused&&!v.currentTime)video(l)}
     document.title=l==='it'?'RoomCurve · correzione acustica della stanza, gratis':'RoomCurve · free room correction';
   }
   let l='en';try{l=localStorage.getItem('rc-site-lang')||((navigator.language||'').startsWith('it')?'it':'en')}catch(e){}
@@ -321,6 +329,7 @@ ul.lim{color:#c7cfd8;padding-left:20px;margin:18px 0 0}ul.lim li{margin:6px 0}
   // versione attuale da GitHub
   fetch('https://api.github.com/repos/orlandinialle12/RoomCurve/releases/latest').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.tag_name){const v=j.tag_name.replace(/^v/,'');['ver','ver2'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=v})}}).catch(()=>{});
   const pb=document.getElementById('play'),vd=document.getElementById('vid');if(pb)pb.onclick=()=>{pb.remove();vd.controls=true;vd.play()};
+  document.querySelectorAll('[data-vid]').forEach(b=>b.addEventListener('click',()=>{const suona=!vd.paused;video(b.dataset.vid);if(suona)vd.play()}));
   // carosello
   const tr=document.getElementById('track'),dots=[...document.querySelectorAll('#dots i')],n=dots.length;
   const idx=()=>Math.round(tr.scrollLeft/tr.clientWidth);
