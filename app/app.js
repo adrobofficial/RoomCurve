@@ -558,7 +558,7 @@ function onEng(m){
   case'status':{const r0=!!E.running;E.running=!!m.running;if(m.running)E.st=m;if(r0!==E.running&&window.__calAudio)window.__calAudio()}if(m.running){delete D.eng.outGuess;E.st=m;E.err='';const resumed=E.wasRunning&&E.lost;E.wasRunning=true;E.lost=false;if(camMode())camDefaults();else{D.eng.inName=m.input.name;if(m.input.id)D.eng.in=m.input.id;if(m.output.id)D.eng.out=m.output.id;if(m.output.mode!=='asio')D.eng.outName=m.output.name}save();if(!camMode())applyDSP();applyVol();if(resumed)toast('Scheda audio ricollegata: correzione ripresa');
     if(AC)sinkCtx(AC,measSink());if(TC){TC.close().catch(()=>{});TC=null}}else{LV.fill(0);LO.fill(0)}
    renderDevs();break;
-  case'meters':E.m=m;autoProfile(m);window.RCStato&&window.RCStato.segnale(m);window.RCProva&&window.RCProva.misura(m);for(let i=0;i<8;i++){LV[i]=Math.max(lv(m.inp[i]),LV[i]-.06);LO[i]=Math.max(lv(m.outp[i]),LO[i]-.06);if(m.inp[i]>=0.989)CLIP.in[i]=1;if(m.outp[i]>=0.989)CLIP.out[i]=1}
+  case'meters':E.m=m;window.RCDiaMis&&window.RCDiaMis.motore(m);autoProfile(m);window.RCStato&&window.RCStato.segnale(m);window.RCProva&&window.RCProva.misura(m);for(let i=0;i<8;i++){LV[i]=Math.max(lv(m.inp[i]),LV[i]-.06);LO[i]=Math.max(lv(m.outp[i]),LO[i]-.06);if(m.inp[i]>=0.989)CLIP.in[i]=1;if(m.outp[i]>=0.989)CLIP.out[i]=1}
    if(m.up!==E.up){E.up=m.up;$('#upBadge').hidden=!m.up}break;
   case'upmix':E.up=m.active;$('#upBadge').hidden=!m.active;break;
   // i ripieghi (ASIO -> esclusivo -> condiviso) arrivano prima dello stato "attivo": restano visibili finché la correzione va

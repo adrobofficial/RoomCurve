@@ -758,6 +758,33 @@ public sealed class Engine : IDisposable
         return ok;
     }
 
+    // autoverifica: una misura intera non resta mai senza audio, neanche se Windows consegna i pacchetti ogni 62 ms (timer grosso), se si ferma 80 ms o con
+    // orologi diversi; e quando un buco c'è davvero i contatori dicono se viene dal motore o dalla sorgente
+    public static bool MisuraSelfTest(Action<string> say)
+    {
+        bool ok = true; void Check(bool c, string m) { say((c ? "ok  " : "NO  ") + m); if (!c) ok = false; }
+        (int buchi, System.Text.Json.JsonElement d) Run(int fs, double ogni, int blocco, double ppm, int seme, double fermo = 0, double zeriMs = 0)
+        {
+            var e = new Engine(_ => { }) { inCh = 2, inRate = fs, outRate = fs, inMap = new[] { 0, 1 }, outMap = new[] { 0, 1 }, outBase = new[] { 0, 1 }, outCh = 2, target = Math.Max(2048, (int)(fs * 0.060)), rs = new SincResampler(1) };
+            GraphConfig Cfg(bool m) { var c = new GraphConfig { Layout = 2, Upmix = "off", BmOn = false, Bypass = true, Measuring = m, Ch = new ChannelConfig[Graph.CH] }; for (int k = 0; k < Graph.CH; k++) c.Ch[k] = new ChannelConfig(); return c; }
+            e.SetConfig(Cfg(false)); e.Running = true; var r = new Random(seme); double fase = r.NextDouble() * 0.01, giro = r.NextDouble() * 0.06, fi = fs * (1 + ppm * 1e-6); long dati = 0; int pk = fs / 100, buchi = 0; bool mis = false, giu = false, fermato = false; var dst = new float[blocco * 2];
+            for (long n = 0; ; n++)
+            {
+                double t = n * (double)blocco / fs; if (t > 9) break;
+                while (giro <= t) { long tot = (long)((giro + fase) * fi / pk) * pk; int f = (int)(tot - dati); if (f > 0) { var b = new byte[f * 8]; var x = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(b.AsSpan()); for (int i = 0; i < f; i++) x[2 * i] = x[2 * i + 1] = zeriMs > 0 && dati + i > 5L * fs && dati + i < 5L * fs + zeriMs * fs / 1000 ? 0 : 0.1f; dati = tot; e.OnData(null, new WaveInEventArgs(b, b.Length)); } giro += ogni / 1000; if (fermo > 0 && !fermato && giro > 4) { fermato = true; giro += fermo / 1000; } }
+                if (!mis && t >= 1) { mis = true; e.SetConfig(Cfg(true)); }
+                e.Render(dst, blocco, 2); if (t > 2) for (int i = 0; i < blocco; i++) { bool z = Math.Abs(dst[2 * i] - 0.1f) > 0.02f; if (z && !giu) buchi++; giu = z; }
+            }
+            var o = System.Text.Json.JsonSerializer.SerializeToElement(e.Meters()).GetProperty("mis"); e.Running = false; return (buchi, o);
+        }
+        foreach (var (fs, bl) in new[] { (48000, 256), (48000, 480), (48000, 2048), (44100, 441), (96000, 512) })
+        { int tot = 0; foreach (double og in new[] { 10.0, 15.6, 50, 62.5 }) for (int s = 0; s < 3; s++) { var x = Run(fs, og, bl, s == 1 ? 150 : s == 2 ? -150 : 0, s + 1); tot += x.buchi + x.d.GetProperty("vuote").GetInt32(); } Check(tot == 0, $"misura a {fs} Hz, blocchi da {bl}: pacchetti ogni 10, 16, 50 e 62 ms, nessun buco"); }
+        var h = Run(48000, 10, 256, 0, 3, 80); Check(h.buchi == 0, "misura: il computer si ferma 80 ms, il suono non si interrompe");
+        var v = Run(48000, 10, 256, 0, 3, 400); Check(v.buchi > 0 && v.d.GetProperty("vuote").GetInt32() == 1 && v.d.GetProperty("mancantiMs").GetDouble() > 50, $"fermo 400 ms: il motore dice che è rimasto senza audio ({v.d.GetProperty("mancantiMs")} ms)");
+        var q = Run(48000, 10, 256, 0, 3, 0, 20); Check(q.d.GetProperty("buchiSorgente").GetInt32() == 1 && q.d.GetProperty("vuote").GetInt32() == 0, "suono già bucato: i contatori danno la colpa alla sorgente, non al motore");
+        return ok;
+    }
+
     // autoverifica: con la correzione spenta e la stessa frequenza i campioni escono uguali a come sono entrati, bit per bit
     public static bool BypassSelfTest(Action<string> say)
     {
