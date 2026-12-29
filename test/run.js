@@ -1732,6 +1732,6 @@ console.log('3.21 Bassi: un rimbombo non nasconde il calo accanto, e lo sblocco 
   ok(po({ bridge: true, chunksize: 4096 }).chunksize === 4096, 'bridge attivo: un valore più alto resta com\'è');
   ok(po({ chunksize: 4096 }).chunksize === 4096, 'senza bridge: 4096 resta 4096');
   const A = fs.readFileSync(path.join(__dirname, '../app/app.js'), 'utf8'), CE = fs.readFileSync(path.join(__dirname, '../app/camengine.js'), 'utf8');
-  ok(/cam:\{[^}]*bridge:false/.test(A) && /id="cBridge"/.test(A) && /t\.id==='cBridge'/.test(A), 'UI: opzione bridge Toslink, spenta di serie');
+  ok(/cam:\{[^}]*bridge:false/.test(A) && /id="cChunk" class="nofull"/.test(A) && /t\.id==='cChunk'/.test(A) && /Chunksize/.test(A) && /<span style="color:var\(--mu\)">\(meno ritardo, possibili interruzioni\)<\/span>/.test(A), 'UI: Chunksize 1024/2048, 2048 di serie, nota grigia senza etichetta duplicata');
   ok(/bridge: !!s\.bridge/.test(CE), 'CamillaDSP: il flag bridge arriva a pulseOpts');
 }

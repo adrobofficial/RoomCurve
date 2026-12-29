@@ -1781,5 +1781,5 @@ Object.assign(window.RC_I18N_DE,{
 "L'installazione di VB-CABLE non è partita: riprova, oppure scaricalo a mano dal sito ufficiale.": "Die Installation von VB-CABLE ist nicht gestartet: Versuche es noch einmal oder lade es selbst von der offiziellen Seite.",
 "Controllo le schede audio…": "Soundkarten werden geprüft…",
 });
-Object.assign(window.RC_I18N_EN_EXTRA, {"Ingresso Toslink: blocchi da 1024 (meno ritardo, possibili interruzioni)": "Toslink input: 1024-frame blocks (lower latency, possible dropouts)"});
-Object.assign(window.RC_I18N_DE, {"Ingresso Toslink: blocchi da 1024 (meno ritardo, possibili interruzioni)": "Toslink-Eingang: 1024er-Blöcke (geringere Latenz, mögliche Aussetzer)"});
+Object.assign(window.RC_I18N_EN_EXTRA, {"(meno ritardo, possibili interruzioni)": "(lower latency, possible dropouts)"});
+Object.assign(window.RC_I18N_DE, {"(meno ritardo, possibili interruzioni)": "(geringere Latenz, mögliche Aussetzer)"});
