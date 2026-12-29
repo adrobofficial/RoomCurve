@@ -185,10 +185,8 @@ function spkWarn(){const b=$('#spkWarn');if(!b||!D)return;const p=curPreset(),no
 // I ritocchi in meno (pareggio fra banchi, Livello, StanzaEQ) si tolgono dopo il volume massimo: prima, col volume a 0 dB, non facevano niente. Quelli in più non passano mai quel massimo
 // regolazioni del suono (StanzaEQ, di Mauro Ottonello): livelli con e senza correzione, mai durante una misura e mai sopra il volume massimo di sicurezza
 const stzTrim=()=>E.measuring||E.prova||E.plain?0:window.RCStanza.trim(D.stz,!!D.dsp.on,D.vol,vmax());
-// quanto possono alzare gli effetti accesi: anche questo è un volume massimo, così non serve nessun limitatore che schiacci la musica
-const stzTop=()=>E.measuring||E.prova||E.plain||!D.dsp.on||!stzWin()?0:window.RCStanza.margin(D.stz);
-const outVol=()=>{const t=stzTrim(),x=stzTop(),old=soundPreset().tetto!==true,r=slotTrim()+toneLvl(),v=D.vol,o=D.vol+abOff()+slotTrim()+toneLvl()-HR-spkHR();if(old&&!x)return t?o+t:o;
- const h=HR+x+(!old&&D.dsp.layout[0]==='2'?3.0103:0);if(old)return Math.min(o+t,-h);return(v>0?v-h:Math.min(v+Math.max(r,0)+Math.max(t,0),-h))+Math.min(r,0)+Math.min(t,0)+abOff()-spkHR()};
+const outVol=()=>{const t=stzTrim(),old=soundPreset().tetto!==true,r=slotTrim()+toneLvl(),v=D.vol,o=D.vol+abOff()+slotTrim()+toneLvl()-HR-spkHR();if(old)return t?o+t:o;
+ const h=HR+(D.dsp.layout[0]==='2'?3.0103:0);return(v>0?v-h:Math.min(v+Math.max(r,0)+Math.max(t,0),-h))+Math.min(r,0)+Math.min(t,0)+abOff()-spkHR()};
 function goDsp(){location.hash='#dsp'}
 // Il comando immediato e la configurazione differita devono usare lo stesso
 // livello. In misura conserviamo le attenuazioni, senza amplificare il segnale.
@@ -262,7 +260,7 @@ async function compile(){
  return window.RCStanza.apply(DSP.engineConfig(p,{spkB64,art:true,layout:D.dsp.layout,fs,dspOn:D.dsp.on,lip:E.measuring||inProva()?0:lipMs(),...engineVolume(),firB64:fir?fir.map(a=>a?b64f(a):null):null,bypass:(E.measuring&&viaVirt())||!!E.prova,measuring:(E.measuring&&viaVirt())||!!E.verPure,   // il motore tiene fermo l'orologio (ClockReg in Engine.cs): gli arrivi delle casse restano veri
   
   // misura di un sub in più: il segnale LFE va solo a lui, sull'uscita scelta in Calibra
-  bypassSub:E.measSub||0,subOut:E.measSub&&D.calib.subs&&D.calib.subs.out?[[D.calib.subs.out[E.measSub-8],E.measSub]]:undefined}),E.plain?null:D.stz,{fs,windows:stzWin(),b64:b64f})}
+  bypassSub:E.measSub||0,subOut:E.measSub&&D.calib.subs&&D.calib.subs.out?[[D.calib.subs.out[E.measSub-8],E.measSub]]:undefined}),E.plain||E.measuring||E.prova?null:D.stz,{fs,windows:stzWin(),b64:b64f})}
 // motore: quello di Windows (engine/*.cs) oppure CamillaDSP (camengine.js), stessi comandi ed eventi
 let PLAT='win32';
 const camMode=()=>!!D&&D.eng.kind==='camilla';

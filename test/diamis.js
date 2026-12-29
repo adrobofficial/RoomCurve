@@ -8,7 +8,7 @@ ok(g({ ...bene, piene: 1 }, {}).dove === 'motore', 'riserva troppo piena e butta
 ok(g({ ...bene, buchiSorgente: 2 }, { salto: 9 }).dove === 'sorgente', 'suono già bucato alla scheda virtuale: strappo vero prima del motore');
 ok(g({ ...bene, saltiCattura: 1 }, {}).dove === 'sorgente' && g(bene, {}, { interruzioni: 2 }).dove === 'sorgente', 'pezzi persi dalla cattura o dalla finestra: strappo vero prima del motore');
 { const x = g({ ...bene, tardi: 2 }, { salto: 9 }); ok(x.dove === 'scheda' && x.vero === null, 'scheda in ritardo e campioni persi: probabile, non sicuro'); }
-ok(g({ ...bene, tardi: 1 }, {}).dove === 'regolare', 'un ritardo da solo, con la misura buona, non è un problema');
+ok(g({ ...bene, tardi: 1 }, {}).dove === 'scheda', 'la scheda ha saltato un pezzo: si dice anche se la misura è riuscita');
 { const x = g(bene, { salto: 9 }); ok(x.dove === 'microfono' && x.vero === false, 'motore pulito e campioni persi: si è perso in registrazione'); }
 ok(g(bene, { gap: 'drain timeout' }).dove === 'microfono' && g(bene, { vuotoMs: 12 }).dove === 'microfono', 'buco nella registrazione: microfono');
 { const x = g(null, { salto: 9 }); ok(x.dove === 'nonso' && x.vero === null, 'senza i contatori del motore non si inventa la causa'); }

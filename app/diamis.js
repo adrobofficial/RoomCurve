@@ -9,7 +9,7 @@
   const FR = {
     motore: 'Il suono si è interrotto davvero: il motore audio è rimasto senza audio da mandare alla scheda.',
     sorgente: 'Il suono si è interrotto davvero, prima del motore: è arrivato già bucato alla scheda virtuale.',
-    scheda: 'Probabile interruzione vera: la scheda ha chiesto l\'audio in ritardo.',
+    scheda: 'Probabile interruzione vera: la scheda d\'uscita ha saltato un pezzo di audio.',
     microfono: 'Dal motore il suono è uscito intero: i campioni mancano nella registrazione del microfono.',
     nonso: 'Con questo collegamento RoomCurve non può vedere se il suono è uscito intero.',
     regolare: 'Suono e registrazione regolari.'
@@ -20,7 +20,7 @@
     const perso = !!(r.salto || r.gap || r.vuotoMs >= 1);
     if (m && (m.vuote > 0 || m.piene > 0)) return { dove: 'motore', vero: true };
     if ((m && (m.buchiSorgente > 0 || m.saltiCattura > 0)) || p.interruzioni > 0) return { dove: 'sorgente', vero: true };
-    if (m && m.tardi > 0 && perso) return { dove: 'scheda', vero: null };
+    if (m && m.tardi > 0) return { dove: 'scheda', vero: null };
     if (perso) return m ? { dove: 'microfono', vero: false } : { dove: 'nonso', vero: null };
     return { dove: 'regolare', vero: false };
   }

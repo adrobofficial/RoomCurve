@@ -688,8 +688,8 @@ public sealed class Engine : IDisposable
     sealed class Conta
     {
         static readonly double Tk = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-        public int piene; int vuote, buchi, tardi; long mancanti, zeri, buchiN; int min, partenza; bool via, attesa; long ultima; double maxGiro, maxLav, lav, tot, per;
-        public void Azzera() { piene = vuote = buchi = tardi = 0; mancanti = zeri = buchiN = 0; min = int.MaxValue; partenza = 0; via = attesa = false; ultima = 0; maxGiro = maxLav = lav = tot = per = 0; }
+        public int piene; int vuote, buchi, tardi; long mancanti, zeri, buchiN; int min, partenza; bool via, attesa; long ultima; double maxGiro, maxLav, lav, tot, per; double dato, fin, finMin, primaMin, persiMs; long inizio;
+        public void Azzera() { piene = vuote = buchi = tardi = 0; mancanti = zeri = buchiN = 0; min = int.MaxValue; partenza = 0; via = attesa = false; ultima = 0; maxGiro = maxLav = lav = tot = per = 0; dato = fin = persiMs = 0; finMin = primaMin = double.MaxValue; inizio = 0; }
         public void Pronto(int a) { if (partenza == 0) partenza = a; via = true; attesa = false; }
         public void Livello(int a) { if (a < min) min = a; }
         public void Vuota(bool suono) { min = 0; if (suono) { vuote++; attesa = true; } }
@@ -704,13 +704,17 @@ public sealed class Engine : IDisposable
         public void Scheda(long t0, int frames, double fs)
         {
             long t = System.Diagnostics.Stopwatch.GetTimestamp(); double p = frames * 1000.0 / Math.Max(1, fs), l = (t - t0) * Tk; per = p; lav += l; tot += p; if (l > maxLav) maxLav = l;
-            if (ultima != 0) { double g = (t0 - ultima) * Tk; if (g > maxGiro) maxGiro = g; if (g > p * 2 + 3) tardi++; } ultima = t0;
+            if (ultima != 0) { double g = (t0 - ultima) * Tk; if (g > maxGiro) maxGiro = g; } ultima = t0;
+            // la scheda consuma l'audio al suo passo: se salta un pezzo, da lì in poi il tempo trascorso resta avanti rispetto all'audio chiesto. Molti driver chiedono
+            // a raffiche, quindi si guarda il valore più basso di ogni mezzo secondo e non la singola richiesta: così una raffica non sembra un buco
+            if (inizio == 0) inizio = t0; double r = (t0 - inizio) * Tk - dato; dato += p; if (r < finMin) finMin = r; fin += p;
+            if (fin >= 500) { if (primaMin != double.MaxValue && finMin - primaMin > Math.Max(1.5, p * 0.4)) { tardi++; persiMs += finMin - primaMin; } primaMin = finMin; finMin = double.MaxValue; fin = 0; }
         }
         public object Dati(Engine e)
         {
             var c = e.cap?.Conti() ?? default; double r = 1000.0 / Math.Max(1, e.inRate); static double R(double v) => Math.Round(v, 1);
             return new { vuote, mancantiMs = R(mancanti * 1000.0 / Math.Max(1, e.outRate)), piene, riservaMs = R(partenza * r), minimoMs = R(min == int.MaxValue ? 0 : min * r), buchiSorgente = buchi, buchiMs = R(buchiN * r),
-                pausaMs = R(c.pausa), paccoMs = R(c.pacco), saltiCattura = c.salti, persiCattura = c.persi, evento = e.cap?.Evento ?? false, bloccoMs = R(per), giroMs = R(maxGiro), tardi, lavoroMs = Math.Round(maxLav, 2), carico = R(tot > 0 ? 100 * lav / tot : 0) };
+                pausaMs = R(c.pausa), paccoMs = R(c.pacco), saltiCattura = c.salti, persiCattura = c.persi, evento = e.cap?.Evento ?? false, bloccoMs = R(per), giroMs = R(maxGiro), tardi, persiScheda = R(persiMs), lavoroMs = Math.Round(maxLav, 2), carico = R(tot > 0 ? 100 * lav / tot : 0) };
         }
     }
     public object Meters()
