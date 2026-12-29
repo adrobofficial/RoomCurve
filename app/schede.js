@@ -17,7 +17,7 @@
       document.body.classList.toggle('nowhy', exp() && !why());
       const k = page(), at = P[k] && document.querySelector(P[k]); if (!at) return;
       const ps = [...at.querySelectorAll('[data-s]')], c = window.__noTabs ? 0 : sola(k);
-      at.classList.toggle('pila', !c && k !== 'sinottico'); for (const p of ps) { p.classList.toggle('xoff', !!c && +p.dataset.s !== c); if (p.parentElement === at) p.style.order = c || k === 'sinottico' ? '' : p.dataset.s; }
+      at.classList.toggle('pila', !c && !/^(sinottico|impostazioni)$/.test(k)); for (const p of ps) { p.classList.toggle('xoff', !!c && +p.dataset.s !== c); if (p.parentElement === at) p.style.order = c || k === 'sinottico' ? '' : p.dataset.s; }
       // colonne o contenitori rimasti senza niente da mostrare
       for (const x of at.querySelectorAll(':scope > div:not([data-s])')) if (x.querySelector('[data-s]')) x.classList.toggle('xoff', !!c && ![...x.querySelectorAll('[data-s]')].some(p => +p.dataset.s === c));
       at.classList.toggle('xone', [...at.querySelectorAll('[data-s]:not(.xoff)')].filter(p => !p.hidden && p.childElementCount).length === 1);

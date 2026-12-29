@@ -503,7 +503,7 @@ function onEng(m){
   case'status':{const r0=!!E.running;E.running=!!m.running;if(r0!==E.running&&window.__calAudio)window.__calAudio()}if(m.running){delete D.eng.outGuess;E.st=m;E.err='';const resumed=E.wasRunning&&E.lost;E.wasRunning=true;E.lost=false;if(camMode())camDefaults();else{D.eng.inName=m.input.name;if(m.input.id)D.eng.in=m.input.id;if(m.output.id)D.eng.out=m.output.id;if(m.output.mode!=='asio')D.eng.outName=m.output.name}save();if(!camMode())applyDSP();applyVol();if(resumed)toast('Scheda audio ricollegata: correzione ripresa');
     if(AC)sinkCtx(AC,measSink());if(TC){TC.close().catch(()=>{});TC=null}}else{LV.fill(0);LO.fill(0)}
    renderDevs();break;
-  case'meters':E.m=m;autoProfile(m);for(let i=0;i<8;i++){LV[i]=Math.max(lv(m.inp[i]),LV[i]-.06);LO[i]=Math.max(lv(m.outp[i]),LO[i]-.06);if(m.inp[i]>=0.989)CLIP.in[i]=1;if(m.outp[i]>=0.989)CLIP.out[i]=1}
+  case'meters':E.m=m;autoProfile(m);window.RCStato&&window.RCStato.segnale(m);for(let i=0;i<8;i++){LV[i]=Math.max(lv(m.inp[i]),LV[i]-.06);LO[i]=Math.max(lv(m.outp[i]),LO[i]-.06);if(m.inp[i]>=0.989)CLIP.in[i]=1;if(m.outp[i]>=0.989)CLIP.out[i]=1}
    if(m.up!==E.up){E.up=m.up;$('#upBadge').hidden=!m.up}break;
   case'upmix':E.up=m.active;$('#upBadge').hidden=!m.active;break;
   // i ripieghi (ASIO -> esclusivo -> condiviso) arrivano prima dello stato "attivo": restano visibili finché la correzione va
@@ -1191,7 +1191,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(k==='m'||k==='M')cl('[data-a="mute"]');else if(k==='b'||k==='B')cl('#bAB');else if(k==='+'||k==='=')cl('[data-a="v-up"]');else if(k==='-'||k==='_')cl('[data-a="v-dn"]');
  else if(k==='s'||k==='S')cl('.swapb');else if(k==='1'||k==='2'||k==='3')cl(`.top [data-a="prof"][data-v="${['film','music','night'][+k-1]}"]`)});
 
-window.__app={asioMapNow,calNm,bankNm,goDsp,guideTxt,setTrial,get trial(){return TRIAL},plainPreset,loadFirOf,autoCheck,tryAuto,get SPK(){return SPK},spkOn,spkSet,spkKey,spkHR,spkFirs,spkWarn,saveSpk,setSpk,hasCorr,startCorr,camPick,get CAMDEV(){return CAMDEV},get HR(){return HR},news,startEngine,renderDevs,savedSlots,slotTrim,outVol,explain,errHtml,guideOn,test,stopTest,profiled,applyVol,camMode,viaVirt,get PLAT(){return PLAT},wch,chList,LAYOUTS,get AC(){return AC},get D(){return D},get E(){return E},sinkCtx,save,listenSnapshot,syncListen,restoreListen,bassCoordOf,syncBassCoord,restoreBassCoord,calChoiceOf,syncCalChoice,restoreCalChoice,ev,toast,esc,$,$$,uid,clamp,LBL,audio,applyDSP,curPreset,setPreset,saveFir,loadFir,FIRS,X,
+window.__app={asioMapNow,shortDev,calNm,bankNm,goDsp,guideTxt,setTrial,get trial(){return TRIAL},plainPreset,loadFirOf,autoCheck,tryAuto,get SPK(){return SPK},spkOn,spkSet,spkKey,spkHR,spkFirs,spkWarn,saveSpk,setSpk,hasCorr,startCorr,camPick,get CAMDEV(){return CAMDEV},get HR(){return HR},news,startEngine,renderDevs,savedSlots,slotTrim,outVol,explain,errHtml,guideOn,test,stopTest,profiled,applyVol,camMode,viaVirt,get PLAT(){return PLAT},wch,chList,LAYOUTS,get AC(){return AC},get D(){return D},get E(){return E},sinkCtx,save,listenSnapshot,syncListen,restoreListen,bassCoordOf,syncBassCoord,restoreBassCoord,calChoiceOf,syncCalChoice,restoreCalChoice,ev,toast,esc,$,$$,uid,clamp,LBL,audio,applyDSP,curPreset,setPreset,saveFir,loadFir,FIRS,X,
  engineVolume,stopAll,measureEnd,renderStatus,renderTest,buildMeters:()=>{}};
 
 {const tp=$('.top'),vm=$('#v-sinottico');if(tp&&vm){tp.classList.add('listen');vm.prepend(tp)}}

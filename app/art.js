@@ -200,19 +200,19 @@
   /* ---------- sedute in 3D (girevoli) ----------
      Un solo disegno per tutte e sei le sedute. Misure reali in metri: x a destra di chi è seduto, y indietro (lo schermo sta davanti, y < 0),
      z in alto; 0,0,0 = centro della testa all'altezza delle orecchie, cioè il punto 1. I punti sono nelle coordinate esatte usate dalla misura.
-     Corpi e cuscini sono involucri convessi di sfere: in proiezione parallela il bordo è esatto da qualunque lato.
+     Schema tecnico: solo spigoli dritti, superfici piatte e linee sottili; niente persone, così i punti si leggono bene.
      Ordine di disegno: per ogni coppia di pezzi il piano che li separa dice quale può coprire l'altro (niente pezzi che «bucano» gli altri). */
   const SCENES = {
-    chair: { fz: -1.12, persons: [[0, 'sofa']], screen: { y: -1.5, w: 1.22, h: 0.69, z: -0.12 }, build: b => seatUnit(b, 0.28, 0.45, 1) },
-    sofa: { fz: -1.12, persons: [[0, 'sofa']], screen: { y: -1.6, w: 1.45, h: 0.82, z: -0.12 }, build: b => seatUnit(b, 0.96, 1.14, 3) },
-    desk: { fz: -1.2, persons: [[0, 'desk']], screen: { y: -1.02, w: 0.62, h: 0.36, z: -0.14, stand: -0.46 }, build: b => {
+    chair: { fz: -1.12, screen: { y: -1.5, w: 1.22, h: 0.69, z: -0.12 }, build: b => seatUnit(b, 0.28, 0.45, 1) },
+    sofa: { fz: -1.12, screen: { y: -1.6, w: 1.45, h: 0.82, z: -0.12 }, build: b => seatUnit(b, 0.96, 1.14, 3) },
+    desk: { fz: -1.2, screen: { y: -1.02, w: 0.62, h: 0.36, z: -0.14, stand: -0.46 }, build: b => {
       b.box(-0.25, 0.25, -0.36, 0.14, -0.81, -0.72, 'a', 0.03); b.box(-0.22, 0.22, 0.15, 0.22, -0.64, -0.2, 'a', 0.03); b.box(-0.03, 0.03, 0.12, 0.17, -0.82, -0.6, 'm', 0.01);
       b.box(-0.03, 0.03, -0.14, -0.08, -1.12, -0.81, 'm', 0.01); b.box(-0.3, 0.3, -0.14, -0.08, -1.17, -1.12, 'm', 0.02); b.box(-0.03, 0.03, -0.42, -0.14, -1.17, -1.12, 'm', 0.02); b.box(-0.03, 0.03, -0.08, 0.2, -1.17, -1.12, 'm', 0.02);
       b.box(-0.8, 0.8, -1.25, -0.52, -0.5, -0.46, 'w', 0.01); b.box(-0.78, -0.74, -1.22, -0.55, -1.2, -0.5, 'w', 0.01); b.box(0.74, 0.78, -1.22, -0.55, -1.2, -0.5, 'w', 0.01);
       for (const s of [-1, 1]) b.box(s * 0.6 - 0.095, s * 0.6 + 0.095, -1.12, -0.9, -0.46, -0.14, 'k', 0.01); b.box(-0.22, 0.22, -0.72, -0.6, -0.46, -0.445, 'm', 0.005); } },
-    bed1: { fz: -1.18, persons: [[0, 'bed']], screen: { y: -2.3, w: 1.22, h: 0.69, z: -0.12 }, build: b => bedUnit(b, 0.45, [0]) },
-    bed: { fz: -1.18, persons: [[-0.4, 'bed'], [0.4, 'bed']], screen: { y: -2.3, w: 1.45, h: 0.82, z: -0.12 }, build: b => bedUnit(b, 0.8, [-0.4, 0.4]) },
-    rows: { fz: -1.12, persons: [[0, 'sofa']], screen: { y: -2.35, w: 2.6, h: 1.1, z: 0.1 }, build: b => {
+    bed1: { fz: -1.18, screen: { y: -2.3, w: 1.22, h: 0.69, z: -0.12 }, build: b => bedUnit(b, 0.45, [0]) },
+    bed: { fz: -1.18, screen: { y: -2.3, w: 1.45, h: 0.82, z: -0.12 }, build: b => bedUnit(b, 0.8, [-0.4, 0.4]) },
+    rows: { fz: -1.12, screen: { y: -2.35, w: 2.6, h: 1.1, z: 0.1 }, build: b => {
       for (const y of [-0.9, 0, 0.9]) { for (const x of [-1, -0.5, 0, 0.5, 1]) { b.box(x - 0.2, x + 0.2, y - 0.36, y + 0.12, -0.78, -0.68, 'a', 0.03); b.box(x - 0.2, x + 0.2, y + 0.15, y + 0.25, -0.76, -0.2, 'a', 0.03); }
         for (const x of [-1.25, -0.75, -0.25, 0.25, 0.75, 1.25]) { b.box(x - 0.03, x + 0.03, y - 0.3, y + 0.14, -0.54, -0.49, 'b', 0.012); b.box(x - 0.02, x + 0.02, y - 0.12, y + 0.04, -1.12, -0.55, 'm', 0.01); } } } }
   };
@@ -224,26 +224,13 @@
     for (const s of [-1, 1]) for (const y of [-0.4, 0.27]) b.box(s * (out - 0.09) - 0.02, s * (out - 0.09) + 0.02, y - 0.02, y + 0.02, -1.12, -1.04, 'm', 0.005);
   }
   function bedUnit(b, hw, px) {
-    b.box(-hw - 0.02, hw + 0.02, -1.8, 0.2, -1.1, -0.88, 'w', 0.01); b.box(-hw, hw, -1.78, 0.2, -0.88, -0.64, 'a', 0.05); b.box(-hw - 0.03, hw + 0.03, 0.2, 0.27, -1.18, -0.06, 'w', 0.015);
+    b.box(-hw - 0.02, hw + 0.02, -1.8, 0.2, -1.1, -0.88, 'w', 0.01); b.box(-hw, hw, -1.78, 0.2, -0.88, -0.64, 'a', 0.05); b.box(-hw - 0.03, hw + 0.03, 0.2, 0.27, -1.18, -0.36, 'w', 0.015);
     for (const x of px) b.box(x - 0.3, x + 0.3, 0.06, 0.2, -0.64, -0.2, 'p', 0.06);
     for (const s of [-1, 1]) b.box(s * hw - 0.03, s * hw + 0.03, -1.74, -1.68, -1.18, -1.1, 'm', 0.005);
   }
-  // persona come in uno schema tecnico: testa rotonda, busto e gambe con i bordi dritti. Orecchie a z = 0
-  function body(b, cx, pose, fz) {
-    const P = (...v) => b.hull(v.map(([x, y, z]) => [cx + x, y, z, 0.003]), 'h'), both = f => { for (const s of [-1, 1]) f(s); }, X2 = (w, y, z) => [[-w, y, z], [w, y, z]];
-    b.hull([[cx, -0.01, 0.02, 0.092]], 'f');
-    if (pose === 'bed') {
-      P(...X2(0.045, 0.0, -0.08), ...X2(0.045, 0.04, -0.2)); P(...X2(0.2, -0.02, -0.19), ...X2(0.2, 0.06, -0.26), ...X2(0.15, -0.24, -0.47), ...X2(0.15, -0.2, -0.62));
-      both(s => { P(...[0.025, 0.145].flatMap(x => [[s * x, -0.25, -0.48], [s * x, -0.23, -0.62], [s * x, -1.08, -0.53], [s * x, -1.08, -0.62]])); P(...[0.04, 0.13].flatMap(x => [[s * x, -1.085, -0.41], [s * x, -1.15, -0.41], [s * x, -1.085, -0.62], [s * x, -1.13, -0.62]])); });
-      return;
-    }
-    const d = pose === 'desk', g = d ? -0.44 : -0.53; P(...X2(0.045, 0.0, -0.08), ...X2(0.045, 0.05, -0.2)); P(...X2(0.2, -0.03, -0.2), ...X2(0.2, 0.09, -0.2), ...X2(0.15, d ? -0.02 : -0.04, -0.62), ...X2(0.15, 0.12, -0.67));
-    both(s => { P(...[0.025, 0.155].flatMap(x => [[s * x, 0.02, -0.54], [s * x, 0.02, -0.67], [s * x, g - 0.05, -0.56], [s * x, g - 0.05, -0.67]])); P(...[0.04, 0.14].flatMap(x => [[s * x, g - 0.05, -0.675], [s * x, g + 0.05, -0.675], [s * x, g - 0.05, fz + 0.075], [s * x, g + 0.05, fz + 0.075]])); P(...[0.04, 0.14].flatMap(x => [[s * x, g + 0.05, fz + 0.07], [s * x, g + 0.05, fz], [s * x, g - 0.05, fz + 0.07], [s * x, g - 0.2, fz + 0.03], [s * x, g - 0.2, fz]])); });
-  }
-  function hull2(p) { p = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), h = q => { const r = []; for (const x of q) { while (r.length > 1 && cr(r[r.length - 2], r[r.length - 1], x) <= 0) r.pop(); r.push(x); } r.pop(); return r; }; return h(p).concat(h(p.reverse())); }
   // schema tecnico: superfici piatte quasi nere (chiare con il tema chiaro) e bordi sottili
-  const MATD = { a: [40, 42, 43], b: [34, 35, 36], w: [36, 37, 38], m: [32, 33, 34], k: [34, 35, 36], p: [48, 50, 51], h: [24, 25, 26], f: [24, 25, 26] };
-  const MATL = { a: [240, 241, 242], b: [230, 232, 233], w: [234, 235, 236], m: [222, 224, 226], k: [226, 228, 230], p: [248, 249, 249], h: [252, 252, 252], f: [252, 252, 252] };
+  const MATD = { a: [60, 62, 63], b: [48, 50, 51], w: [50, 52, 53], m: [44, 46, 47], k: [48, 50, 51], p: [72, 74, 75] };
+  const MATL = { a: [240, 241, 242], b: [230, 232, 233], w: [234, 235, 236], m: [222, 224, 226], k: [226, 228, 230], p: [248, 249, 249] };
   // numeri mai sovrapposti: ogni numero parte dal suo punto esatto e si scosta solo se ne tocca un altro (o copre il punto di un altro);
   // chi si scosta resta legato al suo punto con una linea
   function spread(P2, r, dot) {
@@ -264,19 +251,17 @@
     const yaw = (o.yaw ?? 145) * Math.PI / 180, pit = (o.pitch ?? 24) * Math.PI / 180, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit);
     const pr = (x, y, z) => { const xr = x * cy - y * sy, yr = x * sy + y * cy; return [-xr * S, -(z * cp + yr * sp) * S]; }, cam = [-sy * cp, -cy * cp, sp];   // cam = direzione verso chi guarda
     const col = (m, l) => `rgb(${MAT[m].map(v => Math.round(Math.min(255, v * l))).join(',')})`, pt = p => p.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
-    const it = [], RING = Array.from({ length: 20 }, (_, i) => [Math.cos(i * Math.PI / 10), Math.sin(i * Math.PI / 10)]);
-    const outline = sph => hull2(sph.flatMap(([x, y, z, r]) => { const [X, Y] = pr(x, y, z); return RING.map(([c, s]) => [X + c * r * S, Y + s * r * S]); }));
-    const add = (lo, hi, svg) => it.push({ lo, hi, svg }), edge = light ? '#6d7377' : '#7f8487', edgeP = light ? '#2f3437' : '#c3c8cb', sw = o.mini ? 1.3 : 0.75;
+    const it = [];
+    const add = (lo, hi, svg) => it.push({ lo, hi, svg }), edge = light ? '#6d7377' : '#8b9093', sw = o.mini ? 1.3 : 0.75;
     const b = {
       box(x0, x1, y0, y1, z0, z1, m) {
         const B = [[x0, x1], [y0, y1], [z0, z1]]; let s = '';
         // solo le facce che si vedono: sopra appena più chiara, le due verticali con toni diversi
         for (const [ax, hi] of [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1]]) { const f = (hi ? 1 : -1) * cam[ax]; if (f <= 0.02) continue; const [u, v] = [0, 1, 2].filter(a => a !== ax), q = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => { const p = [0, 0, 0]; p[ax] = B[ax][hi]; p[u] = B[u][i]; p[v] = B[v][j]; return pr(...p); }); s += `<polygon points="${pt(q)}" fill="${col(m, ax === 2 ? 1.12 : ax === 1 ? 0.94 : 0.82)}" stroke="${edge}" stroke-width="${sw}" stroke-linejoin="miter"/>`; }
         add([x0, y0, z0], [x1, y1, z1], s);
-      },
-      hull(sph, m) { const g = k => Math.min(...sph.map(q => q[k] - q[3])), G = k => Math.max(...sph.map(q => q[k] + q[3])); add([g(0), g(1), g(2)], [G(0), G(1), G(2)], `<polygon points="${pt(outline(sph))}" fill="${col(m, 1)}" stroke="${edgeP}" stroke-width="${sw * 1.15}" stroke-linejoin="round"/>`); }
+      }
     };
-    Q.build(b); for (const [x, pose] of Q.persons) body(b, x, pose, FZ);
+    Q.build(b); { const y = Q.screen.y, z = Q.screen.stand ?? FZ; b.box(-0.15, 0.15, y - 0.09, y + 0.09, z, z + 0.018, 'm'); }
     // schermo: pannello chiaro con la scritta; visto da dietro (dalla parte dello schermo) resta solo il bordo, per non coprire la seduta
     const T = Q.screen, sx = T.w / 2, back = cam[1] < -0.02, sc = [[-sx, T.y, T.z - T.h / 2], [sx, T.y, T.z - T.h / 2], [sx, T.y, T.z + T.h / 2], [-sx, T.y, T.z + T.h / 2]].map(p => pr(...p)), mid = pr(0, T.y, T.z), low = pr(0, T.y, T.z - T.h / 2), foot = T.stand ?? FZ;
     const post = `<line x1="${low[0].toFixed(1)}" y1="${low[1].toFixed(1)}" x2="${pr(0, T.y, foot)[0].toFixed(1)}" y2="${pr(0, T.y, foot)[1].toFixed(1)}" class="scrp"/>`;
@@ -287,16 +272,16 @@
     const N = it.length, after = Array.from({ length: N }, () => []), deg = new Array(N).fill(0), mean = it.map(q => [0, 1, 2].reduce((t, k) => t + cam[k] * (q.lo[k] + q.hi[k]) / 2, 0));
     for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) { let f = 0, no = false; for (let k = 0; k < 3; k++) { if (Math.abs(cam[k]) < 1e-9) continue; let s = 0; if (it[i].hi[k] <= it[j].lo[k] + 0.012) s = cam[k] > 0 ? 1 : -1; else if (it[j].hi[k] <= it[i].lo[k] + 0.012) s = cam[k] > 0 ? -1 : 1; if (!s) continue; if (f && f !== s) no = true; f = s; } if (no) continue; if (!f) f = mean[i] <= mean[j] ? 1 : -1; const [a, c] = f > 0 ? [i, j] : [j, i]; after[a].push(c); deg[c]++; }
     const done = [], left = new Set(it.map((_, i) => i)); while (left.size) { let pick = -1, bm = Infinity; for (const i of left) if (deg[i] <= 0 && mean[i] < bm) { bm = mean[i]; pick = i; } if (pick < 0) for (const i of left) if (mean[i] < bm) { bm = mean[i]; pick = i; } left.delete(pick); done.push(pick); for (const c of after[pick]) deg[c]--; }
-    // pavimento con griglia da 50 cm
-    const lo = [0, 1].map(k => Math.min(...it.map(q => q.lo[k]))), hi = [0, 1].map(k => Math.max(...it.map(q => q.hi[k]))), ex = [Math.min(lo[0], -0.7) - 0.25, Math.max(hi[0], 0.7) + 0.25], ey = [lo[1] - 0.15, Math.max(hi[1], 0.35) + 0.25];
+    // pavimento con griglia da 25 cm
+    const lo = [0, 1].map(k => Math.min(...it.map(q => q.lo[k]))), hi = [0, 1].map(k => Math.max(...it.map(q => q.hi[k]))), ex = [Math.min(lo[0], -0.7) - 0.25, Math.max(hi[0], 0.7) + 0.25], ey = [lo[1] - 0.3, Math.max(hi[1], 0.35) + 0.45];
     const fl = [[ex[0], ey[0]], [ex[1], ey[0]], [ex[1], ey[1]], [ex[0], ey[1]]].map(([x, y]) => pr(x, y, FZ)); let grid = ''; const ln = (a, c) => { grid += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}"/>`; };
-    if (!o.mini) { for (let x = Math.ceil(ex[0] * 2) / 2; x <= ex[1]; x += 0.5) ln(pr(x, ey[0], FZ), pr(x, ey[1], FZ)); for (let y = Math.ceil(ey[0] * 2) / 2; y <= ey[1]; y += 0.5) ln(pr(ex[0], y, FZ), pr(ex[1], y, FZ)); }
+    if (!o.mini) { for (let x = Math.ceil(ex[0] * 4) / 4; x <= ex[1]; x += 0.25) ln(pr(x, ey[0], FZ), pr(x, ey[1], FZ)); for (let y = Math.ceil(ey[0] * 4) / 4; y <= ey[1]; y += 0.25) ln(pr(ex[0], y, FZ), pr(ex[1], y, FZ)); }
     // inquadratura con proporzioni fisse: il riquadro non cambia forma tra una seduta e l'altra né mentre si gira
     const P2 = pts.map(p => pr(p[0], p[1], p[2])), cor = it.flatMap(q => [0, 1, 2, 3, 4, 5, 6, 7].map(m => pr(m & 1 ? q.hi[0] : q.lo[0], m & 2 ? q.hi[1] : q.lo[1], m & 4 ? q.hi[2] : q.lo[2])));
     const bnd = a => [Math.min(...a.map(p => p[0])), Math.min(...a.map(p => p[1])), Math.max(...a.map(p => p[0])), Math.max(...a.map(p => p[1]))], AR = o.mini ? 1.5 : 1.5;
     const frame = (B, pad) => { let w = B[2] - B[0] + 2 * pad, h = B[3] - B[1] + 2 * pad; if (w / h < AR) w = h * AR; else h = w / AR; return [(B[0] + B[2]) / 2 - w / 2, (B[1] + B[3]) / 2 - h / 2, w, h]; };
-    let V = frame(bnd([...cor, ...P2]), 8), r = 0, L = P2;
-    if (!o.mini) for (let k = 0; k < 3; k++) { r = V[2] * 0.0145; L = spread(P2, r, r * 0.3); V = frame(bnd([...cor, ...L.flatMap(p => [[p[0] - r * 1.5, p[1] - r * 1.5], [p[0] + r * 1.5, p[1] + r * 1.5]])]), 8); }
+    let V = frame(bnd([...cor, ...(o.mini ? [] : fl), ...P2]), 8), r = 0, L = P2;
+    if (!o.mini) for (let k = 0; k < 3; k++) { r = V[2] * 0.0145; L = spread(P2, r, r * 0.3); V = frame(bnd([...cor, ...fl, ...L.flatMap(p => [[p[0] - r * 1.5, p[1] - r * 1.5], [p[0] + r * 1.5, p[1] + r * 1.5]])]), 8); }
     const okSet = o.done || [], nx = o.cur != null && !okSet.includes(o.cur) ? o.cur : -1, cls = i => (okSet.includes(i) ? ' ok' : '') + (i === nx ? ' cur' : '') + (o.sel === i ? ' sel' : '');
     let dots = '';
     if (o.mini) dots = P2.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(V[2] * 0.015).toFixed(1)}" class="mdot"/>`).join('');

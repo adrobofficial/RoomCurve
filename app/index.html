@@ -22,9 +22,10 @@
   <div class="volcurve" id="volCurve" hidden></div>
   <button class="ab" data-a="ab" id="bAB" title="Confronta il suono con e senza correzione, allo stesso volume"></button>
 </header>
-<div id="fascia"><div class="fb"><span class="fe">Banco attivo</span><b id="fNome" data-no-i18n></b></div><div id="fStato"></div>
+<div id="fascia"><div class="fsx"><div class="fb"><span class="fe">Banco attivo</span><b id="fNome" data-no-i18n></b></div><div id="fStato"></div></div>
  <div class="fv" role="group" aria-label="Volume"><span>Volume</span><button data-a="v-dn" aria-label="Abbassa il volume">−</button><output id="fVol">0,0</output><button data-a="v-up" aria-label="Alza il volume">+</button></div>
  <button class="fm" data-a="mute" id="fMuto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg><span>Muto</span></button>
+ <div class="fq" id="fQuadro" role="status" aria-live="off" data-no-i18n></div>
  <div class="fl"><div class="met" data-met="out"></div></div></div>
 <div class="wrap">
 <nav class="side" id="nav"></nav>
@@ -81,10 +82,10 @@
     <div id="natBox">
     <label class="lbl" for="eIn">Da dove prende il suono RoomCurve?</label>
     <select id="eIn"></select>
-    <p class="diz">La scheda virtuale: lì suonano i programmi. Di solito CABLE Input.</p>
+    <span class="okv" data-ok="in" data-no-i18n></span><p class="diz">La scheda virtuale: lì suonano i programmi. Di solito CABLE Input.</p>
     <label class="lbl" for="eOut">Dove sono collegate le casse?</label>
     <select id="eOut"></select>
-    <p class="diz">La scheda audio vera, quella con i cavi che vanno all'amplificatore o alle casse.</p>
+    <span class="okv" data-ok="out" data-no-i18n></span><p class="diz">La scheda audio vera, quella con i cavi che vanno all'amplificatore o alle casse.</p>
     </div>
     <div id="camBox" hidden></div>
     <details class="inmore outmore" id="outMore"><summary>Vedi i dettagli<span>collegamento, tipo di motore, amplificatori particolari</span></summary>
@@ -153,6 +154,7 @@
 
 <section class="view" id="v-impostazioni">
 <div class="ovg2">
+  <div class="opc">
   <div class="panel" data-s="1"><h3>Aspetto</h3>
     <label class="lbl" for="sLang">Lingua / Language</label><select id="sLang" aria-label="Lingua / Language / Sprache" onchange="RC_setLang(this.value)"><option value="it">Italiano</option><option value="en">English</option><option value="de">Deutsch</option></select>
     <div class="row bgrow"><span>Tema</span><button data-a="theme" data-v="light" id="thL">☀ Chiaro</button><button data-a="theme" data-v="dark" id="thD">☾ Scuro</button></div>
@@ -167,18 +169,11 @@
     <p class="note xp">Chiudendo la finestra la correzione resta attiva: l'icona di RoomCurve è vicino all'orologio. Per fermare tutto: clic destro sull'icona &gt; Esci.</p>
     <div class="row"><button data-a="quit">Esci da RoomCurve</button></div>
   </div>
-  <div class="panel" id="debugPanel" data-s="4"><h3>Se qualcosa non va</h3>
-    <p class="note xp" style="margin-top:0">Il registro è sempre acceso: segna versione, schermata, ultimi passaggi ed errori. Il pacchetto debug è un solo file da mandare a chi ti aiuta: niente password, niente audio, niente dati personali.</p>
-    <div class="row"><button data-a="debug-pack">Salva il pacchetto debug</button><button data-a="debug-copia">Copia l'ultimo errore</button><button data-lv="reg">Cosa ha fatto RoomCurve</button><button class="xp" data-a="logs">Apri registro</button><button data-a="help-pack" title="Impostazioni, misure e registro insieme: serve quando il problema è nel suono">Pacchetto completo, con le misure</button></div>
-    <div class="row"><a href="#guida"><button>Guida passo passo</button></a><button data-a="url" data-u="https://github.com/orlandinialle12/RoomCurve/issues/new">Apri la pagina delle segnalazioni</button><button data-a="url" data-u="https://discord.gg/nB8nzaXsCv">Chiedi su Discord</button><button data-a="url" data-u="https://github.com/orlandinialle12/RoomCurve" title="Una stella aiuta altre persone a trovare RoomCurve">⭐ Lascia una stella su GitHub</button></div>
+  <div class="panel" data-s="2"><h3>Tasti rapidi</h3><dl class="keys" id="keyList"></dl>
+    <div id="macroScenes"></div>
+    </div>
   </div>
-  <div class="panel" data-s="3"><h3>Configurazione</h3>
-    <div class="row"><button data-a="vai-esp">Esporta o importa…</button><button class="xp" data-a="cfg-bk">Ripristina una copia di sicurezza</button><button class="warn" data-a="cfg-reset" title="Azzera impostazioni, calibrazioni e misure; prima ne salva una copia">Ricomincia da capo</button></div>
-    <p class="verline" id="verLine"></p>
-    <p class="note xp" id="appInfo"></p>
-    <div class="note" id="updBox" hidden></div>
-    <label class="chk"><input type="checkbox" id="sAutoUpd"> Scarica gli aggiornamenti da solo e installali al prossimo avvio</label>
-  </div>
+  <div class="opc">
   <div class="panel" data-s="2"><h3>Ascolto</h3>
     <label class="chk" id="slotKeysRow" hidden><input type="checkbox" id="sSlotKeys"><span id="slotKeysLabel"></span></label>
     <label class="chk"><input type="checkbox" id="sVolumeOsd"><span id="volumeOsdLabel">Show volume on screen</span></label>
@@ -199,9 +194,20 @@
     <label class="chk"><input type="checkbox" id="sAbMatch"> Pareggia il volume tra Prima e Dopo e tra le calibrazioni salvate</label>
     <p class="note xp">Così il confronto è onesto: senza, spesso sembra migliore solo perché è più forte.</p>
   </div>
-  <div class="panel" data-s="2"><h3>Tasti rapidi</h3><dl class="keys" id="keyList"></dl>
-    <div id="macroScenes"></div>
-    </div>
+  <div class="panel" data-s="3"><h3>Configurazione</h3>
+    <div class="row"><button data-a="vai-esp">Esporta o importa…</button><button class="xp" data-a="cfg-bk">Ripristina una copia di sicurezza</button><button class="warn" data-a="cfg-reset" title="Azzera impostazioni, calibrazioni e misure; prima ne salva una copia">Ricomincia da capo</button></div>
+    <p class="verline" id="verLine"></p>
+    <p class="note xp" id="appInfo"></p>
+    <div class="note" id="updBox" hidden></div>
+    <label class="chk"><input type="checkbox" id="sAutoUpd"> Scarica gli aggiornamenti da solo e installali al prossimo avvio</label>
+  </div>
+  </div>
+  <div class="opc">
+  <div class="panel" id="debugPanel" data-s="4"><h3>Se qualcosa non va</h3>
+    <p class="note xp" style="margin-top:0">Il registro è sempre acceso: segna versione, schermata, ultimi passaggi ed errori. Il pacchetto debug è un solo file da mandare a chi ti aiuta: niente password, niente audio, niente dati personali.</p>
+    <div class="row"><button data-a="debug-pack">Salva il pacchetto debug</button><button data-a="debug-copia">Copia l'ultimo errore</button><button data-lv="reg">Cosa ha fatto RoomCurve</button><button class="xp" data-a="logs">Apri registro</button><button data-a="help-pack" title="Impostazioni, misure e registro insieme: serve quando il problema è nel suono">Pacchetto completo, con le misure</button></div>
+    <div class="row"><a href="#guida"><button>Guida passo passo</button></a><button data-a="url" data-u="https://github.com/orlandinialle12/RoomCurve/issues/new">Apri la pagina delle segnalazioni</button><button data-a="url" data-u="https://discord.gg/nB8nzaXsCv">Chiedi su Discord</button><button data-a="url" data-u="https://github.com/orlandinialle12/RoomCurve" title="Una stella aiuta altre persone a trovare RoomCurve">⭐ Lascia una stella su GitHub</button></div>
+  </div>
   <div class="panel" data-s="5"><h3>Controllo completo da browser</h3>
     <label class="chk"><input type="checkbox" id="sRemote"> Controlla tutto RoomCurve dal browser del telefono o di un altro PC</label>
     <div id="remBox" class="note"></div>
@@ -211,7 +217,8 @@
   <div class="panel about" data-s="5"><h3>Informazioni</h3>
     <p class="aboutby">RoomCurve è stato creato da <b>Alessandro Orlandini</b>, <b>Mauro Ottonello</b> e <b>Stefano Barucchi</b>, con la collaborazione di <b>cheekit56</b>.</p>
     <p class="note">Programma gratuito e open source. Le licenze dei componenti usati sono nel file THIRD-PARTY.txt.</p>
-    <div class="row"><button data-a="url" data-u="https://roomcurve.app/">Sito</button><button data-a="url" data-u="https://github.com/orlandinialle12/RoomCurve">GitHub</button><button data-a="url" data-u="https://discord.gg/nB8nzaXsCv">Discord</button><button class="pri" data-a="url" data-u="https://ko-fi.com/roomcurve">☕ Sostieni su Ko-fi</button></div>
+    <div class="row"><button data-a="url" data-u="https://roomcurve.app/">Sito</button><button data-a="url" data-u="https://ko-fi.com/roomcurve">☕ Sostieni su Ko-fi</button></div>
+  </div>
   </div>
 </div></section>
 
