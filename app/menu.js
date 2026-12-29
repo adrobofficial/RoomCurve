@@ -33,7 +33,8 @@
     const v = $('#v-altro'); if (!v || !v.classList.contains('cur') || !A() || !A().D) return;
     const R = RIGHE(), h = R.map(([k, n, L]) => `<div class="panel" data-mn="${k}"><h3>${n}</h3>${L.map(([e, d, C], i) => `<div class="espr"><span><b>${e}</b><small>${d}</small></span><div class="espb">${C.map(([t, , o = {}], j) => `<button type="button" data-mi="${k}:${i}:${j}"${o.on !== undefined ? ` class="${o.on ? 'act' : ''}" aria-pressed="${!!o.on}"` : ''}${o.off ? ' disabled title="' + esc(serve) + '"' : ''}>${esc(t)}</button>`).join('')}</div></div>`).join('')}${L.some(x => x[2].some(y => y[2] && y[2].off)) && !(A().savedSlots().length || A().camMode()) ? `<p class="note">${esc(serve)}</p>` : ''}</div>`).join('')
       + `<div class="panel" data-mn="tasti"><h3>${T('Tasti con Ctrl', 'Keys with Ctrl', 'Tasten mit Strg')}</h3><table class="tst tsk"><tbody>${TASTI.map(([t, n]) => `<tr><td>${esc(n)}</td><td><kbd>${t}</kbd></td></tr>`).join('')}</tbody></table></div>`;
-    if (v.__h !== h) { v.__h = h; v.innerHTML = '<div class="ovg2 pila" data-no-i18n>' + h + '</div>'; }
+    if (v.__h !== h) { v.__h = h; v.innerHTML = '<div class="ovg2 altf" data-no-i18n>' + h + '<div class="panel lungo" id="evPan"></div></div>'; }
+    if (window.RCEventi) window.RCEventi.disegna();
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#v-altro [data-mi]'); if (b) { const [k, i, j] = b.dataset.mi.split(':'); RIGHE().find(m => m[0] === k)[2][+i][2][+j][1](); } if (location.hash === '#altro') setTimeout(pagina1, 60); });
   window.addEventListener('hashchange', () => setTimeout(pagina1, 0));

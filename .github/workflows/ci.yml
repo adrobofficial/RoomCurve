@@ -32,6 +32,7 @@ jobs:
           node test/file-rovinati.js
           node test/prova-casse.js
           node test/verifica.js
+          node test/eventi.js
       - name: Scarica CamillaDSP
         run: |
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources; sudo apt-get update -qq || true; sudo apt-get install -y -qq libpulse0

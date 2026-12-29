@@ -56,6 +56,7 @@
     ['Tasti rapidi', 'Shortcut keys', 'Tastenkürzel', 'tastiera scorciatoie telecomando', 'keyboard shortcuts remote', 'tastatur fernbedienung', 'impostazioni:2', ''],
     ['Aggiornamenti', 'Updates', 'Updates', 'versione nuova scaricare', 'version new download', 'version neu laden', 'impostazioni:3', '#sAutoUpd'],
     ['Copia di sicurezza e ricomincia da capo', 'Backup and start over', 'Sicherung und neu anfangen', 'ripristina backup azzera configurazione', 'restore backup reset configuration', 'wiederherstellen zurücksetzen', 'impostazioni:3', '[data-a="cfg-bk"]'],
+    ['Registro eventi: cosa è successo e perché', 'Event log: what happened and why', 'Ereignisprotokoll: was passiert ist und warum', 'errori codice causa soluzione cronologia data ora', 'errors code cause solution history date time', 'fehler code ursache lösung verlauf datum uhrzeit', 'altro', '#evPan'],
     ['Pacchetto debug e ultimo errore', 'Debug package and last error', 'Debug-Paket und letzter Fehler', 'blocco bloccato registro log problema errori', 'crash frozen log problem errors', 'absturz protokoll problem fehler', 'impostazioni:4', '[data-a="debug-pack"]'],
     ['Controllo dal telefono (browser)', 'Control from the phone (browser)', 'Steuerung mit dem Handy (Browser)', 'cellulare tablet rete', 'mobile tablet network', 'telefon tablet netzwerk', 'impostazioni:5', ''],
     ['Informazioni su RoomCurve', 'About RoomCurve', 'Über RoomCurve', 'versione autori licenza', 'version authors licence', 'version autoren lizenz', 'impostazioni:5', '.about']
