@@ -3,7 +3,7 @@
 All releases in one place, newest first. Full notes (English and Italian) are on the
 [Releases page](https://github.com/orlandinialle12/RoomCurve/releases).
 
-## 3.23.2 — in preparazione / in preparation
+## 3.23.2 — 2026-12-29
 
 **Italiano**
 

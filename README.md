@@ -17,7 +17,9 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 👥 **Facebook group / Gruppo Facebook: [RoomCurve - Free Room Correction](https://www.facebook.com/groups/1474232074906003)**: questions, measurements, news / domande, misure, novità
 ☕ **Support / Sostieni: [ko-fi.com/roomcurve](https://ko-fi.com/roomcurve)**: RoomCurve is free; donations are voluntary / RoomCurve è gratis; le donazioni sono facoltative
 
-> 🆕 **Stable version 3.23.1, for everyone.** RoomCurve updates itself; calibrations and data stay, and saved calibrations sound the same.
+> 🆕 **Stable version 3.23.2, for everyone.** RoomCurve updates itself; calibrations and data stay, and saved calibrations sound the same.
+> - 3.23.2: measuring is sturdier on Windows with exclusive WASAPI or ASIO, and good points are no longer thrown away; if a point is not saved, RoomCurve says why; bass dynamics, width and voice clarity can now really be heard (all reported by Mauro Ottonello)
+> - 3.23.2: Toslink input on RoomCurve OS, optional and experimental (Jordan Koehn)
 > - 3.23.1: the correction type (Equaliser, minimum-phase or mixed-phase FIR) is always in view in the Listen step; calibrating again, the measurement noise plays at the right volume (both reported by Mauro Ottonello)
 > - 3.23.1: importing a .txt filter file no longer freezes the program (Stefano Barucchi); English and German complete
 > - A point with lost samples is no longer saved: RoomCurve asks you to repeat only that point (Stefano Barucchi)
@@ -55,7 +57,7 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 >
 > Manual: [English](docs/RoomCurve%20Manual.pdf) · [Italiano](docs/Manuale%20RoomCurve.pdf) · [Changelog](CHANGELOG.md)
 >
-> *Versione stabile 3.23.1 per tutti, si aggiorna da sola e tiene calibrazioni e dati: quelle salvate suonano uguali. Mac: serve macOS 13; con macOS 11 o 12 resta sulla 3.16.21. Chi ha calibrato in WASAPI esclusivo o ASIO prima della 3.16.21 deve rimisurare i punti. Le novità in italiano sono [più sotto](#italiano).*
+> *Versione stabile 3.23.2 per tutti, si aggiorna da sola e tiene calibrazioni e dati: quelle salvate suonano uguali. Mac: serve macOS 13; con macOS 11 o 12 resta sulla 3.16.21. Chi ha calibrato in WASAPI esclusivo o ASIO prima della 3.16.21 deve rimisurare i punti. Le novità in italiano sono [più sotto](#italiano).*
 
 > 🛠️ **In development.** Feedback, measurements and bug reports are very welcome: open an
 > [issue](../../issues/new/choose) for bugs, or a [discussion](../../discussions) for questions and ideas.
@@ -168,6 +170,14 @@ The Linux and macOS packages are also built automatically by GitHub Actions for 
 ---
 
 ## Italiano
+
+**Novità della 3.23.2**
+
+- Misura più robusta su Windows con WASAPI esclusivo o ASIO: il motore tiene più riserva di audio e i punti buoni non si buttano più (segnalato da Mauro Ottonello)
+- Se un punto non si salva, RoomCurve dice perché, e i numeri di ogni misura finiscono nel pacchetto debug
+- Dinamica dei bassi, spazialità e intelligibilità della voce si sentono davvero, anche con la correzione spenta (segnalato da Mauro Ottonello)
+- Ingresso ottico Toslink su RoomCurve OS, facoltativo e sperimentale (Jordan Koehn): la prova di 30 minuti con una scheda vera è ancora da fare
+- Calibrazioni salvate identiche
 
 **Novità della 3.23.1**
 
