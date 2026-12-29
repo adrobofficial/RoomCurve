@@ -130,10 +130,9 @@
 <section class="view" id="v-dsp"><div id="dspView"></div></section>
 <section class="view" id="v-calibrazione"><div id="calView"></div>
   <details class="panel" id="testPanel" hidden><summary>Prova delle casse: senti una cassa alla volta<span>facoltativo</span></summary>
-    <p class="gsay">Premi una cassa: deve suonare dal posto giusto. Se è così, qui non serve altro.</p>
-    <div class="row" id="tBtns" style="margin:0"></div>
-    <div class="row"><button data-a="tcyc" id="bCyc">Ciclo automatico</button><button data-a="tstop">Ferma</button></div>
-    <p class="note">La prova esce direttamente sulla scheda vera, passando dal DSP. Serve a controllare che ogni cassa suoni dal posto giusto.</p>
+    <p class="gsay">Premi «Senti»: la cassa scritta deve suonare dal suo posto. Poi rispondi: se qualcosa non va, sotto c'è scritto che cosa e come si sistema.</p>
+    <div id="pcBox"></div>
+    <p class="note">La prova passa dalla scheda virtuale e dal DSP, come un film. Serve a controllare che ogni cassa suoni dal posto giusto.</p>
   </details></section>
 <section class="view" id="v-rta"><div id="rtaView"></div></section>
 <section class="view" id="v-cassa"><div id="spkView"></div><details id="speakerEq"><summary data-no-i18n>Speaker EQ</summary><section></section></details></section>
@@ -245,7 +244,7 @@
 <script src="diario.js"></script><script src="lavoro.js"></script><script src="leggi-misure.js"></script><script src="carica.js"></script>
 <script src="loudness-ab.js"></script>
 <script src="art-matrix.js"></script>
-<script src="macros.js"></script>
+<script src="macros.js"></script><script src="prova-casse.js"></script>
 <script src="app.js"></script>
 <script src="speaker-eq.js"></script>
 <script src="headroom.js"></script>

@@ -15,6 +15,10 @@ RoomCurve includes or uses the following software. Each keeps its own license.
   Copyright (c) .NET Foundation and Contributors
   (included in RoomCurveEngine.exe as a self-contained runtime)
 
+- eSpeak NG (GPL-3.0) - https://github.com/espeak-ng/espeak-ng
+  Used only to create the short voices that say the name of each speaker (app/voci.js).
+  The program itself is not included.
+
 - electron-builder, rcedit (MIT License) - used only to build the installer.
 
 - FFmpeg 6.1.2 (GNU LGPL 2.1 or later) - https://ffmpeg.org - Windows only, file ffmpeg.exe next to RoomCurveEngine.exe.

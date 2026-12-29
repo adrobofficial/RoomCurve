@@ -315,7 +315,7 @@ function showVolume(){
 function applyVol(){if(D.vol>vmax())D.vol=vmax();const lk=JSON.stringify(loudGains());if(lk!==loudKey){const first=!loudKey;loudKey=lk;if(!first){clearTimeout(loudT);loudT=setTimeout(()=>applyDSP(),300)}}const {vol,mute}=engineVolume();ENG({cmd:'volume',db:vol,mute});renderStatus()}
 
 /* ---------- Web Audio: solo per prove e misure ---------- */
-let AC=null,TC=null,TN=null,TB=null,tCh=-1,cyc=null;
+let AC=null,TC=null,TN=null,TB=null,tCh=-1,cyc=null,tSeq=0;
 async function sinkFor(name){if(!name)return null;try{const L=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput'&&d.deviceId!=='default'&&d.deviceId!=='communications');
  const n=name.toLowerCase();return(L.find(d=>d.label.toLowerCase()===n)||L.find(d=>d.label&&(d.label.toLowerCase().includes(n)||n.includes(d.label.toLowerCase().replace(/\s*\(.*$/,'')))))?.deviceId||null}catch(e){return null}}
 // canale RoomCurve (L R C LFE Ls Rs Lr Rr) -> posizione nell'uscita del browser. Con 8 canali Windows mette prima i posteriori (4,5) e poi i laterali (6,7)
@@ -329,18 +329,21 @@ function measureEnd(){E.measuring=false;applyVol();if(viaVirt())applyDSP()}
 function noiseBuf(ctx){const n=ctx.sampleRate*4,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,s=0;
  for(let i=0;i<n;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;const p=b0+b1+b2+b3+b4+b5+b6+w*.5362;b6=w*.115926;d[i]=p;s+=p*p}
  const k=Math.pow(10,-20/20)/Math.sqrt(s/n);for(let i=0;i<n;i++)d[i]*=k;return b}
-function stopTest(keepCyc){if(TN){try{TN.stop()}catch(e){}TN.disconnect();TN=null}if(!keepCyc&&E.testSig){E.testSig=false;applyDSP()}tCh=-1;if(!keepCyc){clearInterval(cyc);cyc=null}renderTest()}
-async function test(ch,keepCyc){stopTest(keepCyc);if(!E.testSig){E.testSig=true;applyDSP()}
+function stopTest(keepCyc){tSeq++;if(TN){try{TN.stop()}catch(e){}TN.disconnect();TN=null}if(!keepCyc&&E.testSig){E.testSig=false;applyDSP()}tCh=-1;if(!keepCyc){clearInterval(cyc);cyc=null}renderTest()}
+async function test(ch,keepCyc){stopTest(keepCyc);const my=tSeq;if(!E.testSig){E.testSig=true;applyDSP()}
  if(!E.running){toast('Prima avvia l\'audio (passo Collega)');return}
  // la prova suona sulla scheda virtuale: passa dal DSP come un film
  if(!TC){TC=new AudioContext({latencyHint:'playback'});const ok=await sinkCtx(TC,D.eng.inName);if(!ok)toast('Non trovo la scheda virtuale nel browser: la prova esce sulla predefinita di Windows')}
  TC.resume().catch(()=>{});
+ const vb=window.RCProva&&await window.RCProva.voce(TC,ch);if(my!==tSeq)return;   // fermata o cambiata mentre si apriva la voce
  const n=TC.destination.channelCount;if(ch>=n){toast('La scheda virtuale ha solo '+n+' canali: impostala su 5.1 o 7.1 (vedi Guida)');return}
  const M=TC.createChannelMerger(n);M.connect(TC.destination);
- TB=TB&&TB.sampleRate===TC.sampleRate?TB:noiseBuf(TC);TN=TC.createBufferSource();TN.buffer=TB;TN.loop=true;let x=TN;
+ TB=TB&&TB.sampleRate===TC.sampleRate?TB:noiseBuf(TC);TN=TC.createBufferSource();TN.buffer=vb||TB;TN.loop=true;let x=TN;
  if(ch===3){const f=TC.createBiquadFilter();f.type='lowpass';f.frequency.value=120;TN.connect(f);x=f}
  x.connect(M,0,wch(TC,ch));TN.onended=()=>{try{M.disconnect()}catch(e){}};TN.start();tCh=ch;renderTest()}
-function renderTest(){$('#tBtns').innerHTML=chList().map(i=>[LBL[i],i]).map(([l,i])=>`<button class="sm ${i===tCh?'act':''}" data-a="tch" data-i="${i}" style="min-width:56px;min-height:44px">${l}</button>`).join('');$('#bCyc').classList.toggle('act',!!cyc)}
+function renderTest(){window.RCProva&&window.RCProva.disegna()}   // tabella, risposte e spiegazione: prova-casse.js
+// due uscite ASIO scambiate dalla prova delle casse
+function swapOut(a,b){const m=asioMapNow().slice(),x=m[a];m[a]=m[b];m[b]=x;D.eng.asioMap=m;save();renderAsioMap();if(E.running)startEngine()}
 
 /* ---------- motore: comandi ed eventi ---------- */
 const isVirt=n=>/cable|vb-audio|voicemeeter|virtual/i.test(n||'');const isCab=n=>window.RCVbCable.isCable(n);   // isCab: solo quelle che portano l'audio dentro RoomCurve
@@ -511,7 +514,7 @@ function onEng(m){
   case'status':{const r0=!!E.running;E.running=!!m.running;if(r0!==E.running&&window.__calAudio)window.__calAudio()}if(m.running){delete D.eng.outGuess;E.st=m;E.err='';const resumed=E.wasRunning&&E.lost;E.wasRunning=true;E.lost=false;if(camMode())camDefaults();else{D.eng.inName=m.input.name;if(m.input.id)D.eng.in=m.input.id;if(m.output.id)D.eng.out=m.output.id;if(m.output.mode!=='asio')D.eng.outName=m.output.name}save();if(!camMode())applyDSP();applyVol();if(resumed)toast('Scheda audio ricollegata: correzione ripresa');
     if(AC)sinkCtx(AC,measSink());if(TC){TC.close().catch(()=>{});TC=null}}else{LV.fill(0);LO.fill(0)}
    renderDevs();break;
-  case'meters':E.m=m;autoProfile(m);window.RCStato&&window.RCStato.segnale(m);for(let i=0;i<8;i++){LV[i]=Math.max(lv(m.inp[i]),LV[i]-.06);LO[i]=Math.max(lv(m.outp[i]),LO[i]-.06);if(m.inp[i]>=0.989)CLIP.in[i]=1;if(m.outp[i]>=0.989)CLIP.out[i]=1}
+  case'meters':E.m=m;autoProfile(m);window.RCStato&&window.RCStato.segnale(m);window.RCProva&&window.RCProva.misura(m);for(let i=0;i<8;i++){LV[i]=Math.max(lv(m.inp[i]),LV[i]-.06);LO[i]=Math.max(lv(m.outp[i]),LO[i]-.06);if(m.inp[i]>=0.989)CLIP.in[i]=1;if(m.outp[i]>=0.989)CLIP.out[i]=1}
    if(m.up!==E.up){E.up=m.up;$('#upBadge').hidden=!m.up}break;
   case'upmix':E.up=m.active;$('#upBadge').hidden=!m.active;break;
   // i ripieghi (ASIO -> esclusivo -> condiviso) arrivano prima dello stato "attivo": restano visibili finché la correzione va
@@ -682,7 +685,7 @@ function renderStatus(){if(!D)return;syncSlotKeys();syncVolumeKeys();renderAuto(
  // il testo si riscrive solo se cambia: riscriverlo a ogni aggiornamento dello stato faceva perdere i clic (premuto su un testo, rilasciato su quello nuovo)
  {const h=D.dsp.on?'Dopo<small>con la correzione</small>':'Prima<small>senza correzione'+(ao?' · '+ao.toFixed(1)+' dB':'')+'</small>';if(ab.__h!==h){ab.__h=h;ab.innerHTML=h}}
  document.body.classList.toggle('simple',D.ui!=='expert');if(curView()==='motore')inputFold();
- renderSum();window.RCCruscotto&&window.RCCruscotto.aggiorna();window.RCFascia&&window.RCFascia.aggiorna();renderScene();renderLip();renderGuide();renderTones();renderVlc();window.__refBox&&window.__refBox();
+ renderSum();window.RCCruscotto&&window.RCCruscotto.aggiorna();window.RCFascia&&window.RCFascia.aggiorna();renderScene();renderLip();window.RCProva&&window.RCProva.disegna();renderGuide();renderTones();renderVlc();window.__refBox&&window.__refBox();
  $('#onair').className='led'+(r?(D.dsp.on?' ok':''):'');
  const hc=hasCorr();$('#pSt').textContent=r?(E.measuring?'Misura in corso':hc&&D.dsp.on?'Audio attivo con correzione':'Audio attivo senza correzione'):'Audio fermo';
  $('#pSub').textContent=r?(D.mute?'Muto':'Tutto l\'audio del PC passa dal DSP'):hc?'Avvialo per sentire la correzione':'Avvialo per sentire e per misurare';
@@ -1215,7 +1218,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(k==='m'||k==='M')cl('[data-a="mute"]');else if(k==='b'||k==='B')cl('#bAB');else if(k==='+'||k==='=')cl('[data-a="v-up"]');else if(k==='-'||k==='_')cl('[data-a="v-dn"]');
  else if(k==='s'||k==='S')cl('.swapb');else if(k==='1'||k==='2'||k==='3')cl(`.top [data-a="prof"][data-v="${['film','music','night'][+k-1]}"]`)});
 
-window.__app={asioMapNow,shortDev,calNm,bankNm,goDsp,guideTxt,setTrial,get trial(){return TRIAL},plainPreset,loadFirOf,autoCheck,tryAuto,get SPK(){return SPK},spkOn,spkSet,spkKey,spkHR,spkFirs,spkWarn,saveSpk,setSpk,hasCorr,startCorr,camPick,get CAMDEV(){return CAMDEV},get HR(){return HR},news,startEngine,renderDevs,savedSlots,slotTrim,outVol,explain,errHtml,guideOn,test,stopTest,profiled,applyVol,camMode,viaVirt,get PLAT(){return PLAT},wch,chList,LAYOUTS,get AC(){return AC},get D(){return D},get E(){return E},sinkCtx,save,listenSnapshot,syncListen,restoreListen,bassCoordOf,syncBassCoord,restoreBassCoord,calChoiceOf,syncCalChoice,restoreCalChoice,ev,toast,esc,$,$$,uid,clamp,LBL,audio,applyDSP,curPreset,setPreset,saveFir,loadFir,FIRS,X,
+window.__app={asioMapNow,shortDev,swapOut,testCh:()=>tCh,testCyc:()=>!!cyc,calNm,bankNm,goDsp,guideTxt,setTrial,get trial(){return TRIAL},plainPreset,loadFirOf,autoCheck,tryAuto,get SPK(){return SPK},spkOn,spkSet,spkKey,spkHR,spkFirs,spkWarn,saveSpk,setSpk,hasCorr,startCorr,camPick,get CAMDEV(){return CAMDEV},get HR(){return HR},news,startEngine,renderDevs,savedSlots,slotTrim,outVol,explain,errHtml,guideOn,test,stopTest,profiled,applyVol,camMode,viaVirt,get PLAT(){return PLAT},wch,chList,LAYOUTS,get AC(){return AC},get D(){return D},get E(){return E},sinkCtx,save,listenSnapshot,syncListen,restoreListen,bassCoordOf,syncBassCoord,restoreBassCoord,calChoiceOf,syncCalChoice,restoreCalChoice,ev,toast,esc,$,$$,uid,clamp,LBL,audio,applyDSP,curPreset,setPreset,saveFir,loadFir,FIRS,X,
  engineVolume,stopAll,measureEnd,renderStatus,renderTest,buildMeters:()=>{}};
 
 {const tp=$('.top'),vm=$('#v-sinottico');if(tp&&vm){tp.classList.add('listen');vm.prepend(tp)}}

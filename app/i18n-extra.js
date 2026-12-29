@@ -1134,6 +1134,8 @@ Object.assign(window.RC_I18N_EN_EXTRA,{
 "5 millisecondi in meno": "5 milliseconds less",
 "5 millisecondi in più": "5 milliseconds more",
 "Scene": "Scenes",
+"Premi «Senti»: la cassa scritta deve suonare dal suo posto. Poi rispondi: se qualcosa non va, sotto c'è scritto che cosa e come si sistema.": "Press “Listen”: the speaker written there must play from its place. Then answer: if something is wrong, below it says what and how to fix it.",
+"La prova passa dalla scheda virtuale e dal DSP, come un film. Serve a controllare che ogni cassa suoni dal posto giusto.": "The test goes through the virtual card and the DSP, like a film. It is used to check that every speaker plays from the right place.",
 "Dalla calibrazione: {} m più vicina della cassa più lontana (ritardo × 343 m/s). Scrivi la distanza vera per calcolare i ritardi da qui.": "From the calibration: {} m closer than the farthest speaker (delay × 343 m/s). Type the real distance to calculate the delays from here.",
 "Punto {}: {} suona di nuovo, controllo del tempo (è normale)…": "Point {}: {} plays again, timing check (this is normal)…",
 "Il computer ha perso un pezzo di audio durante la misura: chiudi i programmi che lo tengono occupato e riprova. Questa misura non è stata salvata.": "The computer lost a piece of audio during the measurement: close the programs that keep it busy and try again. This measurement was not saved."
@@ -1539,6 +1541,8 @@ Object.assign(window.RC_I18N_DE,{
 "5 millisecondi in meno": "5 Millisekunden weniger",
 "5 millisecondi in più": "5 Millisekunden mehr",
 "Scene": "Szenen",
+"Premi «Senti»: la cassa scritta deve suonare dal suo posto. Poi rispondi: se qualcosa non va, sotto c'è scritto che cosa e come si sistema.": "Drücke „Hören“: Der angegebene Lautsprecher muss an seinem Platz spielen. Antworte dann: Wenn etwas nicht stimmt, steht darunter, was es ist und wie du es behebst.",
+"La prova passa dalla scheda virtuale e dal DSP, come un film. Serve a controllare che ogni cassa suoni dal posto giusto.": "Der Test läuft über die virtuelle Karte und den DSP, wie ein Film. Er prüft, ob jeder Lautsprecher an der richtigen Stelle spielt.",
 "Dalla calibrazione: {} m più vicina della cassa più lontana (ritardo × 343 m/s). Scrivi la distanza vera per calcolare i ritardi da qui.": "Aus der Kalibrierung: {} m näher als der am weitesten entfernte Lautsprecher (Verzögerung × 343 m/s). Gib den echten Abstand ein, um die Verzögerungen hier zu berechnen.",
 "Punto {}: {} suona di nuovo, controllo del tempo (è normale)…": "Punkt {}: {} spielt noch einmal, Zeitprüfung (das ist normal)…",
 "Il computer ha perso un pezzo di audio durante la misura: chiudi i programmi che lo tengono occupato e riprova. Questa misura non è stata salvata.": "Der Computer hat während der Messung ein Stück Audio verloren: Schließe Programme, die ihn auslasten, und versuche es erneut. Diese Messung wurde nicht gespeichert."
