@@ -41,8 +41,10 @@ roomcurve_ipod_gadget_high_speed: null
 
 # Optional USB Toslink DAC input bridge (ansible/spdif.yml).
 # The source match, USB IDs and capture controls below target CM6202/CM6206/CM106-class
-# adapters; set roomcurve_spdif_capture_device to your card id from `arecord -l`.
-roomcurve_spdif_capture_device: "hw:CARD=Device,DEV=0"
+# adapters. "auto" detects the ALSA capture card from those USB IDs. To override,
+# find the card id with `arecord -l` and set an explicit ALSA name such as
+# "hw:CARD=ICUSBAUDIO7D,DEV=0".
+roomcurve_spdif_capture_device: "auto"
 roomcurve_spdif_sink: roomcurve
 roomcurve_spdif_manage_wireplumber: true
 roomcurve_spdif_source_match: "~alsa_input.*(C-Media|CM6202|CM6206|CM106|USB_Audio_Device|USB_Sound_Device).*"

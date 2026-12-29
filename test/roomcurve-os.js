@@ -12,6 +12,8 @@ const read = (...p) => fs.readFileSync(path.join(root, ...p), 'utf8');
 const spdifWatcher = path.join(root, 'ansible/roles/roomcurve_spdif/files/spdif_watcher.py');
 const spdifPy = spawnSync('python3', ['-c', `
 import importlib.util
+import os
+import tempfile
 spec = importlib.util.spec_from_file_location('w', ${JSON.stringify(spdifWatcher)})
 w = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(w)
@@ -30,7 +32,8 @@ for offset in range(0, 4096, 97):
     det = w.ModeDetector()
     # silence only right after the start, then music passes
     held = [r[1] for r in run(det, pcm_chunk * 20)]
-    assert held == [True] * 6 + [False] * 14, held
+    held_chunks = w.SYNC_GAP_BYTES // w.CHUNK_BYTES
+    assert held == [True] * held_chunks + [False] * (20 - held_chunks), held
     out = run(det, b'\\0' * (offset * 4) + burst * 60)
     first = next(i for i, r in enumerate(out) if r[0] == 'ac3')
     assert first <= offset // w.CHUNK_FRAMES + 3, (offset, first)
@@ -64,7 +67,9 @@ assert '-probesize 32' in ac3_s
 assert '-fflags nobuffer' in ac3_s
 assert '-flags low_delay' in ac3_s
 assert '-analyzeduration 0' in ac3_s
-assert '-buffer_duration 150' in ac3_s
+assert '-buffer_duration ' + str(w.PULSE_BUFFER_MS) in ac3_s
+assert w.CHUNK_FRAMES <= 512
+assert w.PULSE_BUFFER_MS <= 50
 assert 'pan=7.1' in ac3_s
 assert '-ar 48000' in ac3_s
 assert '-ac 8' in ac3_s
@@ -84,6 +89,55 @@ assert '-device roomcurve' in pcm_s
 assert not hasattr(w, 'switch_camilladsp_config')
 assert w.parse_capture_controls('A=B; C = D ; bad') == [('A', 'B'), ('C', 'D')]
 assert any('IEC958' in k or 'IEC958' in v for k, v in w.DEFAULT_CAPTURE_CONTROLS)
+
+# Auto-detection finds the capture card by USB vid:pid and keeps explicit overrides.
+with tempfile.TemporaryDirectory() as td:
+    sound = os.path.join(td, 'sound')
+    usb_dev = os.path.join(td, 'devices', 'usb1', '1-1.2')
+    usb_if = os.path.join(usb_dev, '1-1.2:1.0')
+    os.makedirs(sound)
+    os.makedirs(usb_if)
+    os.makedirs(os.path.join(sound, 'card0'))
+    open(os.path.join(sound, 'card0', 'id'), 'w').write('Codec')
+    open(os.path.join(sound, 'card0', 'device'), 'w').close()
+    open(os.path.join(sound, 'pcmC0D0c'), 'w').close()
+    os.makedirs(os.path.join(sound, 'card1'))
+    open(os.path.join(sound, 'card1', 'id'), 'w').write('ICUSBAUDIO7D')
+    os.symlink(usb_if, os.path.join(sound, 'card1', 'device'))
+    open(os.path.join(sound, 'pcmC1D0c'), 'w').close()
+    open(os.path.join(usb_dev, 'idVendor'), 'w').write('0d8c\\n')
+    open(os.path.join(usb_dev, 'idProduct'), 'w').write('0102\\n')
+    assert w.detect_capture_device(['0d8c:0102'], sound) == 'hw:CARD=ICUSBAUDIO7D,DEV=0'
+    assert w.detect_capture_device(['ffff:ffff'], sound) is None
+    assert w.resolve_capture_device('hw:CARD=Custom,DEV=0', ['0d8c:0102'], sound) == 'hw:CARD=Custom,DEV=0'
+    assert w.resolve_capture_device('auto', ['0d8c:0102'], sound) == 'hw:CARD=ICUSBAUDIO7D,DEV=0'
+    assert w.resolve_capture_device('', ['0d8c:0102'], sound) == 'hw:CARD=ICUSBAUDIO7D,DEV=0'
+
+# When S/PDIF stops producing audio, the watcher retries in-process instead of exiting into a systemd restart loop.
+import subprocess, sys, time
+with tempfile.TemporaryDirectory() as td:
+    bindir = os.path.join(td, 'bin')
+    os.makedirs(bindir)
+    def script(name, body):
+        p = os.path.join(bindir, name)
+        open(p, 'w').write(body)
+        os.chmod(p, 0o755)
+        return p
+    script('amixer', '#!/bin/sh\\nexit 0\\n')
+    attempts = os.path.join(td, 'attempts')
+    script('arecord', '#!/bin/sh\\necho attempt >> "$CAPTURE_LOG"\\nexit 1\\n')
+    env = dict(os.environ)
+    env['PATH'] = bindir + os.pathsep + env.get('PATH', '')
+    env['CAPTURE_DEV'] = 'hw:CARD=Test,DEV=0'
+    env['CAPTURE_LOG'] = attempts
+    watchers = subprocess.Popen([sys.executable, ${JSON.stringify(spdifWatcher)}], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    time.sleep(1.8)
+    assert watchers.poll() is None, 'watcher exited on capture loss instead of retrying'
+    assert len(open(attempts).read().splitlines()) >= 2, 'watcher did not retry capture'
+    watchers.terminate()
+    out, _ = watchers.communicate(timeout=5)
+    assert watchers.returncode == 0, (watchers.returncode, out)
+    assert 'waiting for signal' in out and 'exiting for systemd restart' not in out, out
 print('ok')
 `], { encoding: 'utf8' });
 if (spdifPy.error && spdifPy.error.code === 'ENOENT') {
@@ -100,7 +154,11 @@ assert.match(spdifTasks, /spdif_watcher\.py/);
 assert.doesNotMatch(spdifTasks, /CamillaDSP|SetConfigFilePath/, 'S/PDIF bridge does not drive CamillaDSP directly');
 assert.match(read('ansible', 'roles', 'roomcurve_spdif', 'defaults', 'main.yml'), /roomcurve_spdif_extra_usb_ids/);
 assert.match(read('ansible', 'roles', 'roomcurve_spdif', 'defaults', 'main.yml'), /roomcurve_spdif_capture_controls/);
-assert.match(read('ansible', 'roles', 'roomcurve_spdif', 'templates', 'roomcurve-spdif-watcher.service.j2'), /SPDIF_CAPTURE_CONTROLS/);
+assert.match(read('ansible', 'roles', 'roomcurve_spdif', 'defaults', 'main.yml'), /roomcurve_spdif_capture_device:\s*"?auto"?/);
+assert.match(read('ansible', 'group_vars', 'all.yml.example'), /roomcurve_spdif_capture_device:\s*"?auto"?/);
+const spdifUnit = read('ansible', 'roles', 'roomcurve_spdif', 'templates', 'roomcurve-spdif-watcher.service.j2');
+assert.match(spdifUnit, /SPDIF_CAPTURE_CONTROLS/);
+assert.match(spdifUnit, /SPDIF_USB_IDS/);
 
 const site = read('ansible', 'site.yml');
 const receiversPlay = read('ansible', 'receivers.yml');
