@@ -53,6 +53,8 @@
     }
     mixers.rc_ingresso = { description: 'Ingresso -> canali RoomCurve / input -> RoomCurve channels (' + RC.join(' ') + ')', channels: { in: nIn, out: 8 }, mapping: map };
     pipeline.push({ type: 'Mixer', name: 'rc_ingresso' });
+    // ritardo audio generale (sincronia labiale), uguale per tutti i canali
+    if (cfg.LipMs > 0) addF('rc_ritardo_audio', { type: 'Delay', parameters: { delay: r6(cfg.LipMs), unit: 'ms', subsample: false } }, Array.from({ length: used }, (_, k) => k));
     if (!cfg.Bypass) {
       // 2) surround creati dall'upmix: ritardo e passa-basso, come nel motore
       if (upOn) {

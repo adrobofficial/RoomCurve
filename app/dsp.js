@@ -216,7 +216,8 @@
         ...subsOf(p).filter(x => ch[3].Gain !== 0).map(x => supFir(o, x.ch, p) ? { Ch: x.ch, Gain: 1, DelayMs: 0, Hp: [], Fir: supFir(o, x.ch, p) }
           : ({ Ch: x.ch, Gain: Math.pow(10, (+x.gainDb || 0) / 20) * (x.inv ? -1 : 1), DelayMs: +x.delayMs || 0, Hp: [] }))],
       SubOut: o.subOut || subsOf(p).map(x => [x.out, x.ch]), BypassSub: o.bypassSub || 0, SubOwnDelayMs: artOn ? 0 : +p.subOwn || 0,
-      Night: !!p.night, ...(p.night && !nuovo(p) ? { NightOwn: true } : {}), LimOn: !!(p.limiter && p.limiter.on === true), LimCeilDb: p.limiter ? +p.limiter.ceil || -1 : -1, MasterDb: o.vol || 0, Mute: !!o.mute };
+      Night: !!p.night, ...(p.night && !nuovo(p) ? { NightOwn: true } : {}), LimOn: !!(p.limiter && p.limiter.on === true), LimCeilDb: p.limiter ? +p.limiter.ceil || -1 : -1, MasterDb: o.vol || 0, Mute: !!o.mute,
+      ...(o.lip > 0 && !o.measuring ? { LipMs: Math.min(500, +o.lip) } : {}) };   // ritardo audio generale (sincronia labiale): non è un ritardo delle casse e in misura non c'è mai
     if (!cfg.Bypass && p.subTrim) for (const { ch: k, out } of subsOf(p)) {
       const db = subTrimDb(p, k, out);
       if (!db) continue;

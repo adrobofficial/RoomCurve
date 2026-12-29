@@ -110,7 +110,9 @@ public sealed class Engine : IDisposable
     string bitsCodec; Bitstream bits; BitstreamProvider bprov;
     readonly object lk = new(), stopLk = new();
     public GraphConfig Config;
-    Graph graph;
+    Graph graph; LipDelay lip;
+    // ritardo audio generale: si crea solo se serve e resta lo stesso quando cambia il grafo
+    void SetLip(double ms) { ms = double.IsFinite(ms) ? Math.Clamp(ms, 0, LipDelay.MaxMs) : 0; double fs = outRate > 0 ? outRate : 48000; if (ms > 0) lip ??= new LipDelay(8, fs); lip?.Set((int)Math.Round(ms * fs / 1000)); }
     // FIFO di ingresso (8 canali, ordine Cinema)
     double[][] fifo = new double[8][]; int fifoLen, fifoCap = 1 << 16; double readPos;
     int[] inMap = new int[0];                 // canale del dispositivo -> canale Cinema (o -1)
@@ -314,7 +316,7 @@ public sealed class Engine : IDisposable
             Array.Clear(inPeak); Array.Clear(outPeak);
             fifoLen = 0; readPos = 0; primed = false; reg.Reset(true); rs = new SincResampler(inRate / outRate);
             target = Math.Max(2048, (int)(inRate * 0.060));     // 60 ms di margine contro i ritardi della cattura
-            graph = Config != null ? new Graph(Config, outRate, Block) : null; oldGraph = null; fadeIn = 0;
+            graph = Config != null ? new Graph(Config, outRate, Block) : null; oldGraph = null; fadeIn = 0; lip = null; SetLip(Config?.LipMs ?? 0);
         }
         cap.DataAvailable += OnData;
         cap.RecordingStopped += (s, e) => { if (Running) { emit(new { ev = "error", msg = "Cattura fermata: " + (e.Exception?.Message ?? "dispositivo cambiato") }); Post(Stop); } };
@@ -482,7 +484,7 @@ public sealed class Engine : IDisposable
             g.UpFill = c.Upmix == "auto" && graph != null && graph.UpFill;
             if (graph != null) { g.CopyStateFrom(graph); if (Running) { oldGraph = graph; xPos = 0; } }
             Array.Clear(portPeaks);
-            Config = c; graph = g; if (outBase.Length > 0) outMap = bitsCodec != null ? outBase : EffMap(c);   // codificato: solo i 6 canali del 5.1
+            SetLip(c.LipMs); Config = c; graph = g; if (outBase.Length > 0) outMap = bitsCodec != null ? outBase : EffMap(c);   // codificato: solo i 6 canali del 5.1
         }
         if (Running && outBase.Length > 0) emit(new { ev = "outmap", outputMap = outMap });   // per lo stato: la mappa cambia quando cambiano i sub in più
     }
@@ -640,6 +642,7 @@ public sealed class Engine : IDisposable
                 {
                     Pull();
                     DetectStereo();
+                    lip?.Process(blkIn, Block);
                     if (graph != null)
                     {
                         graph.Process(blkIn, blkOut);
@@ -695,6 +698,30 @@ public sealed class Engine : IDisposable
             Array.Clear(inPeak); Array.Clear(outPeak);
             return r;
         }
+    }
+
+    // autoverifica: il ritardo audio passa per tutto il motore, resta quando cambia la configurazione e non rallenta il muto
+    public static bool LipSelfTest(Action<string> say)
+    {
+        bool ok = true; void Check(bool c, string m) { say((c ? "ok  " : "NO  ") + m); if (!c) ok = false; } const int fs = 48000;
+        var e = new Engine(_ => { }) { inCh = 2, inRate = fs, outRate = fs, inMap = new[] { 0, 1 }, outMap = new[] { 0, 1 }, outCh = 2, target = (int)(fs * 0.060) };
+        GraphConfig Cfg(double ms, double g) { var c = new GraphConfig { Layout = 6, Upmix = "off", BmOn = false, LipMs = ms, Ch = new ChannelConfig[Graph.CH] }; for (int k = 0; k < Graph.CH; k++) c.Ch[k] = new ChannelConfig { Gain = g }; return c; }
+        double[] Run(double ms, bool cambia, bool muto)
+        {
+            var r = new List<double>(); var dst = new float[960]; e.SetVolume(0, false); e.SetConfig(Cfg(ms, 1)); e.fifoLen = 0; e.readPos = 0; e.primed = false; e.reg.Reset(true); e.rs = new SincResampler(1); e.lip = null; e.SetLip(ms); e.Running = true;
+            for (int b = 0; b < 400; b++)
+            {
+                var s = new byte[480 * 8]; for (int i = 0; i < 480; i++) { long t = b * 480L + i; float v = t >= 48000 ? (float)(0.4 * Math.Sin(2 * Math.PI * 200 * t / fs)) : 0f; Buffer.BlockCopy(new[] { v, v }, 0, s, i * 8, 8); }
+                e.OnData(null, new WaveInEventArgs(s, s.Length)); if (cambia && b == 250) e.SetConfig(Cfg(ms, 1)); if (muto && b == 300) e.SetVolume(0, true);
+                e.Render(dst, 480, 2); for (int i = 0; i < 480; i++) r.Add(dst[i * 2]);
+            }
+            e.Running = false; return r.ToArray();
+        }
+        int Start(double[] y) { for (int i = 0; i < y.Length; i++) if (Math.Abs(y[i]) > 0.02) return i; return -1; }
+        var a = Run(0, false, false); var d = Run(120, false, false); int lag = Start(d) - Start(a); Check(Math.Abs(lag - 5760) <= 2, $"motore: 120 ms di ritardo audio = {lag} campioni (attesi 5760)");
+        var c1 = Run(120, true, false); double min = 1; for (int i = 250 * 480; i < 262 * 480; i += 240) { double p = 0; for (int j = 0; j < 240; j++) p = Math.Max(p, Math.Abs(c1[i + j])); min = Math.Min(min, p); } Check(min > 0.39, $"motore: cambiando configurazione l'audio non si interrompe (picco minimo {min:0.00})");
+        var m = Run(120, false, true); double res = 0; for (int i = 303 * 480; i < m.Length; i++) res = Math.Max(res, Math.Abs(m[i])); Check(res < 1e-6, "motore: il muto è immediato anche con il ritardo audio");
+        return ok;
     }
 
     // autoverifica: con la correzione spenta e la stessa frequenza i campioni escono uguali a come sono entrati, bit per bit

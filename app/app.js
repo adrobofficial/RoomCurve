@@ -17,7 +17,7 @@ $('#nav').innerHTML=`<div class="shbrand"><div class="wzlogo"><img src="icon.png
 <div id="shState" class="shstate"></div>`;
 
 /* ---------- dati ---------- */
-const DEF={stz:null,slotKeys:false,volumeOsd:false,vol:0,balance:0,volMax:6,abMatch:true,loud:false,loudRef:0,remote:{on:false,key:'',port:8780},mute:false,auto:true,ui:'',profile:'film',autoProf:true,tone:null,guide:{on:true},eng:{kind:'',in:'',out:'',inName:'',outName:'',mode:'exclusive',asio:''},
+const DEF={stz:null,slotKeys:false,volumeOsd:false,vol:0,balance:0,lip:0,volMax:6,abMatch:true,loud:false,loudRef:0,remote:{on:false,key:'',port:8780},mute:false,auto:true,ui:'',profile:'film',autoProf:true,tone:null,guide:{on:true},eng:{kind:'',in:'',out:'',inName:'',outName:'',mode:'exclusive',asio:''},
  cam:{path:'',backend:'',capture:'',playback:'',inCh:8,outCh:8,rate:48000,inOrder:'wav',outOrder:'wav',port:1234,chunk:1024,makeDefault:true},
  dsp:{on:true,layout:'5.1',cur:'',presets:[]},proc:{type:'none'},
  calib:{target:'music',custom:[{f:20,db:3},{f:200,db:0},{f:2000,db:0},{f:20000,db:-4}],fmin:20,fmax:20000,maxBoost:3,mode:'peq',subOffset:10,positions:5,mic:null,firstWeight:2}};
@@ -179,9 +179,17 @@ const outVol=()=>{const t=stzTrim(),x=stzTop(),old=soundPreset().tetto!==true,r=
 function goDsp(){location.hash='#dsp'}
 // Il comando immediato e la configurazione differita devono usare lo stesso
 // livello. In misura conserviamo le attenuazioni, senza amplificare il segnale.
+// dopo una scena che toglie il muto o cambia ingresso il volume sale morbido, da 24 dB più piano: mai un colpo
+let RAMP=0,rampT=null;
+function rampa(){clearInterval(rampT);RAMP=-24;applyVol();rampT=setInterval(()=>{RAMP=Math.min(0,RAMP+2);if(RAMP===0)clearInterval(rampT);const {vol,mute}=engineVolume();ENG({cmd:'volume',db:vol,mute})},60)}
+// ritardo audio generale (sincronia labiale): millisecondi, da 0 a 500. Non tocca i ritardi delle casse e in misura si spegne
+const lipMs=()=>clamp(Math.round(+D.lip||0),0,500);
+let lipT=null;
+function setLip(v){D.lip=clamp(Math.round(+v||0),0,500);save();renderLip();clearTimeout(lipT);lipT=setTimeout(()=>applyDSP(),200)}
+function renderLip(){const e=$('#lipIn'),z=$('#lipZero');if(e&&document.activeElement!==e&&e.value!==String(lipMs()))e.value=lipMs();if(z)z.hidden=!lipMs()}
 function engineVolume(){
  const bypass=E.measuring&&viaVirt();
- return {vol:bypass?Math.min(0,vmax(),D.vol,outVol()+spkHR())-spkHR():outVol(),
+ return {vol:bypass?Math.min(0,vmax(),D.vol,outVol()+spkHR())-spkHR():RAMP?outVol()+RAMP:outVol(),
          mute:D.mute||(E.measuring&&!bypass)};
 }
 // frequenza a cui sono stati calcolati i FIR di un banco (le calibrazioni vecchie non la salvavano: si prende quella delle misure)
@@ -212,7 +220,7 @@ async function compile(){
   const layer=window.RCSpeakerEQ.apply(p,D.speakerEq,chList(),fs,E);
   if(D.dsp.on)p=layer.preset;HR+=layer.margin;
  }
- return window.RCStanza.apply(DSP.engineConfig(p,{spkB64,art:true,layout:D.dsp.layout,fs,dspOn:D.dsp.on,...engineVolume(),firB64:fir?fir.map(a=>a?b64f(a):null):null,bypass:E.measuring&&viaVirt(),measuring:(E.measuring&&viaVirt())||!!E.verPure,   // il motore tiene fermo l'orologio (ClockReg in Engine.cs): gli arrivi delle casse restano veri
+ return window.RCStanza.apply(DSP.engineConfig(p,{spkB64,art:true,layout:D.dsp.layout,fs,dspOn:D.dsp.on,lip:E.measuring?0:lipMs(),...engineVolume(),firB64:fir?fir.map(a=>a?b64f(a):null):null,bypass:E.measuring&&viaVirt(),measuring:(E.measuring&&viaVirt())||!!E.verPure,   // il motore tiene fermo l'orologio (ClockReg in Engine.cs): gli arrivi delle casse restano veri
   
   // misura di un sub in più: il segnale LFE va solo a lui, sull'uscita scelta in Calibra
   bypassSub:E.measSub||0,subOut:E.measSub&&D.calib.subs&&D.calib.subs.out?[[D.calib.subs.out[E.measSub-8],E.measSub]]:undefined}),E.plain?null:D.stz,{fs,windows:stzWin(),b64:b64f})}
@@ -674,7 +682,7 @@ function renderStatus(){if(!D)return;syncSlotKeys();syncVolumeKeys();renderAuto(
  // il testo si riscrive solo se cambia: riscriverlo a ogni aggiornamento dello stato faceva perdere i clic (premuto su un testo, rilasciato su quello nuovo)
  {const h=D.dsp.on?'Dopo<small>con la correzione</small>':'Prima<small>senza correzione'+(ao?' · '+ao.toFixed(1)+' dB':'')+'</small>';if(ab.__h!==h){ab.__h=h;ab.innerHTML=h}}
  document.body.classList.toggle('simple',D.ui!=='expert');if(curView()==='motore')inputFold();
- renderSum();window.RCCruscotto&&window.RCCruscotto.aggiorna();window.RCFascia&&window.RCFascia.aggiorna();renderGuide();renderTones();renderVlc();window.__refBox&&window.__refBox();
+ renderSum();window.RCCruscotto&&window.RCCruscotto.aggiorna();window.RCFascia&&window.RCFascia.aggiorna();renderScene();renderLip();renderGuide();renderTones();renderVlc();window.__refBox&&window.__refBox();
  $('#onair').className='led'+(r?(D.dsp.on?' ok':''):'');
  const hc=hasCorr();$('#pSt').textContent=r?(E.measuring?'Misura in corso':hc&&D.dsp.on?'Audio attivo con correzione':'Audio attivo senza correzione'):'Audio fermo';
  $('#pSub').textContent=r?(D.mute?'Muto':'Tutto l\'audio del PC passa dal DSP'):hc?'Avvialo per sentire la correzione':'Avvialo per sentire e per misurare';
@@ -946,6 +954,32 @@ function updBox(){const html=!UPD?'':UPS.state==='down'?`<b>Scarico RoomCurve ${
   :UPS.state==='ready'?`<b>RoomCurve ${esc(UPD.v)} è pronto.</b> <button data-a="upd-inst">Installa ora</button> <span class="note">${PLAT==='win32'||PLAT==='linux'?'Il programma si chiude e si riapre aggiornato (circa un minuto). Se non lo fai ora, si installa da solo al prossimo avvio. Il programma controlla gli aggiornamenti ogni ora anche se resta aperto.':'Si apre il file da installare.'}</span>`
   :`<b>È disponibile RoomCurve ${esc(UPD.v)}.</b> ${UPD.asset?'<button data-a="upd-get">Scarica e installa</button> ':'<span class="note">I file si stanno ancora preparando su GitHub: tra pochi minuti compare il pulsante per scaricarlo.</span> '}<button class="sm" data-a="upd">Novità</button>${UPS.state==='err'?` <span class="bad">Download non riuscito${UPS.msg?': '+esc(UPS.msg):''}</span>`:''}`;
  for(const id of ['updBox','updTop']){const b=$('#'+id);if(!b)continue;b.hidden=!UPD;b.innerHTML=html}}
+// scene: un pulsante richiama banco, curva, profilo, ingresso, volume massimo, muto e ritardo audio (macros.js). Pulsanti in Volume, modifiche in Opzioni
+const SCENE={
+ read:()=>D.macroScenes,
+ write:list=>{D.macroScenes=list;save();renderScene();if($('#macroScenes'))RCMacros.mount($('#macroScenes'),SCENE)},
+ current:()=>{const p=savedSlots().find(x=>x.p===curPreset())?.p,cam=camMode();return{slot:p&&p.id,profile:D.profile||'film',balance:+D.balance||0,loud:!!D.loud,...(p&&slotTargetAvailable(p)?{curve:p.slotCurve?.key||'saved'}:{}),...(!cam&&D.eng.in?{inId:D.eng.in,inName:D.eng.inName||''}:{}),volMax:globalCap(),mute:!!D.mute,lip:lipMs()}},
+ slots:()=>savedSlots().map(x=>[x.p.id,volumeText('Banco ','Bank ','Platz ')+(x.i+1)+' · '+calNm(x.p.name)]),
+ devices:()=>camMode()?[]:(E.devs||[]).map(d=>[d.id,d.name]),
+ label:id=>{const x=savedSlots().find(y=>y.p.id===id);return volumeText('Banco ','Bank ','Platz ')+(x?x.i+1:'—')},
+ say:t=>toast(t),
+ recall:s=>richiama(s)
+};
+async function richiama(s){
+ const a=RCMacros.plan(s,savedSlots().map(x=>x.p.id),E.measuring||TRIAL,D.profSlotOn?(D.profSlot||{}):null);if(!a)return{ok:false};
+ const x=a.extra||{},vol0=D.vol,era=!!D.mute,cam=camMode();let note='';
+ const cambia=x.inId&&!cam&&x.inId!==D.eng.in,nuovo=cambia&&((E.devs||[]).find(d=>d.id===x.inId)||(E.devs||[]).find(d=>d.name===x.inName));
+ if(cambia&&!nuovo)note=volumeText('L\'ingresso della scena non è collegato: resta quello di prima.','The scene\'s input is not connected: the previous one stays.','Der Eingang der Szene ist nicht angeschlossen: Der bisherige bleibt.');
+ const piano=(x.mute===false&&era)||!!nuovo;if(piano)RAMP=-24;
+ if(Number.isFinite(x.volMax))D.volMax=x.volMax;if(Number.isFinite(x.lip))D.lip=x.lip;
+ setPreset(a.slot,'macro',true,a.settings);
+ if(typeof x.mute==='boolean')D.mute=x.mute;D.vol=Math.min(vol0,vmax());syncListen();save();applyVol();
+ if(x.curve){const p=curPreset();if((p.slotCurve?.key||'saved')!==x.curve){if(slotTargetAvailable(p))await selectSlotTarget(p,x.curve);else note=volumeText('La curva di ascolto non si può cambiare in questo banco.','The listening curve cannot be changed in this bank.','Die Hörkurve lässt sich auf diesem Platz nicht ändern.')}}
+ if(nuovo){D.eng.in=nuovo.id;D.eng.inName=nuovo.name;save();renderDevs();if(E.running)startEngine()}
+ if(piano)rampa();
+ X.setTray&&X.setTray({profile:D.profile,dspOn:D.dsp.on});renderLip();renderStatus();return{ok:true,note}
+}
+function renderScene(){const b=$('#crScene');if(!b||!D)return;b.hidden=!savedSlots().length||location.hash!=='#sinottico'||D.tabs?.sinottico>1;if(!b.hidden)RCMacros.barra(b,SCENE)}
 async function renderSettings(){
  const ab=$('#slotAB');if($('#abPiu'))$('#abPiu').hidden=savedSlots().length<2;
  if(ab) RCSlotAB.mount(ab,savedSlots(),async p=>{
@@ -959,19 +993,7 @@ async function renderSettings(){
    pair.forEach((p,i)=>{p.lvlTrim=trims[i]});
    save();applyVol();applyDSP();return true;
  },true);
- const box=$('#macroScenes');
- if(box)RCMacros.mount(box,{
-  read:()=>D.macroScenes,
-  write:list=>{D.macroScenes=list;save()},
-  current:()=>({slot:savedSlots().find(x=>x.p===curPreset())?.p.id,profile:D.profile,balance:D.balance,loud:D.loud}),
-  label:id=>{const slot=savedSlots().find(x=>x.p.id===id);return slot?'Banco '+(slot.i+1):'Banco —'},
-  recall:s=>{
-   const action=RCMacros.plan(s,savedSlots().map(x=>x.p.id),E.measuring||TRIAL,D.profSlotOn?(D.profSlot||{}):null);
-   if(!action)return false;
-   setPreset(action.slot,'macro',true,action.settings);
-   X.setTray&&X.setTray({profile:D.profile,dspOn:D.dsp.on});renderStatus();return true
-  }
- },true);
+ if($('#macroScenes'))RCMacros.mount($('#macroScenes'),SCENE);
  $('#slotKeysRow').hidden=!X.slotKeys;
  $('#sSlotKeys').checked=D.slotKeys===true;
  $('#slotKeysLabel').textContent=volumeText('Scorciatoie globali','Global shortcuts','Globale Tastenkürzel')+
@@ -1022,6 +1044,7 @@ document.addEventListener('click',window.RCLavoro.su('a',async e=>{const b=e.tar
   case'geo-back':window.__calGo&&window.__calGo('imp');break;
   case'clip-reset':CLIP.in.fill(0);CLIP.out.fill(0);break;
   case'swap':{const pv=swapTarget();if(!pv){toast('Salva almeno 2 banchi per confrontarli');break}setPreset(pv,'confronto');renderStatus();toast('Ora: '+bankNm(curPreset().name));break}
+  case'lip-dn':setLip(lipMs()-5);break;case'lip-up':setLip(lipMs()+5);break;case'lip-0':setLip(0);break;
   case'v-up':D.vol=Math.min(12,Math.round((D.vol+1)*10)/10);applyVol();showVolume();save();break;
   case'v-dn':D.vol=Math.max(-60,Math.round((D.vol-1)*10)/10);applyVol();showVolume();save();break;
   case'mute':D.mute=!D.mute;applyVol();showVolume();save();break;
@@ -1104,6 +1127,7 @@ case'cfg-imp':{const f=await apriTesto(['json'],'configurazione');if(!f)break;co
  renderStatus()}));
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='volRange'){D.vol=clamp(Math.round(+t.value*10)/10,-60,12);applyVol();showVolume();save();return}
+ if(t.id==='lipIn'){setLip(t.value);t.value=lipMs();return}
  if(t.id==='balRange'){D.balance=clamp(+t.value||0,-6,6);save();applyDSP();renderStatus();return}
  if(t.dataset&&t.dataset.stz){const k=t.dataset.stz;D.stz={...(D.stz||{}),[k]:+t.value};const o=t.nextElementSibling;if(o)o.textContent=window.RCStanza.text(k,+t.value);save();applyDSP();applyVol();return}
  if(t.dataset&&t.dataset.tone){const f=D.profile||'film';D.tone[f][t.dataset.tone]=+t.value;const o=t.nextElementSibling;if(o)o.textContent=(+t.value>0?'+':'')+(+t.value).toFixed(1)+' dB';save();applyDSP()}});

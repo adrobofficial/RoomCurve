@@ -37,7 +37,7 @@
     for (const k of casse()) { if (k === 3) continue; const d = await dati(p, k); if (!d.i) continue; a += r(d.i.map((v, i) => v - d.t[i])); b += r(d.o.map((v, i) => v - d.t[i])); n++; } return n ? [Math.sqrt(a / n), Math.sqrt(b / n)] : null; }
   function guscio() {
     let b = $('#crus'); if (b) return b; const v = $('#v-sinottico'), g = v && v.querySelector('.syng'); if (!g) return null;
-    b = document.createElement('div'); b.id = 'crus'; b.innerHTML = '<div class="crbk" id="crBk" role="group"></div>'; g.before(b);
+    b = document.createElement('div'); b.id = 'crus'; b.innerHTML = '<div class="crbk" id="crBk" role="group"></div><div class="panel sce" id="crScene" hidden></div>'; g.before(b);
     const s = document.createElement('div'); s.className = 'panel chkg uno crgr'; s.id = 'crGr'; s.innerHTML = '<h3></h3><div class="crch" id="crCh"></div><p class="crsay" id="crSay" aria-live="polite"></p><p class="crdati" id="crDati"></p><div class="crtela"><canvas id="crGraph"></canvas></div><p class="note" id="crTip"></p>'; g.querySelectorAll('.syncol')[1].prepend(s);
     s.querySelector('canvas').addEventListener('pointermove', e => { const w = e.target.clientWidth, x = (e.offsetX - 52) / (w - 52 - window.RCGraf.R); if (x < 0 || x > 1) return; freq = 20 * Math.pow(1000, x); leggi(); });
     b.addEventListener('click', e => { const t = e.target.closest('[data-cr]'); if (!t) return; if (t.dataset.cr === 'usa' && t.dataset.id !== A().D.dsp.cur) { A().setPreset(t.dataset.id, T('cruscotto', 'dashboard', 'Übersicht'), true); disegna(); } });

@@ -41,6 +41,8 @@
     <p class="gsay">0 è il volume pieno. Più il numero è lontano da 0, più senti piano.</p>
     <label class="tone" title="Bilanciamento: sposta il suono verso sinistra o destra abbassando l'altro lato. 0 = centro, come da calibrazione."><span>Bilanciamento</span><input type="range" id="balRange" min="-6" max="6" step="0.1" value="0" aria-label="Bilanciamento sinistra destra"><output class="tc" id="balOut">centro</output></label>
     <p class="note">Il bilanciamento abbassa l'altro lato. 0 = centro, come da calibrazione.</p>
+    <div class="synprof lip" title="Sincronia labiale: tutte le casse insieme. I ritardi della calibrazione non cambiano"><span class="lbl">Ritardo audio</span><div class="row"><button data-a="lip-dn" aria-label="5 millisecondi in meno">−</button><input type="number" id="lipIn" min="0" max="500" step="1" value="0" aria-label="Ritardo audio in millisecondi"><button data-a="lip-up" aria-label="5 millisecondi in più">+</button><span>ms</span><button data-a="lip-0" id="lipZero" hidden>Azzera</button></div></div>
+    <p class="gsay lipn">Se senti le voci prima che si muovano le labbra, alza il ritardo.</p>
     <div class="synprof"><span class="lbl">Profilo d'ascolto</span><div class="row" id="profRow"></div></div>
     <label class="chk"><input type="checkbox" id="eAutoProf"> Automatico: Film con l'audio multicanale, Musica con quello stereo</label>
     <p class="note adv">Film: il suono della calibrazione. Musica: bassi e alti per la musica. Notte: esplosioni più basse e dialoghi più alti.</p>
@@ -169,7 +171,8 @@
     <p class="note xp">Chiudendo la finestra la correzione resta attiva: l'icona di RoomCurve è vicino all'orologio. Per fermare tutto: clic destro sull'icona &gt; Esci.</p>
     <div class="row"><button data-a="quit">Esci da RoomCurve</button></div>
   </div>
-  <div class="panel" data-s="2"><h3>Tasti rapidi</h3><dl class="keys" id="keyList"></dl>
+  <div class="panel" data-s="2"><h3>Tasti rapidi</h3><dl class="keys" id="keyList"></dl></div>
+  <div class="panel" id="scenePanel" data-s="2"><h3>Scene</h3>
     <div id="macroScenes"></div>
     </div>
   </div>
