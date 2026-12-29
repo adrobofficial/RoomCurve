@@ -28,6 +28,7 @@ jobs:
           node test/server-mode.js
           node test/browser-control.js
           node test/dspgraph.js
+          node test/importa-peq.js
           node test/roomcurve-os.js
           node test/file-rovinati.js
           node test/prova-casse.js

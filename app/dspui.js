@@ -195,11 +195,9 @@ window.__renderDsp=()=>{if(location.hash==='#dsp')render()};
 window.__dspGraph=()=>graph();
 const prevRouted=window.__routed;window.__routed=v=>{if(v==='dsp')render();prevRouted&&prevRouted(v)};
 window.addEventListener('resize',()=>{if(location.hash==='#dsp')graph()});
-}
 
 // import PEQ: scelta del canale (si può ripetere canale per canale); misure e calibrazione non si toccano
-function peqImportBox(P,name,done){let b=document.getElementById('peqImp');if(!b){b=document.createElement('div');b.id='peqImp';b.className='modal';document.body.appendChild(b)}b.hidden=false;
- const p=A.curPreset(),sel0=CLs()[0];
+function peqImportBox(P,name,done){let b=document.getElementById('peqImp');if(!b){b=document.createElement('div');b.id='peqImp';b.className='modal';document.body.appendChild(b);b.hidden=true}   // si mostra solo quando è pieno: un errore qui non deve lasciare un velo che blocca tutto
  b.innerHTML=`<div class="mbox" role="dialog" aria-label="Importa filtri PEQ"><h3>Importa filtri PEQ</h3>
   <p class="note" style="margin:0 0 8px">${A.esc(name)}: ${P.filters.length} filtri${P.filters.some(f=>f.on===false)?` (${P.filters.filter(f=>f.on===false).length} spenti, importati spenti)`:''}${P.preamp!=null?` · Preamp ${String(P.preamp).replace('.',',')} dB`:''}</p>
   ${P.skipped.length?`<p class="note bad">Non importati, tipo non supportato: ${P.skipped.map(x=>A.esc(x.line)).join('<br>')}</p>`:''}
@@ -208,4 +206,6 @@ function peqImportBox(P,name,done){let b=document.getElementById('peqImp');if(!b
   <p class="note">I filtri di quel canale vengono sostituiti da questi; le misure e la calibrazione restano. Per gli altri canali importa il loro file, uno alla volta.</p>
   <div class="row"><button class="pri" id="peqOk">Importa</button><button id="peqNo">Annulla</button></div></div>`;
  b.querySelector('#peqNo').onclick=()=>{b.hidden=true};
- b.querySelector('#peqOk').onclick=()=>{const k=+b.querySelector('#peqCh').value,pre=b.querySelector('#peqPre');b.hidden=true;done(k,!!(pre&&pre.checked))}}
+ b.querySelector('#peqOk').onclick=()=>{const k=+b.querySelector('#peqCh').value,pre=b.querySelector('#peqPre');b.hidden=true;done(k,!!(pre&&pre.checked));window.__renderDsp()}
+ b.hidden=false}
+}
