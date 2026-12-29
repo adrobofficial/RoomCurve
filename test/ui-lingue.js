@@ -45,6 +45,11 @@ const DEV = [{ id: 'v', name: 'CABLE Input (VB-Audio Virtual Cable)', ch: 8, rat
       const Q = await pg.evaluate(() => [...document.querySelectorAll('main .view.cur :is(.ftabs,.acctabs,.wzdtabs,.filg) button')].filter(e => e.checkVisibility()).length);
       for (let i = 0; i < Math.min(Q, 14); i++) { await pg.evaluate(i => { const b = [...document.querySelectorAll('main .view.cur :is(.ftabs,.acctabs,.wzdtabs,.filg) button')].filter(e => e.checkVisibility())[i]; if (b && !b.disabled) b.click(); }, i); await pg.waitForTimeout(220); await apri(); await leggi(nome); }
     }
+    // Ascolta con l'audio acceso: prima e dopo, e ogni tipo di correzione
+    await pg.evaluate(() => { const A = window.__app; A.E.running = true; A.E.ready = true; A.E.st = { running: true, rate: 48000, input: { name: 'CABLE Input', ch: 8, rate: 48000 }, output: { name: 'USB Audio 7.1', ch: 8, rate: 48000, mode: 'exclusive' } }; A.D.why = true; window.__apriScelta(); }); await pg.waitForTimeout(900); await leggi('ascolta');
+    for (const v of ['0', '1']) { await pg.click(`[data-c="abset"][data-v="${v}"]`); await pg.waitForTimeout(1200); await leggi('ascolta ' + v); }
+    for (const k of ['peq', 'mix', 'fir']) { await pg.click(`#tipoCor [data-v="${k}"]`); await pg.waitForTimeout(2500); await leggi('ascolta ' + k); }
+    ok([...visti.values()].filter(d => /^ascolta/.test(d)).length > 3, lang + ': Ascolta letta con l\'audio acceso');
     const male = [...visti].map(([t, d]) => [t, d, [...new Set(parole(t).filter(fuori[lang]))]]).filter(x => x[2].length);
     ok(visti.size > 500, lang + ': lette ' + visti.size + ' scritte'); ok(!male.length, lang + ': ' + male.length + ' scritte con parole di un\'altra lingua\n' + male.slice(0, 20).map(x => '        ' + x[1] + ' [' + x[2] + '] ' + x[0].slice(0, 160)).join('\n'));
     if (lang === 'en') { const L = [...visti.keys()].filter(t => /\d,\d{1,2} ?(dB|ms|cm|kHz)\b/.test(t)); ok(!L.length, 'inglese con la virgola nei decimali: ' + L.slice(0, 4).join(' | ')); }

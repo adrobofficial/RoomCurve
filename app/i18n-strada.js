@@ -705,7 +705,28 @@ const T=[
 ["1 cassa e 1 sub", "1 speaker and 1 sub", "1 Lautsprecher und 1 Sub"],
 ["1 cassa e {} sub", "1 speaker and {} subs", "1 Lautsprecher und {} Subs"],
 ["no", "no", "nein"],
-["No", "No", "Nein"]
+["No", "No", "Nein"],
+["la correzione.", "the correction.", "der Korrektur."],
+["correzione.", "correction.", "Korrektur."],
+["FIR fase minima", "Minimum-phase FIR", "FIR mit Minimalphase"],
+["FIR fase mista", "Mixed-phase FIR", "FIR mit Mischphase"],
+["FIR fase lineare", "Linear-phase FIR", "FIR mit linearer Phase"],
+["consigliata", "recommended", "empfohlen"],
+["da provare a orecchio", "try it by ear", "nach Gehör testen"],
+["Equalizzatore (fino a 12 filtri per canale)", "Equaliser (up to 12 filters per channel)", "Equalizer (bis zu 12 Filter pro Kanal)"],
+["Pochi filtri semplici, fino a 12 per cassa. Leggero, va bene anche su un PC lento. Nessun ritardo in più.", "A few simple filters, up to 12 per speaker. Light, fine even on a slow PC. No extra delay.", "Wenige einfache Filter, bis zu 12 pro Lautsprecher. Leicht, auch für langsame PCs. Keine zusätzliche Verzögerung."],
+["Corregge con più precisione. Va bene per film, musica e giochi. Nessun ritardo in più.", "Corrects more precisely. Good for films, music and games. No extra delay.", "Korrigiert genauer. Gut für Filme, Musik und Spiele. Keine zusätzliche Verzögerung."],
+["Prova a correggere anche i tempi dei bassi. Se le voci perdono fuoco, torna alla minima. Ritardo: circa {} ms in più.", "Tries to correct the timing of the bass too. If voices lose focus, go back to minimum phase. Delay: about {} ms more.", "Versucht, auch das Timing der Bässe zu korrigieren. Klingen Stimmen unscharf, nimm Minimalphase. Verzögerung: etwa {} ms mehr."],
+["In questa stanza correggere anche i tempi dei bassi non aiuta: suona come la fase minima, senza ritardo in più.", "In this room correcting the timing of the bass does not help: it sounds like minimum phase, with no extra delay.", "In diesem Raum hilft es nicht, auch das Timing der Bässe zu korrigieren: Es klingt wie Minimalphase, ohne zusätzliche Verzögerung."],
+["In questa stanza correggere anche i tempi dei bassi non aiuta: suona come la fase minima, ma circa {} ms dopo. Meglio la fase minima.", "In this room correcting the timing of the bass does not help: it sounds like minimum phase, but about {} ms later. Minimum phase is better.", "In diesem Raum hilft es nicht, auch das Timing der Bässe zu korrigieren: Es klingt wie Minimalphase, aber etwa {} ms später. Besser ist Minimalphase."],
+["Corregge solo il volume delle frequenze. È la scelta con più ritardo, circa {} ms: solo se sposti l'audio nel lettore video.", "Corrects only the level of the frequencies. It is the choice with the most delay, about {} ms: only if you shift the audio in the video player.", "Korrigiert nur den Pegel der Frequenzen. Die Wahl mit der größten Verzögerung, etwa {} ms: nur, wenn du den Ton im Videoplayer verschiebst."],
+["Ogni profilo ricorda il suo banco: si cambia nella pagina Volume", "Each profile remembers its bank: change it on the Volume page", "Jedes Profil merkt sich seinen Platz: Ändern auf der Seite Lautstärke"],
+["Per film e serie.", "For films and series.", "Für Filme und Serien."],
+["Per la musica.", "For music.", "Für Musik."],
+["Per la sera: esplosioni più morbide.", "For the evening: softer explosions.", "Für den Abend: sanftere Explosionen."],
+["Per cambiare tipo di correzione vai in Calibrazione › Ascolta › Tipo di correzione.", "To change the correction type go to Calibration › Listen › Correction type.", "Um die Art der Korrektur zu ändern, gehe zu Kalibrierung › Anhören › Art der Korrektur."],
+["Tipo di correzione", "Correction type", "Art der Korrektur"],
+["Correzione della calibrazione: Equalizzatore", "Calibration correction: Equaliser", "Korrektur der Kalibrierung: Equalizer"]
 ];
 const E=window.RC_I18N_EN_EXTRA=window.RC_I18N_EN_EXTRA||{},G=window.RC_I18N_DE=window.RC_I18N_DE||{};
 for(const [i,e,d] of T){E[i]=e;G[i]=d}

@@ -37,7 +37,7 @@
     ['Zona corretta: fino a che nota', 'Corrected range: up to which note', 'Korrigierter Bereich', 'frequenza limite 500 acuti', 'frequency limit 500 treble', 'frequenz grenze 500', 'fil', '.resl'],
     ['Confronto prima e dopo', 'Before and after', 'Vorher und nachher', 'ascolta senza correzione differenza', 'listen without correction difference', 'ohne korrektur hören unterschied', 'fil', '.resab'],
     ['Incroci e subwoofer', 'Crossovers and subwoofer', 'Trennfrequenzen und Subwoofer', 'crossover incrocio taglio fase sub frequenza bassi', 'crossover cut phase bass', 'crossover trennung phase bass', 'incroci', ''],
-    ['Tipo di filtro: fase minima, mista o lineare', 'Filter type: minimum, mixed or linear phase', 'Filtertyp: minimale, gemischte oder lineare Phase', 'fir correzione taps', 'fir correction taps', 'fir korrektur taps', 'fil+Correzione', ''],
+    ['Tipo di correzione: Equalizzatore, FIR fase minima o mista', 'Correction type: Equaliser, minimum-phase or mixed-phase FIR', 'Art der Korrektur: Equalizer, FIR mit Minimalphase oder Mischphase', 'fir selezione scelta filtro filtri tipo lineare peq eq taps ritardo consigliata', 'fir selection choice filter filters type linear peq eq taps delay recommended', 'fir auswahl filter filtertyp typ linear peq eq taps verzögerung empfohlen', 'fil', '#tipoCor'],
     ['Curva obiettivo da disegnare', 'Target curve to draw', 'Zielkurve zeichnen', 'harman trascinare punti gialli curva riferimento', 'harman drag yellow points', 'harman ziehen gelbe punkte', 'fil+Curva di riferimento', ''],
     ['Salvare la calibrazione', 'Save the calibration', 'Kalibrierung speichern', 'banco attiva salva', 'bank activate', 'speichern platz aktivieren', 'esp:1', ''],
     ['Esporta o importa', 'Export or import', 'Exportieren oder importieren', 'rew apo camilladsp minidsp roon audyssey preset configurazione file filtri', 'rew apo camilladsp minidsp roon audyssey preset configuration filters', 'rew apo camilladsp minidsp roon audyssey konfiguration filter', 'esp:2', ''],
@@ -89,8 +89,8 @@
   function vai(i) {
     const [, , , , , , d, sel] = F[i], [p, det] = d.split('+'), [h, s] = p.split(':'), k = PASSO[h], FA = root.RCFascia;
     if (!k) { if (!FA.vai(FA.SEZ.some(x => x[2].some(y => y[0] === p)) ? p : h, $('#bAiuto'))) return; if (h === 'impostazioni') root.RCSchede.go(h, +s); }
-    else { const b = $(`#strada [data-p="${k}"]`); if (k > 2 && b && b.disabled) return FA.manca($('#bAiuto'), F[i][({ en: 1, de: 2 })[root.RC_LANG] || 0]); if (det) root.__apriDet(det); else { root.RCWz.go(h); if (s) root.RCSchede.go('calibrazione:' + h, +s); } }
+    else { const b = $(`#strada [data-p="${k}"]`); if (k > 2 && b && b.disabled) return FA.manca($('#bAiuto'), F[i][({ en: 1, de: 2 })[root.RC_LANG] || 0]); if (det) root.__apriDet(det); else { if (h === 'fil') root.__apriScelta(); else root.RCWz.go(h); if (s) root.RCSchede.go('calibrazione:' + h, +s); } }
     if (sel) mostra(sel);
   }
-  root.RCFunzioni = { F, cerca, dove, vai };
+  root.RCFunzioni = { F, cerca, dove, vai, mostra };
 })(typeof window !== 'undefined' ? window : globalThis);
