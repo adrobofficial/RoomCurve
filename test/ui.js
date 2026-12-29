@@ -225,6 +225,10 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     });
     const checkScore=async(page,key)=>{
       const {scoreBefore,scoreAfter}=scores[key];
+      // The dashboard is rendered asynchronously after the badge and DSP configuration.
+      await page.waitForFunction(({before,after})=>document.querySelector('#sumMain b')?.textContent===String(after)&&
+        document.querySelector('#crBk .crsu .tc')?.textContent===before+' → '+after,
+        {before:scoreBefore,after:scoreAfter},{timeout:15000}).catch(()=>{});
       const [badge,card]=await page.evaluate(()=>[document.querySelector('#sumMain b')?.textContent,document.querySelector('#crBk .crsu .tc')?.textContent]);
       ok(badge===String(scoreAfter)&&card===scoreBefore+' → '+scoreAfter,
          key+' expected '+scoreBefore+' → '+scoreAfter+', badge '+badge+', card '+card);
@@ -237,29 +241,38 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       const run=window.__slotCurveCalc;
       window.__slotCurveCalc=(...args)=>{window.__targetFrameDone=true;window.__targetPainted=visible;window.__slotCurveCalc=run;return run(...args)};
     });
-    const original=await snapshot(), outputs=new Set();
+    const original=await snapshot(), outputs=new Set(), targetConfigs={};
+    const configCount=()=>pg.evaluate(()=>window.__cmds.filter(x=>x.cmd==='config').length);
     for(const k of ['flat','music','harman','home','saved']){
+      const n=await configCount();
       await pg.locator('[data-a="slot-target"][data-v="'+k+'"]').click({timeout:20000});
       await pg.waitForFunction(k=>window.__app.curPreset().slotCurve?.key===k,k,{timeout:25000});
+      await pg.waitForFunction(n=>window.__cmds.filter(x=>x.cmd==='config').length>n,n,{timeout:15000});
       await settle(pg);
       await checkScore(pg,k);
       const config=await lastCfg(pg);
-      if(k!=='saved')outputs.add(JSON.stringify(config.Ch));
+      if(k!=='saved'){targetConfigs[k]=JSON.stringify(config.Ch);outputs.add(targetConfigs[k]);}
     }
     ok(await pg.evaluate(()=>window.__targetPainted),'first-use calculating button is disabled and appears before compute');
     ok(outputs.size===4,'quattro curve diverse arrivano al motore');
     ok(original===await snapshot(),'la curva salvata ripristina filtri e livelli senza cambiare le misure');
     // Legacy caches must recover missing predictions without replacing filters.
+    const cfgCount=await configCount();
     await pg.evaluate(()=>{const p=window.__app.curPreset();delete p.slotCurve.summaries.harman;});
     await pg.locator('[data-a="slot-target"][data-v="harman"]').evaluate(b=>b.click());
-    await pg.waitForFunction(()=>window.__app.slotReport(window.__app.curPreset()).summary?.scoreAfter!=null);
-    await settle(pg);await checkScore(pg,'harman');
+    await pg.waitForFunction(()=>{const a=window.__app,p=a.curPreset();return p.slotCurve?.key==='harman'&&a.slotReport(p).summary?.scoreAfter!=null},null,{timeout:25000});
+    await pg.waitForFunction(n=>window.__cmds.filter(x=>x.cmd==='config').length>n,cfgCount,{timeout:15000});
+    await checkScore(pg,'harman');
+    await pg.waitForFunction(expected=>{const configs=window.__cmds.filter(x=>x.cmd==='config');return configs.length&&JSON.stringify(configs.at(-1).cfg.Ch)===expected},targetConfigs.harman,{timeout:15000}).catch(()=>{});
     const legacy=JSON.stringify((await lastCfg(pg)).Ch);
+    ok(legacy===targetConfigs.harman,'legacy cached target backfills score without replacing its existing DSP');
+    const filters=()=>pg.evaluate(()=>{const p=window.__app.curPreset();return JSON.stringify([p.ch,p.calib.eqLevel,p.bassSup,p.subs,p.subOwn,p.bassMimo,window.__blobs['fir-'+p.id+'~harman.json']])});
+    const legacyFilters=await filters();
     await pg.evaluate(()=>{const p=window.__app.curPreset();delete p.slotCurve.summaries.harman;window.__app.renderStatus();});
     await pg.locator('[data-a="slot-target"][data-v="harman"]').evaluate(b=>b.click());
-    await pg.waitForFunction(()=>window.__app.slotReport(window.__app.curPreset()).summary?.scoreAfter!=null);
-    await settle(pg);await checkScore(pg,'harman');
-    ok(legacy===JSON.stringify((await lastCfg(pg)).Ch),'reselecting a legacy active target backfills score without changing DSP');
+    await pg.waitForFunction(()=>{const a=window.__app,p=a.curPreset();return p.slotCurve?.key==='harman'&&a.slotReport(p).summary?.scoreAfter!=null},null,{timeout:25000});
+    await checkScore(pg,'harman');
+    ok(legacy===JSON.stringify((await lastCfg(pg)).Ch)&&legacyFilters===await filters(),'reselecting a legacy active target backfills score without changing DSP');
     // The badge never displays simulated verification and never borrows another target's measurement.
     const measured=await pg.evaluate(async()=>{
       const a=window.__app,p=a.curPreset(),date=new Date().toISOString();
