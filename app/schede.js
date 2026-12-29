@@ -30,14 +30,14 @@
     D().tabs = D().tabs || {}; D().tabs[k] = i; app().save(); apply(); if (window.RCStrada) window.RCStrada.render(); window.dispatchEvent(new Event('resize'));
     const vai = () => { if (page() !== k || sola(k) || window.__noTabs) return; const at = document.querySelector(P[k]), e = at && [...at.querySelectorAll(`[data-s="${i}"]`)].find(p => p.offsetParent !== null); if (e) scrollTo({ top: i === 1 ? 0 : Math.max(0, e.getBoundingClientRect().top + scrollY - fermi() - 12), behavior: 'instant' }); }; vai(); setTimeout(vai, 160);
   }
-  /* quando la pagina continua sotto: una linguetta dice che cosa c'è e ci porta. Compare solo se resta fuori vista un riquadro intero o buona parte */
+  /* quando la pagina continua sotto: una linguetta, nel mezzo della barra in basso, dice che cosa c'è e ci porta. Compare solo se resta fuori vista un riquadro intero o buona parte */
   const sotto = document.createElement('button'); sotto.id = 'sotto'; sotto.hidden = true; sotto.dataset.noI18n = ''; let meta = null;
   function guardaSotto() {
     if (!document.body) return; if (!sotto.parentElement) document.body.append(sotto); const T = window.RC_tr || (s => s), b = document.getElementById('avanti'), h = b && !b.hidden ? b.offsetHeight : 0, giu = innerHeight - h, resto = document.documentElement.scrollHeight - innerHeight - scrollY;
     if (resto < 60 || document.querySelector('#modal:not([hidden]),#blocco:not([hidden])')) { sotto.hidden = true; return; }
     // il primo titolo che non si vede ancora: riquadri, sezioni da aprire
     meta = [...document.querySelectorAll('main .view.cur :is(.panel>h3,details.panel>summary,.panel h3)')].find(e => e.checkVisibility() && e.getBoundingClientRect().top > giu - 26) || null;
-    const n = meta ? (meta.firstChild && meta.firstChild.nodeType === 3 ? meta.firstChild.textContent : meta.textContent).trim().replace(/\s+/g, ' ') : '', t = '\u25BE ' + (n ? T('Sotto') + ': ' + (n.length > 44 ? n.slice(0, 42) + '…' : n) : T('Continua sotto')); if (sotto.textContent !== t) sotto.textContent = t; sotto.style.setProperty('--sb', h + 10 + 'px'); sotto.hidden = false;
+    const n = meta ? (meta.firstChild && meta.firstChild.nodeType === 3 ? meta.firstChild.textContent : meta.textContent).trim().replace(/\s+/g, ' ') : '', t = '\u25BE ' + (n ? T('Sotto') + ': ' + (n.length > 44 ? n.slice(0, 42) + '…' : n) : T('Continua sotto')); if (sotto.textContent !== t) sotto.textContent = t; sotto.style.setProperty('--sb', (h && innerWidth > 1000 ? Math.round((h - 30) / 2) : h + 10) + 'px'); sotto.hidden = false;
   }
   sotto.addEventListener('click', () => { const y = meta ? meta.getBoundingClientRect().top + scrollY - fermi() - 14 : scrollY + innerHeight * .7; scrollTo({ top: y, behavior: 'instant' }); guardaSotto(); });
   addEventListener('scroll', guardaSotto, { passive: true }); addEventListener('resize', guardaSotto); setInterval(guardaSotto, 400);
