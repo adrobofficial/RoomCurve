@@ -217,6 +217,18 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       return {same:!!baseline&&JSON.stringify(baseline)===JSON.stringify(variant),snapshot:saved===JSON.stringify(data),wizard:wizardUnchanged&&before===JSON.stringify([c,window.__calM()])};
     });
     for(const [k,v] of Object.entries(isolation))ok(v,'target snapshot isolation: '+k);
+    const scores=await pg.evaluate(()=>{
+      const p=window.__app.curPreset(), data=JSON.parse(window.__blobs['cal-'+p.id+'.json']);
+      const expected={saved:p.calib.summary};
+      for(const k of ['flat','music','harman','home'])expected[k]=window.__slotCurveCalc(data,k,p).full.calib.summary;
+      return expected;
+    });
+    const checkScore=async(page,key)=>{
+      const {scoreBefore,scoreAfter}=scores[key];
+      const [badge,card]=await page.evaluate(()=>[document.querySelector('#sumMain b')?.textContent,document.querySelector('#crBk .crsu .tc')?.textContent]);
+      ok(badge===String(scoreAfter)&&card===scoreBefore+' → '+scoreAfter,
+         key+' expected '+scoreBefore+' → '+scoreAfter+', badge '+badge+', card '+card);
+    };
     // Observe an animation frame before the first synchronous calculation.
     await pg.evaluate(()=>{
       let visible=false;
@@ -230,6 +242,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       await pg.locator('[data-a="slot-target"][data-v="'+k+'"]').click({timeout:4000});
       await pg.waitForFunction(k=>window.__app.curPreset().slotCurve?.key===k,k,{timeout:5000});
       await settle(pg);
+      await checkScore(pg,k);
       const config=await lastCfg(pg);
       if(k!=='saved')outputs.add(JSON.stringify(config.Ch));
     }
@@ -267,7 +280,9 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     try{
       await reopened.pg.evaluate(()=>window.__app.applyDSP());await settle(reopened.pg);
       ok(await reopened.pg.locator('[data-a="slot-target"][data-v="harman"]').getAttribute('aria-pressed')==='true'&&warm===JSON.stringify((await lastCfg(reopened.pg)).Ch),'restart restores Warm selection and engine filters from serialized config');
+      await checkScore(reopened.pg,'harman');
       await use(reopened.pg,ids[1]);
+      await checkScore(reopened.pg,'home');
       ok(await reopened.pg.locator('[data-a="slot-target"][data-v="home"]').getAttribute('aria-pressed')==='true'&&cinema===JSON.stringify((await lastCfg(reopened.pg)).Ch),'restart restores Cinema selection and engine filters from serialized config');
       await reopened.pg.locator('[data-a="slot-target"][data-v="flat"]').click();
       await reopened.pg.waitForFunction(()=>window.__app.curPreset().slotCurve?.key==='flat',null,{timeout:20000});

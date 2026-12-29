@@ -1277,7 +1277,7 @@ window.__slotCurveCalc=(data,key,p,orig)=>{
   R=compute();if(!R)return null;
   const q=DSP.normPreset(JSON.parse(JSON.stringify(p))),fir=calCore(q),ch={};calSeal(q);
   for(const k of Object.keys(R.ch))if(+k<8){const x=q.ch[k];ch[k]={gain:x.gain,peq:x.peq,delay:x.delay,inv:x.inv}}
-  return{fir,v:{ch,eqLevel:q.calib.eqLevel,rest:{bassSup:q.bassSup,subs:q.subs,subOwn:q.subOwn,bassMimo:q.bassMimo}},full:q,orig};
+  return{fir,v:{ch,summary:q.calib.summary,eqLevel:q.calib.eqLevel,rest:{bassSup:q.bassSup,subs:q.subs,subOwn:q.subOwn,bassMimo:q.bassMimo}},full:q,orig};
  }finally{slotChoices=null;M=prev.M;mimoKey=prev.mimoKey;mimoRes=prev.mimoRes;R=prev.R}
 };
 // dal calcolo (R) al preset: livelli, ritardi, EQ, FIR, bassi. La stessa strada per salvare, per provare prima di salvare e per le curve di ascolto dei banchi
@@ -1728,8 +1728,8 @@ function numSay(){if(!R)return'';const ks=Object.keys(R.ch).map(Number).filter(k
   <li><b>${TR('Fase')}</b> ${TR('dice se le casse spingono l\'aria tutte nello stesso momento.')} ${TR(inv?'Una cassa sembra girata: controlla i fili + e − (vedi l\'avviso).':'Qui vanno tutte insieme: va bene così.')}</li></ul>`}
 const out0=r=>(r&&r.pol)||[];
 // il voto è sempre di una calibrazione precisa: qui il suo nome, e se è salvata il voto salvato con lei (lo stesso che si legge in Volume)
-function votoDi(){const S=CAL.summary(R),i=C().slots.findIndex(s=>s&&s.id===C().sourceSlotId),p=savedNow()&&i>=0&&A.D.dsp.presets.find(x=>x.id===C().sourceSlotId),v=p&&p.calib&&p.calib.summary;
- return v&&v.scoreAfter!=null?{b:v.scoreBefore,a:v.scoreAfter,n:A.calNm(p.name)}:{b:S.scoreBefore,a:S.scoreAfter,n:''}}
+function votoDi(){const S=CAL.summary(R),i=C().slots.findIndex(s=>s&&s.id===C().sourceSlotId),p=savedNow()&&i>=0&&A.D.dsp.presets.find(x=>x.id===C().sourceSlotId),v=p&&A.slotReport(p)?.summary;
+ return v&&v.scoreAfter!=null?{b:v.scoreBefore,a:v.scoreAfter,n:A.calNm(p.name),summary:v}:{b:S.scoreBefore,a:S.scoreAfter,n:''}}
 // con quali scelte è stato calcolato il voto: due banchi con scelte diverse hanno voti diversi, e qui si vede perché
 const inSay=c=>(INQ.find(x=>x[0]===((c&&c.intensity)||'normal'))||INQ[0])[1],znSay=c=>((c&&c.intensity)||'normal')==='strong'||(c&&+c.limit)>=20000?'tutta la gamma':`fino a ${(c&&+c.limit)||500} Hz`;
 const votoCon=()=>`<p class="gsay votoc">${TR('Voto calcolato con:')} <b>${TR(inSay(C()))}</b>, ${TR(znSay(C()))}. ${TR('Se cambi le scelte in Ascolta cambia anche il voto.')}</p>`;window.RCScelte={intensita:inSay,zona:znSay,
@@ -2309,8 +2309,8 @@ const espoPan=()=>`<div class="panel espo" data-s="2"><h3>Banchi e impostazioni 
 function vEsp(){const c=C();if(!M||!measured().length){const n=A.savedSlots().length;return`<div class="ovg2"><div class="panel" data-s="1">${n?`<h3>Le calibrazioni che hai già salvato</h3><p>Sono al sicuro nei banchi e funzionano. Per salvarne una nuova serve prima una misura.</p><div class="row"><a class="abtn" href="#sinottico">Vai ai banchi</a><a class="abtn" href="#dsp">Vedi i filtri nel DSP</a></div>`:'<p class="empty">Prima fai le misure.</p>'}</div>${espoPan()}</div>`}
  R=R||compute();
  const cp=A.curPreset(),T=window.RC_tr||((s)=>s);
- const vt=votoDi(),mz=cp.calib&&cp.calib.measured&&(!vt.n||cp.id===c.sourceSlotId)?cp.calib.measured:null;
- return`${sumHtml({...CAL.summary(R),scoreBefore:vt.b,scoreAfter:vt.a},{...(mz?{measured:mz}:{}),nome:votoNm(vt)},true)}${votoCon()}<div class="ovg2"><div class="panel" data-s="1"><h3>Salva i filtri in un banco</h3>
+ const vt=votoDi(),mz=(!vt.n||cp.id===c.sourceSlotId)?A.slotReport(cp)?.measured:null;
+ return`${sumHtml(vt.summary||CAL.summary(R),{...(mz?{measured:mz}:{}),nome:votoNm(vt)},true)}${votoCon()}<div class="ovg2"><div class="panel" data-s="1"><h3>Salva i filtri in un banco</h3>
   <p class="note" style="margin-top:0">Puoi tenere fino a 4 calibrazioni diverse (per esempio «Musica», «Cinema in casa», fase mista) e passare dall'una all'altra al volo per confrontarle.</p>
   ${[0,1,2,3].map(i=>{const s=c.slots[i],ok=s&&A.D.dsp.presets.some(p=>p.id===s.id),cur=ok&&A.D.dsp.cur===s.id;return`<div class="slotrow${cur?' cur':''}"><b>Banco ${i+1}${cur?' · attivo':ok?' · salvato':' · vuoto'}</b><span>${ok?`<input class="slotnm" data-c="slotnm" data-i="${i}" value="${esc(A.bankNm(slotName(i)))}" aria-label="Nome del banco ${i+1}" title="Scrivi un nome (es. Divano film) e premi Invio">`+'<small>'+new Date(s.date).toLocaleString('it-IT')+'</small>'+bassState(A.D.dsp.presets.find(p=>p.id===s.id)):'<small>libero: qui puoi salvare un\'altra calibrazione</small>'}</span><button class="pri" data-c="toslot" data-i="${i}">Salva qui</button>${ok&&!cur?`<button data-c="useslot" data-i="${i}">Attiva</button>`:''}</div>`}).join('')}
   </div>
