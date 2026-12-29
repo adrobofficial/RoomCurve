@@ -737,7 +737,8 @@ const T=[
 ["Verifica senza correzione · volume prove {} dB", "Check without correction · test volume {} dB", "Prüfung ohne Korrektur · Testlautstärke {} dB"],
 ["Verifica in corso", "Check in progress", "Prüfung läuft"],
 ["Alla fine tornano banco, correzione, volume e muto di prima.", "At the end the previous bank, correction, volume and mute come back.", "Am Ende kommen Platz, Korrektur, Lautstärke und Stummschaltung von vorher zurück."],
-["C'è altro audio acceso: mettilo in pausa durante la misura", "Other audio is playing: pause it while measuring", "Es läuft anderer Ton: Pausiere ihn während der Messung"]
+["C'è altro audio acceso: mettilo in pausa durante la misura", "Other audio is playing: pause it while measuring", "Es läuft anderer Ton: Pausiere ihn während der Messung"],
+["Correzione spenta", "Correction off", "Korrektur aus"]
 ];
 const E=window.RC_I18N_EN_EXTRA=window.RC_I18N_EN_EXTRA||{},G=window.RC_I18N_DE=window.RC_I18N_DE||{};
 for(const [i,e,d] of T){E[i]=e;G[i]=d}
