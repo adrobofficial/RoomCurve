@@ -35,7 +35,7 @@ const run = more => { const p = spawn(exe, [...extra, ...more], { stdio: ['ignor
       if (foto) { fs.mkdirSync(foto, { recursive: true }); await pg.screenshot({ path: path.join(foto, [process.platform, lang, mode, v].join('-') + '.png') }).catch(() => 0); }
       // tutti i pulsanti visibili della pagina, tranne quelli che aprono finestre di sistema o siti, cambiano le uscite, suonano, cancellano o escono
       n += await pg.evaluate(async h => {
-        const NO = /^(url|vbcable|quit|cfg-|cam-|pr-|upd|logs|help-pack|cpl|eng-start|dsp-on|slot-use|g-|go-|ui|theme|bg|geo-save|rem-|fix|tch|tcyc|tstop|syn-|vlc-|p-|ady-|calfile|cvimp|mdat|wav|mic$|open|save|imp|exp|file|play|start|rec|del|rew|sound)/;
+        const NO = /^(url|debug-|copia-|vbcable|quit|cfg-|cam-|pr-|upd|logs|help-pack|cpl|eng-start|dsp-on|slot-use|g-|go-|ui|theme|bg|geo-save|rem-|fix|tch|tcyc|tstop|syn-|vlc-|p-|ady-|calfile|cvimp|mdat|wav|mic$|open|save|imp|exp|file|play|start|rec|del|rew|sound)/;
         const r = document.getElementById('v-' + h), seen = new Set(); let k = 0; if (!r || r.offsetParent === null) return 0;
         for (let giro = 0; giro < 60; giro++) {
           const e = [...r.querySelectorAll('summary,button')].find(e => { const d = e.dataset, id = (d.a || d.d || d.c || d.k || '') + '|' + (d.v || '') + '|' + e.textContent.trim().slice(0, 30); if (seen.has(id) || e.disabled || !e.offsetParent) return false; seen.add(id); return !NO.test(d.a || d.d || d.c || d.k || '') && !/carica|cambia|esporta|importa|salva|cancella|elimina|apri|misura|scarica|suona|prova|avvia|load|change|export|import|save|delete|open|measure|download|play|test|start/i.test(e.textContent); });
@@ -55,6 +55,10 @@ const run = more => { const p = spawn(exe, [...extra, ...more], { stdio: ['ignor
   chk(await pg.evaluate(() => navigator.mediaDevices.enumerateDevices().then(d => Array.isArray(d), () => false)), 'elenco dei microfoni e delle uscite leggibile');
   // salva e rilegge le impostazioni
   chk(await pg.evaluate(async () => { await window.cabina.saveBlob('prova-app.json', '{"a":1}'); return (await window.cabina.loadBlob('prova-app.json')) === '{"a":1}'; }), 'i dati si salvano e si rileggono');
+  // copia completa sul disco vero: salvata, tutto cambiato, ripristinata, identica
+  { const c = await pg.evaluate(async () => { const A = window.__app, X = window.cabina, C = window.RCCopia, IO = { carica: n => X.loadBlob(n), salva: async (n, t) => await X.saveBlob(n, t) !== false, config: async s => await X.saveCfg(s) !== false }, D = JSON.parse(JSON.stringify(A.D)), p = D.dsp.presets[0]; p.useFir = true; const fir = JSON.stringify([btoa(String.fromCharCode(...new Uint8Array(Float32Array.of(1, .5, -.25, .1).buffer))), null]); await X.saveBlob('fir-' + p.id + '.json', fir);
+      const t = await C.crea(D, IO.carica, {}), k = await C.controlla(t, {}); if (k.err) return JSON.stringify(k.err); const rotto = await C.controlla(t.replace('presets', 'presett'), {}); await X.saveBlob('fir-' + p.id + '.json', '[]'); const E = JSON.parse(JSON.stringify(D)); E.dsp.presets[0].name = 'Altro'; const q = await C.ripristina(E, k.j, k.conf, IO, {}); const letto = JSON.parse(await X.loadCfg()); await X.saveCfg(JSON.stringify(A.D));
+      return !!rotto.err && q.ok && await X.loadBlob('fir-' + p.id + '.json') === fir && letto.dsp.presets[0].name === p.name && await X.loadBlob(C.SEGNO) === ''; }); chk(c === true, 'copia completa sul disco: ripristinata identica, file rovinato rifiutato', c === true ? undefined : c); }
   // avvio insieme al computer
   if (process.platform === 'win32') chk(await pg.evaluate(async () => { await window.cabina.setLogin(true); const a = await window.cabina.getLogin(); await window.cabina.setLogin(false); return a === true && (await window.cabina.getLogin()) === false; }), 'avvio con Windows: si accende e si spegne');
   // chiudere la finestra non chiude il programma; un secondo avvio la riapre
@@ -63,6 +67,12 @@ const run = more => { const p = spawn(exe, [...extra, ...more], { stdio: ['ignor
   chk(e2 !== null && exited === null, 'il secondo avvio non apre un doppione'); if (e2 === null) p2.kill();
   chk(await pg.evaluate(() => document.visibilityState).catch(() => '') === 'visible', 'il secondo avvio riporta la finestra davanti');
   chk(!errs.length, 'nessun errore nel programma', [...new Set(errs)].slice(0, 6).join(' | '));
+  // la finestra cade mentre legge un file: si riapre da sola, dice cosa stava facendo e si può ripartire
+  await pg.evaluate(() => window.cabina.inCorso({ cosa: 'Sto leggendo le misure…', file: { tipo: 'misure', est: 'json', byte: 4096 } })); await wait(300);
+  pg.context().newCDPSession(pg).then(s => s.send('Page.crash')).catch(() => 0); await wait(9000);
+  { const b2 = await chromium.connectOverCDP('http://127.0.0.1:' + PORT), q = b2.contexts().flatMap(c => c.pages()).find(x => /index\.html/.test(x.url())); const t = await q.evaluate(() => { const m = document.querySelector('#modal'); return m && !m.hidden ? document.querySelector('#mbox').innerText.replace(/\s+/g, ' ') : ''; }).catch(e => 'ERRORE ' + e.message);
+    chk(exited === null && /RC-BLO-0\d/.test(t), 'finestra caduta: si riapre da sola e lo dice', t.slice(0, 200)); await q.evaluate(() => { const b = document.querySelector('#mbox [data-rd="senza"]'); if (b) b.click(); }).catch(() => 0); await wait(1500);
+    chk(await q.evaluate(() => document.querySelector('#modal').hidden && document.querySelector('main .view.cur').innerText.length > 100).catch(() => false), 'si riparte senza quel file e la pagina c\'è'); chk(await q.evaluate(async () => (await window.cabina.diarioLeggi(20)).some(r => /RC-BLO-0/.test(r.cod))).catch(() => false), 'il blocco resta nel registro'); if (foto) await q.screenshot({ path: path.join(foto, process.platform + '-dopo-blocco.png') }).catch(() => 0); pg = q; }
   await pg.evaluate(() => window.cabina.quit()).catch(() => 0); for (let i = 0; i < 15 && exited === null; i++) await wait(1000);
   chk(exited !== null, '«Esci» chiude davvero il programma'); if (exited === null) p.kill();
   console.log('\n' + ok + '/' + tot + ' prove del programma vero superate'); process.exit(ok === tot ? 0 : 1);

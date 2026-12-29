@@ -54,8 +54,8 @@
   // la finestra dopo un blocco: finché non si sceglie, il file e le misure di prima non si riaprono
   function mostra() {
     if (!attesa || !doc) return false; const m = doc.querySelector('#modal'), b = doc.querySelector('#mbox'); if (!m || !b) return false;
-    const c = attesa.cosa ? attesa.cosa.replace(/^Sto\s+/, '').replace(/…$/, '') : '';
-    b.innerHTML = `<h3>L'ultima volta RoomCurve si è bloccato</h3><p>${c ? `<span>Stava facendo questo:</span> <b>${esc(c)}</b>.` : '<span>Si è chiuso all\'improvviso.</span>'} <span>I banchi salvati ci sono ancora.</span></p>${attesa.file ? `<p class="note">File: ${esc(attesa.file.tipo)} .${esc(attesa.file.est)}, ${Math.round((attesa.file.byte || 0) / 1024)} KB</p>` : ''}<p class="note">Codice <b data-no-i18n>${esc(attesa.cod || 'RC-BLO-03')}</b></p>
+    const tr = root.RC_tr || (x => x), c0 = attesa.cosa ? attesa.cosa.replace(/…$/, '') : '', c = root.RC_LANG && root.RC_LANG !== 'it' ? tr(c0 + '…').replace(/…$/, '') : c0.replace(/^Sto\s+/, '');
+    b.innerHTML = `<h3>L'ultima volta RoomCurve si è bloccato</h3><p>${c ? `<span>Stava facendo questo:</span> <b>${esc(c)}</b>.` : '<span>Si è chiuso all\'improvviso.</span>'} <span>I banchi salvati ci sono ancora.</span></p>${attesa.file ? `<p class="note">File: ${esc(tr(attesa.file.tipo))} .${esc(attesa.file.est)}, ${Math.round((attesa.file.byte || 0) / 1024)} KB</p>` : ''}<p class="note">Codice <b data-no-i18n>${esc(attesa.cod || 'RC-BLO-03')}</b></p>
      <div class="rcblo"><button class="big" data-rd="senza">Riapri senza caricare il file</button><button data-rd="copia">Copia errore</button><button data-rd="pacco">Salva pacchetto debug</button><button data-rd="aiuto">Apri Aiuto</button><button class="sm" data-rd="riprova">Riprova con lo stesso file</button></div>`;
     m.classList.remove('welcome'); m.classList.add('fermo'); m.hidden = false; const p = b.querySelector('[data-rd="senza"]'); if (p) p.focus(); return true;
   }
