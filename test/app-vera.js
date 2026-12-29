@@ -1,6 +1,7 @@
 // Prova del programma VERO (Electron, non solo le pagine nel browser): si apre, ogni pagina, i pulsanti innocui, appunti, finestra, icona, secondo avvio.
 // Uso: node test/app-vera.js <eseguibile> [argomenti…]     ATTESO=45 controlla la versione di Electron, FOTO=cartella salva le schermate
 const { chromium } = require('playwright'), { spawn } = require('child_process'), fs = require('fs'), path = require('path'), os = require('os');
+const T0 = Date.now();
 const exe = process.argv[2], extra = process.argv.slice(3), PORT = 9333, foto = process.env.FOTO || '';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let ok = 0, tot = 0; const chk = (c, t, x) => { tot++; if (c) ok++; console.log((c ? '  OK ' : '  NO ') + t + (x !== undefined ? '  ' + x : '')); };
@@ -61,6 +62,8 @@ const run = more => { const p = spawn(exe, [...extra, ...more], { stdio: ['ignor
       return !!rotto.err && q.ok && await X.loadBlob('fir-' + p.id + '.json') === fir && letto.dsp.presets[0].name === p.name && await X.loadBlob(C.SEGNO) === ''; }); chk(c === true, 'copia completa sul disco: ripristinata identica, file rovinato rifiutato', c === true ? undefined : c); }
   // avvio insieme al computer
   if (process.platform === 'win32') chk(await pg.evaluate(async () => { await window.cabina.setLogin(true); const a = await window.cabina.getLogin(); await window.cabina.setLogin(false); return a === true && (await window.cabina.getLogin()) === false; }), 'avvio con Windows: si accende e si spegne');
+  // registro eventi del programma vero: nel primo avvio non ci sono errori più vecchi dell'avvio (gli errori d'esempio stanno solo nelle foto)
+  { const r = await pg.evaluate(async () => { const L = await window.cabina.diarioLeggi(80); window.RCFascia.vai('altro'); await new Promise(r => setTimeout(r, 1200)); const e = document.querySelector('#evPan'); return { L: (L || []).map(x => [x.t, x.cod, x.cosa]), t: e ? e.innerText : '' }; }); const v = r.L.filter(x => !(Date.parse(x[0]) >= T0 - 2000)); chk(!v.length && r.t.length > 10 && !/device in use/.test(r.t), 'registro eventi: solo cose successe davvero, nessun errore d\'esempio', JSON.stringify(v).slice(0, 200)); console.log('     nel registro: ' + (r.L.map(x => x[1]).join(', ') || 'nessun errore')); }
   // chiudere la finestra non chiude il programma; un secondo avvio la riapre
   await pg.evaluate(() => window.close()).catch(() => 0); await wait(1500); chk(exited === null, 'chiusa la finestra, il programma resta attivo');
   const p2 = run([]); let e2 = null; p2.on('exit', c => { e2 = c; }); for (let i = 0; i < 15 && e2 === null; i++) await wait(1000);

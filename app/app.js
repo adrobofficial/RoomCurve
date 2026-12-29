@@ -888,7 +888,7 @@ const GART=[
  `<svg viewBox="0 0 120 60"><rect x="38" y="26" width="44" height="22" rx="5"/><g class="pts"><circle cx="60" cy="18" r="4" class="hl"/><circle cx="44" cy="18" r="4"/><circle cx="76" cy="18" r="4"/><circle cx="60" cy="8" r="4"/><circle cx="36" cy="10" r="4"/><circle cx="84" cy="10" r="4"/></g></svg>`,
  `<svg viewBox="0 0 120 60"><path d="M6 40 Q18 10 30 34 T54 26 T78 40 T102 22 T116 32" class="dash"/><path d="M6 30H116" class="hl2"/><text x="60" y="56">prima → dopo</text></svg>`];
 // in Correzione solo un distintivo con il voto: i dettagli sono in Salva
-function renderSum(){const b=$('#sumMain');if(!b)return;const p=curPreset(),s=p.calib&&p.calib.summary,m=p.calib&&p.calib.measured;
+function renderSum(){const b=$('#sumMain');if(!b)return;const p=curPreset(),s=p.calib&&p.calib.summary,m=p.calib&&p.calib.measured&&!p.calib.measured.sim?p.calib.measured:null;
  const h=s?`<a class="scorebadge" href="#calibrazione" data-a="sum-open"><b>${m?m.score:s.scoreAfter}</b><span><span class="votn" data-no-i18n>${(window.RC_tr||(z=>z))('Calibrazione')} «${esc(calNm(p.name))}»</span>Voto della stanza${m?' (misurato)':''}<small>da ${m&&m.before!=null?m.before:s.scoreBefore} a ${m?m.score:s.scoreAfter} su 100 · dettagli</small></span></a>`:'';if(b.__h!==h){b.__h=h;b.innerHTML=h}}
 /* ---------- guida passo passo: dalla scheda audio al risultato ---------- */
 const GUIDE=[['eng','Scheda audio','Scegli la scheda audio collegata all\'impianto e premi <b>Avvia l\'audio</b>: l\'audio passa da RoomCurve, serve anche per misurare (la correzione arriva dopo la calibrazione). RoomCurve sceglie da solo il collegamento migliore.'],
@@ -977,7 +977,7 @@ const SCENE={
  current:()=>{const p=savedSlots().find(x=>x.p===curPreset())?.p,cam=camMode();return{slot:p&&p.id,profile:D.profile||'film',balance:+D.balance||0,loud:!!D.loud,...(p&&slotTargetAvailable(p)?{curve:p.slotCurve?.key||'saved'}:{}),...(!cam&&D.eng.in?{inId:D.eng.in,inName:D.eng.inName||''}:{}),volMax:globalCap(),mute:!!D.mute,lip:lipMs()}},
  slots:()=>savedSlots().map(x=>[x.p.id,volumeText('Banco ','Bank ','Platz ')+(x.i+1)+' · '+calNm(x.p.name)]),
  devices:()=>camMode()?[]:(E.devs||[]).map(d=>[d.id,d.name]),
- label:id=>{const x=savedSlots().find(y=>y.p.id===id);return volumeText('Banco ','Bank ','Platz ')+(x?x.i+1:'—')},
+ label:id=>{const x=savedSlots().find(y=>y.p.id===id);return volumeText('Banco ','Bank ','Platz ')+(x?(x.i+1)+' '+calNm(x.p.name):'—')},
  say:t=>toast(t),
  recall:s=>richiama(s)
 };
@@ -1069,7 +1069,7 @@ document.addEventListener('click',window.RCLavoro.su('a',async e=>{const b=e.tar
   case'ups':p.upStyle=b.dataset.v;save();applyDSP();renderStatus();toast(b.textContent);break;
   case'prof':D.profile=b.dataset.v;AP.kind='';save();applyDSP();applyVol();X.setTray&&X.setTray({profile:D.profile,dspOn:D.dsp.on});toast('Profilo '+(PROFILES.find(x=>x[0]===D.profile)||PROFILES[0])[1]);break;
   case'fir-tog':D.dsp.firOff=!D.dsp.firOff;save();await applyDSP();renderStatus();window.__dspGraph&&window.__dspGraph();if(window.RCWz)window.RCWz.refresh();toast((window.RC_tr||(x=>x))(D.dsp.firOff?'FIR spento: ascolti solo livelli e ritardi':'FIR acceso'));break;
-  case'wzs':if(window.RCWz)window.RCWz.go(b.dataset.v);break;
+  case'wzs':if(/^esp:/.test(b.dataset.v))window.__espVai(+b.dataset.v.slice(4));else if(window.RCWz)window.RCWz.go(b.dataset.v);break;
   case'ab':D.dsp.on=!D.dsp.on;save();await applyDSP();applyVol();X.setTray&&X.setTray({profile:D.profile,dspOn:D.dsp.on});toast((window.RC_tr||((s)=>s))(D.dsp.on?'Audio con correzione':'Audio senza correzione (passante, DSP spento)'));break;
   case'fit':if(window.RC_setFit)window.RC_setFit(b.dataset.v);renderSettings();break;
   case'bg':if(window.RC_setBg)window.RC_setBg(b.dataset.v==='1');renderSettings();break;
@@ -1105,7 +1105,7 @@ document.addEventListener('click',window.RCLavoro.su('a',async e=>{const b=e.tar
    const d=new Date().toISOString().slice(0,10);await X.saveBlob('config-prima-del-reset-'+d+'.json',JSON.stringify(D));const m=await X.loadBlob('misure.json').catch(()=>null);if(m)await X.saveBlob('misure-prima-del-reset-'+d+'.json',m);
    await X.saveBlob('misure.json','');clearTimeout(svT);await X.saveCfg(JSON.stringify({lang:D.lang,seenVer:D.seenVer,seenUi:true}));toast('Fatto: il programma riparte da capo');setTimeout(()=>location.reload(),900);break}
   case'cfg-bk':if(X.restoreCfg)X.restoreCfg();else toast('Disponibile solo nel programma installato');break;
-  case'vai-esp':window.RCSchede.go('calibrazione:esp',2);window.RCWz.go('esp');break;
+  case'vai-esp':window.RCWz.go('esp');window.__espVai(3);break;
   case'cfg-exp':{const ok=await X.saveText('roomcurve-configurazione.json',JSON.stringify(D,null,1));if(ok)toast('Configurazione esportata');break}
   case'ady-go':if(window.__calAdy)await window.__calAdy();break;
 case'pr-exp':{const m=$('#modal');$('#mbox').innerHTML=`<h3>Esporta preset RoomCurve</h3><p class="note">Un file <b>.roomcurve</b> con filtri salvati, curve obiettivo e impostazioni: lo apri su un altro PC con «Importa preset». Scheda audio e microfono non vengono copiati.</p><label class="row"><input type="checkbox" id="prM" checked> Includi le misure (file più grande, permette di ricalcolare sull'altro PC)</label><div class="row" style="justify-content:flex-end;margin-bottom:0"><button data-a="news-ok">Annulla</button><button class="big" data-a="pr-exp-go">Esporta…</button></div>`;m.hidden=false;break}

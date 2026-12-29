@@ -40,8 +40,15 @@
     const nota = (s, c) => { for (const r of P.righe(s, 8.5, LAR)) { posto(12); P.testo(X0, y, r, 8.5, { c: c || C.m }); y += 11.5; } y += 3; };
     // testata
     nuova(); P.testo(X0, y + 6, 'RoomCurve', 19, { b: 1 }); P.testo(X1, y + 6, T('Rapporto della calibrazione', 'Calibration report', 'Kalibrierungsbericht'), 13, { a: 'd', c: C.m }); y += 26; P.linea(X0, y - 8, X1, y - 8, C.t, 1); P.testo(X0, y + 6, P.taglia(d.banco, 11, LAR - 200, 1), 11, { b: 1 }); P.testo(X1, y + 6, d.data, 9, { a: 'd', c: C.m }); y += 18;
-    // voto
-    if (d.voto) { posto(74); P.riq(X0, y, LAR, 62, C.f); const v = d.voto, bl = (x, n, t, s) => { P.testo(x, y + 34, n, 25, { b: 1, c: s || C.t, a: 'c' }); P.testo(x, y + 50, t, 8.5, { c: C.m, a: 'c' }); }; bl(X0 + 60, v.b == null ? '—' : String(v.b), T('voto prima', 'score before', 'Note vorher')); bl(X0 + 150, v.a == null ? '—' : String(v.a), T('voto dopo', 'score after', 'Note nachher'), C.a); P.testo(X0 + 105, y + 32, '>', 14, { c: C.m, a: 'c' }); let yy = y + 17; for (const s of v.righe) for (const r of P.righe(s, 9, LAR - 230)) { if (yy > y + 58) break; P.testo(X0 + 215, yy, r, 9); yy += 12.5; } y += 76; }
+    // voto: due riquadri che dicono da dove viene il numero, calcolato oppure sentito dal microfono. Una prova simulata non passa mai per una misura
+    if (d.voto) {
+      const v = d.voto, m = v.mis && !v.mis.sim ? v.mis : null, meta = LAR / 2 - 6, h = 74; posto(h + 12);
+      const quadro = (x, t, b, a, c, sotto) => { P.riq(x, y, meta, h, C.f); P.testo(x + 12, y + 16, t, 9.5, { b: 1, c }); const n = (cx, s, l, col) => { P.testo(cx, y + 44, s == null ? '—' : String(s), 23, { b: 1, c: col, a: 'c' }); P.testo(cx, y + 58, l, 8.5, { c: C.m, a: 'c' }); }; n(x + 52, b, T('prima', 'before', 'vorher'), C.t); P.testo(x + 92, y + 42, '>', 13, { c: C.m, a: 'c' }); n(x + 132, a, T('dopo', 'after', 'nachher'), c); let yy = y + 34; for (const r of P.righe(sotto, 8.5, meta - 184)) { P.testo(x + 174, yy, r, 8.5, { c: C.m }); yy += 11; } };
+      quadro(X0, T('VOTO CALCOLATO', 'CALCULATED SCORE', 'BERECHNETE NOTE'), v.b, v.a, C.a, T('dalle misure dei punti e dai filtri', 'from the measured points and the filters', 'aus den Messpunkten und den Filtern'));
+      if (m) quadro(X0 + meta + 12, T('VERIFICATO CON IL MICROFONO', 'VERIFIED WITH THE MICROPHONE', 'MIT DEM MIKROFON GEPRÜFT'), m.b, m.a, C.v, T('al punto 1, ', 'at point 1, ', 'an Punkt 1, ') + m.data);
+      else { const x = X0 + meta + 12; P.riq(x, y, meta, h, null, C.l); P.testo(x + 12, y + 16, T('NON ANCORA VERIFICATO', 'NOT YET VERIFIED', 'NOCH NICHT GEPRÜFT'), 9.5, { b: 1, c: C.m }); let yy = y + 34; for (const r of P.righe(v.mis ? T('È stata fatta solo una prova simulata, con un cavo virtuale al posto del microfono: non vale come verifica.', 'Only a simulated test was made, with a virtual cable instead of the microphone: it does not count as a verification.', 'Es gab nur einen simulierten Test mit einem virtuellen Kabel statt des Mikrofons: Das zählt nicht als Prüfung.') : T('Il voto è solo calcolato. Per verificarlo: Calibrazione, Salva, Verifica.', 'The score is only calculated. To verify it: Calibration, Save, Verify.', 'Die Note ist nur berechnet. Zum Prüfen: Kalibrierung, Speichern, Prüfung.'), 9, meta - 24)) { P.testo(x + 12, yy, r, 9, { c: C.m }); yy += 12; } }
+      y += h + 14; for (const r of v.righe) for (const q of P.righe(r, 9, LAR)) { posto(13); P.testo(X0, y, q, 9); y += 12.5; }
+    }
     titolo(T('Impianto', 'System', 'Anlage')); due(d.impianto);
     titolo(T('Misura', 'Measurement', 'Messung')); due(d.misura);
     titolo(T('Casse: livelli, ritardi e incroci', 'Speakers: levels, delays and crossovers', 'Lautsprecher: Pegel, Verzögerungen und Übergänge')); tabella([T('Canale', 'Channel', 'Kanal'), T('Cassa', 'Speaker', 'Lautsprecher'), T('Uscita', 'Output', 'Ausgang'), T('Livello', 'Level', 'Pegel'), T('Ritardo', 'Delay', 'Verzög.'), T('Incrocio', 'Crossover', 'Übergang'), T('Alza al massimo', 'Largest boost', 'Max. Anhebung'), T('Taglia al massimo', 'Largest cut', 'Max. Absenkung')], d.casse, [38, 82, 56, 48, 52, 52, 82, 84]);
@@ -54,7 +61,7 @@
     }
     if (d.verifica) { titolo(T('Verifica con il microfono', 'Verification with the microphone', 'Prüfung mit dem Mikrofon')); nota(d.verifica.frase, C.t); if (d.verifica.righe.length) due(d.verifica.righe); }
     titolo(T('Avvisi', 'Warnings', 'Hinweise')); if (!d.avvisi.length) nota(d.senzaAvvisi); for (const a of d.avvisi) { const R = P.righe(a, 9, LAR - 14); posto(12 * R.length + 4); P.riq(X0, y - 6, 4, 4, C.v); for (const r of R) { P.testo(X0 + 12, y, r, 9); y += 12; } y += 3; }
-    for (let i = 0; i < P.n; i++) { P.su(i); P.linea(X0, 806, X1, 806); P.testo(X0, 818, `RoomCurve ${d.versione} · roomcurve.app`, 8, { c: C.m }); P.testo(X1, 818, `${i + 1} / ${P.n}`, 8, { c: C.m, a: 'd' }); }
+    for (let i = 0; i < P.n; i++) { P.su(i); P.linea(X0, 806, X1, 806); P.testo(X0, 818, `RoomCurve ${d.versione} · github.com/orlandinialle12/RoomCurve`, 8, { c: C.m }); P.testo(X1, 818, `${i + 1} / ${P.n}`, 8, { c: C.m, a: 'd' }); }
     return P.scrivi();
   }
   // un grafico piccolo: 20 Hz - 20 kHz, 10 dB per riga

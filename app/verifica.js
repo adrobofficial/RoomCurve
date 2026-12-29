@@ -17,6 +17,8 @@
     const attiva = (z, fil) => { const m = [...z].map(i => fil[i]).sort((a, b) => a - b)[z.length >> 1] || 0, u = z.filter(i => Math.abs(fil[i] - m) > .3); if (u.length < 3) return z; const a = G[u[0]] / 1.41, b = G[u[u.length - 1]] * 1.41; return z.filter(i => G[i] >= a && G[i] <= b); };
     for (const k of ks) {
       const c = d.ch[k], ix = attiva(zona(c.lo, c.hi), S[k].fil), take = a => ix.map(i => a[i]), e = take(S[k].eff), f = take(S[k].fil), forza = rms(f), resto = rms(e.map((v, i) => v - f[i])), sim = somiglia(e, f), o = { scarto: Math.round(resto * 10) / 10, forza: Math.round(forza * 10) / 10 };
+      // dove il filtro lavora di più: quanto doveva fare (calcolato) e quanto ha fatto davvero (misurato), tutti e due rispetto alla loro media
+      { const mf = med(f), me = med(e); let q = 0; f.forEach((v, i) => { if (Math.abs(v - mf) > Math.abs(f[q] - mf)) q = i; }); if (ix.length) { o.f = Math.round(G[ix[q]]); o.cal = Math.round((f[q] - mf) * 10) / 10; o.mis = Math.round((e[q] - me) * 10) / 10; } }
       if (c.snr < 15) o.st = 'muta';
       else if (forza >= .8 && rms(e) < forza * .4 && sim < .6) o.st = 'manca';
       else if (forza < .5) o.st = resto < 1.5 ? 'piccola' : 'diversa';
@@ -33,6 +35,8 @@
     const buone = ks.filter(k => out.ch[k].st === 'ok' || out.ch[k].st === 'piccola'); out.scarto = buone.length ? Math.round(med(buone.map(k => out.ch[k].scarto)) * 10) / 10 : null;
     return out;
   }
+  // un «microfono» che è un cavo virtuale o l'uscita del PC risentita da dentro: i numeri sarebbero perfetti ma non direbbero niente della stanza
+  const finto = n => /virtual|cable\s*output|loop\s*back|stereo\s*mix|missaggio|what\s*u\s*hear|voicemeeter|blackhole|monitor of|\.monitor|fake|simula/i.test(n || '');
   const num = v => root.RC_LANG === 'en' ? String(v) : String(v).replace('.', ',');
   function frase(g, LBL) {
     const L = a => a.map(k => LBL[k]).join(', '), q = s => Object.keys(g.ch).map(Number).filter(k => g.ch[k].st === s);
@@ -44,5 +48,5 @@
     return T(`La correzione vera è arrivata a tutte le casse: il microfono sente quella calcolata${g.scarto != null ? `, con uno scarto medio di ${num(g.scarto)} dB` : ''}.`, `The real correction has reached all the speakers: the microphone hears the calculated one${g.scarto != null ? `, with an average difference of ${num(g.scarto)} dB` : ''}.`, `Die echte Korrektur ist bei allen Lautsprechern angekommen: Das Mikrofon hört die berechnete${g.scarto != null ? `, mit einer mittleren Abweichung von ${num(g.scarto)} dB` : ''}.`);
   }
   const parola = o => ({ ok: T('sì', 'yes', 'ja'), piccola: T('sì, è piccola', 'yes, it is small', 'ja, sie ist klein'), manca: T('no', 'no', 'nein'), altra: T('quella di un\'altra', 'that of another', 'die eines anderen'), diversa: T('diversa', 'different', 'anders'), muta: T('non si sente', 'not heard', 'nicht zu hören') })[o.st];
-  return { giudizio, frase, parola, liscia, somiglia };
+  return { giudizio, frase, parola, liscia, somiglia, finto };
 });

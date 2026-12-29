@@ -37,7 +37,7 @@
     if (k === 'sinottico') return tab(k) === 5 ? ['stato', 'sinottico:5'] : ['volume', 'sinottico:' + tab(k)]; if (k === 'dsp') return ['eq', 'dsp:' + tab(k)];
     if (k === 'rta' || k === 'altro') return ['strumenti', k]; if (k === 'impostazioni' || k === 'guida') return ['opzioni', 'impostazioni']; return ['cal', ''];
   }
-  const parte = k => { if (!A() || !A().D) return 0; if (k === 'sinottico' || k === 'dsp') return tab(k); if (k === 'calibrazione:imp' && modo && modo.k === k) return +modo.t.split(':')[1]; return 0; };
+  const parte = k => { if (!A() || !A().D) return 0; if (k === 'sinottico' || k === 'dsp') return tab(k); if (k === 'calibrazione:esp') return window.__espSch ? window.__espSch() : 0; if (k === 'calibrazione:imp' && modo && modo.k === k) return +modo.t.split(':')[1]; return 0; };
   // si può aprire? Volume, Stato e Analizzatore vogliono una calibrazione salvata, gli incroci almeno una misura
   const pronta = t => /^(sinottico|rta)/.test(t) ? A().savedSlots().length > 0 || A().camMode() : t === 'incroci' ? !!(window.__misurati && window.__misurati()) : true;
   function vai(t, da) {

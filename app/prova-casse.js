@@ -47,7 +47,13 @@
     const k = A() && A().testCh ? A().testCh() : -1; if (k < 0 || !m || !m.outp) { tAsk = 0; return; } const v = m.outp[k] || 0, e = root.document.querySelector(`[data-pl="${k}"]`); if (e) e.textContent = v > 1e-5 ? n1(20 * Math.log10(v)) + ' dB' : '—';
     if (v > 1e-4) { tAsk = 0; if (muto === k) { muto = null; disegna(); } } else if (!tAsk) tAsk = Date.now(); else if (Date.now() - tAsk > 1500 && muto !== k) { muto = k; disegna(); }
   }
+  // aperta: i cursori dei livelli si abbassano (cornice.css) e il riquadro si porta tutto in vista, con l'ultima cassa e le frasi sotto
+  function vista() {
+    const p = $('#testPanel'); if (!p) return; root.document.body.classList.toggle('prova', p.open && !p.hidden); if (!p.open) return;
+    root.requestAnimationFrame(() => { const r = p.getBoundingClientRect(), g = $('#avanti'), giu = root.innerHeight - (g && !g.hidden ? g.offsetHeight : 0) - 8, su = Math.max(0, ...['#fascia', '#strada'].map(q => $(q)).filter(e => e && !e.hidden && /fixed|sticky/.test(root.getComputedStyle(e).position)).map(e => e.getBoundingClientRect().bottom)) + 8; if (r.bottom > giu) root.scrollBy(0, Math.min(r.bottom - giu, r.top - su)); });
+  }
   if (root.document) {
+    root.document.addEventListener('toggle', e => { if (e.target.id === 'testPanel') vista(); }, true);
     root.document.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('#pcBox [data-pc]'); if (!b) return; const a = A(), P = dati(), q = b.dataset.pc, k = +b.dataset.k;
       if (q === 'rumore' || q === 'voce') { P.voce = q === 'voce'; const su = a.testCh(); a.save(); if (su >= 0) a.test(su, !!a.testCyc()); }
