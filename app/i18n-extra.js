@@ -1180,6 +1180,7 @@ Object.assign(window.RC_I18N_EN_EXTRA,{
 "Salva il rapporto PDF…": "Save the PDF report…",
 "Rapporto PDF salvato": "PDF report saved",
 "Sto scrivendo il rapporto": "Writing the report",
+"Sto rimettendo le misure di prima": "Putting back the previous measurements",
 "Dalla calibrazione: {} m più vicina della cassa più lontana (ritardo × 343 m/s). Scrivi la distanza vera per calcolare i ritardi da qui.": "From the calibration: {} m closer than the farthest speaker (delay × 343 m/s). Type the real distance to calculate the delays from here.",
 "Punto {}: {} suona di nuovo, controllo del tempo (è normale)…": "Point {}: {} plays again, timing check (this is normal)…",
 "Il computer ha perso un pezzo di audio durante la misura: chiudi i programmi che lo tengono occupato e riprova. Questa misura non è stata salvata.": "The computer lost a piece of audio during the measurement: close the programs that keep it busy and try again. This measurement was not saved."
@@ -1631,6 +1632,7 @@ Object.assign(window.RC_I18N_DE,{
 "Salva il rapporto PDF…": "PDF-Bericht speichern…",
 "Rapporto PDF salvato": "PDF-Bericht gespeichert",
 "Sto scrivendo il rapporto": "Der Bericht wird geschrieben",
+"Sto rimettendo le misure di prima": "Die vorherigen Messungen werden zurückgesetzt",
 "Dalla calibrazione: {} m più vicina della cassa più lontana (ritardo × 343 m/s). Scrivi la distanza vera per calcolare i ritardi da qui.": "Aus der Kalibrierung: {} m näher als der am weitesten entfernte Lautsprecher (Verzögerung × 343 m/s). Gib den echten Abstand ein, um die Verzögerungen hier zu berechnen.",
 "Punto {}: {} suona di nuovo, controllo del tempo (è normale)…": "Punkt {}: {} spielt noch einmal, Zeitprüfung (das ist normal)…",
 "Il computer ha perso un pezzo di audio durante la misura: chiudi i programmi che lo tengono occupato e riprova. Questa misura non è stata salvata.": "Der Computer hat während der Messung ein Stück Audio verloren: Schließe Programme, die ihn auslasten, und versuche es erneut. Diese Messung wurde nicht gespeichert."
