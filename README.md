@@ -21,6 +21,7 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 > - A point with lost samples is no longer saved: RoomCurve asks you to repeat only that point (Stefano Barucchi)
 > - Background noise checked band by band at the end of “Set the volume”: advice only (Stefano Barucchi)
 > - New look, like a professional instrument, with an always visible band; a broken file no longer freezes the program
+> - Scenes, audio delay for lip sync, speaker test with a voice, verification after the calibration, full copy in one file, PDF report, event log, lock with a PIN, plan of the room
 > - RoomCurve OS: optional optical Toslink input, **experimental** (Jordan Koehn)
 > - No need to measure again. Tested on the computer; real listening on more systems still to be collected: tell us how it goes
 > - Since 3.22.2, with 9 or 12 dB start at low volume; if you hear distortion or knocks, go back to 6
@@ -170,6 +171,7 @@ The Linux and macOS packages are also built automatically by GitHub Actions for 
 - Un punto con campioni persi durante la misura non si salva più: si rifà solo quel punto (Stefano Barucchi)
 - Rumore di fondo controllato fascia per fascia alla fine di «Regola il volume»: è solo un consiglio (Stefano Barucchi)
 - Aspetto nuovo, da strumento professionale, con la fascia in alto sempre visibile; un file rovinato non blocca più il programma
+- Scene, ritardo audio per le labbra, prova delle casse con la voce, verifica dopo la calibrazione, copia completa in un file, rapporto PDF, registro eventi, blocco con PIN, pianta della stanza
 - RoomCurve OS: ingresso ottico Toslink facoltativo, sperimentale (Jordan Koehn)
 - Non serve rifare la misura. Provata al computer: l'ascolto vero su più impianti è ancora da raccogliere, dicci come va
 
