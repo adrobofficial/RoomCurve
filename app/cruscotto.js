@@ -53,7 +53,7 @@
     S.push({ name: T('Quanto alza e abbassa', 'How much it raises and lowers', 'Wie viel angehoben und abgesenkt wird'), data: ult.v, color: C.filtro, width: 2.2, dash: ult.i ? [3, 4] : [] });
     const all = S.flatMap(s => s.data.filter((v, i) => G[i] >= 30 && G[i] <= 16000)); window.__graph(c, S, { ymin: Math.max(-27, Math.min(-9, Math.floor((Math.min(...all) - 1) / 3) * 3)), ymax: Math.min(24, Math.max(6, Math.ceil((Math.max(...all) + 1) / 3) * 3)), legend: true, range: ult.i && ult.lim < 20000 ? [20, ult.lim] : null }); }
   async function disegna() {
-    const a = A(); if (!a || !a.D || location.hash !== '#sinottico') return; const b = guscio(); if (!b) return; const L = banchi(), gr = $('#crGr'); b.hidden = gr.hidden = !L.length; if (!L.length) return;
+    const a = A(); if (!a || !a.D || location.hash !== '#sinottico') return; const b = guscio(); if (!b) return; const L = banchi(), gr = $('#crGr'); b.hidden = gr.hidden = !L.length; if (!L.length) return; if (a.renderScene) a.renderScene();
     const my = ++seq, cur = a.D.dsp.cur, box = $('#crBk'); box.setAttribute('aria-label', T('Banchi di memoria', 'Memory banks', 'Speicherplätze'));
     const X = {}; for (const { p } of L) X[p.id] = { ...await estremi(p), s: await scarto(p) }; if (my !== seq) return;
     const riga = (t, v) => `<span><small>${t}</small><b class="tc">${v}</b></span>`, h = [0, 1, 2, 3].map(i => { const s = L.find(x => x.i === i); if (!s) return `<a class="crb vuoto" href="#calibrazione"><strong>${T('Banco', 'Bank', 'Platz')} ${i + 1}</strong><em>${T('libero', 'free', 'frei')}</em><small>${T('Qui puoi salvare un\'altra calibrazione.', 'You can save another calibration here.', 'Hier kannst du eine weitere Kalibrierung speichern.')}</small></a>`;
