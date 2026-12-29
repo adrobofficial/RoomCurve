@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="signal-flow.css">
 <link rel="stylesheet" href="light.css">
 <link rel="stylesheet" href="aiuto.css">
-<link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="menu.css"><link rel="stylesheet" href="cornice.css">
 <script src="theme.js"></script>
 <script src="aperti.js"></script><script src="grafici.js"></script><script src="parole.js"></script><script src="schermo.js"></script>
 </head><body>
@@ -22,6 +22,11 @@
   <div class="volcurve" id="volCurve" hidden></div>
   <button class="ab" data-a="ab" id="bAB" title="Confronta il suono con e senza correzione, allo stesso volume"></button>
 </header>
+<div id="fascia"><div class="fsx"><div class="fb"><span class="fe">Banco attivo</span><b id="fNome" data-no-i18n></b></div><div id="fStato"></div></div>
+ <div class="fv" role="group" aria-label="Volume"><span>Volume</span><button data-a="v-dn" aria-label="Abbassa il volume">−</button><output id="fVol">0,0</output><button data-a="v-up" aria-label="Alza il volume">+</button></div>
+ <button class="fm" data-a="mute" id="fMuto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg><span>Muto</span></button>
+ <div class="fq" id="fQuadro" role="status" aria-live="off" data-no-i18n></div>
+ <div class="fl"><div class="met" data-met="out"></div></div></div>
 <div class="wrap">
 <nav class="side" id="nav"></nav>
 <main>
@@ -32,10 +37,12 @@
 <section class="view" id="v-sinottico"><div class="ovg2 syng">
   <div class="syncol"><div class="syntabs">
   <div class="panel volp" data-s="1"><h3>Volume</h3>
-    <div class="bigvol"><button data-a="v-dn" aria-label="Abbassa il volume">−</button><output class="tc" id="bigVol">0.0 dB</output><button data-a="v-up" aria-label="Alza il volume">+</button><button data-a="mute" id="bMute">Muto</button><input type="range" id="volRange" min="-40" max="6" step="0.1" value="0" aria-label="Volume"></div>
+    <div class="bigvol" data-l="Volume"><button data-a="v-dn" aria-label="Abbassa il volume">−</button><output class="tc" id="bigVol">0.0 dB</output><button data-a="v-up" aria-label="Alza il volume">+</button><button data-a="mute" id="bMute">Muto</button><input type="range" id="volRange" min="-40" max="6" step="0.1" value="0" aria-label="Volume"></div>
     <p class="gsay">0 è il volume pieno. Più il numero è lontano da 0, più senti piano.</p>
     <label class="tone" title="Bilanciamento: sposta il suono verso sinistra o destra abbassando l'altro lato. 0 = centro, come da calibrazione."><span>Bilanciamento</span><input type="range" id="balRange" min="-6" max="6" step="0.1" value="0" aria-label="Bilanciamento sinistra destra"><output class="tc" id="balOut">centro</output></label>
     <p class="note">Il bilanciamento abbassa l'altro lato. 0 = centro, come da calibrazione.</p>
+    <div class="synprof lip" title="Sincronia labiale: tutte le casse insieme. I ritardi della calibrazione non cambiano"><span class="lbl">Ritardo audio</span><div class="row"><button data-a="lip-dn" aria-label="5 millisecondi in meno">−</button><input type="number" id="lipIn" min="0" max="500" step="1" value="0" aria-label="Ritardo audio in millisecondi"><button data-a="lip-up" aria-label="5 millisecondi in più">+</button><span>ms</span><button data-a="lip-0" id="lipZero" hidden>Azzera</button></div></div>
+    <p class="gsay lipn">Se senti le voci prima che si muovano le labbra, alza il ritardo.</p>
     <div class="synprof"><span class="lbl">Profilo d'ascolto</span><div class="row" id="profRow"></div></div>
     <label class="chk"><input type="checkbox" id="eAutoProf"> Automatico: Film con l'audio multicanale, Musica con quello stereo</label>
     <p class="note adv">Film: il suono della calibrazione. Musica: bassi e alti per la musica. Notte: esplosioni più basse e dialoghi più alti.</p>
@@ -53,7 +60,7 @@
   <div class="panel" data-s="4"><h3>Livelli</h3>
     <div class="synmet"><div><h4>Ingresso (dalla scheda virtuale) <span class="badge" id="upBadge" hidden>All Channels</span></h4><div class="met" data-met="in"></div></div>
     <div><h4>Uscita (verso la scheda audio, dopo la correzione)</h4><div class="met" data-met="out"></div></div></div>
-    <p class="gsay">Barre verdi: va bene. Se si accende il rosso, quel canale è troppo forte: abbassa il volume.</p>
+    <p class="gsay">Più la barra sale, più la cassa suona forte. Se in cima si accende il rosso, quel canale è troppo forte: abbassa il volume.</p>
     <p class="note">La spia rossa sopra una barra è la saturazione: se si accende, quel canale è arrivato al massimo. Toccala per spegnerla.</p>
     <div id="sumMain"></div>
     <details id="signalFlow"><summary data-no-i18n>Signal Flow</summary><section></section><button type="button" class="sm">Reset hold</button></details>
@@ -77,10 +84,10 @@
     <div id="natBox">
     <label class="lbl" for="eIn">Da dove prende il suono RoomCurve?</label>
     <select id="eIn"></select>
-    <p class="diz">La scheda virtuale: lì suonano i programmi. Di solito CABLE Input.</p>
+    <span class="okv" data-ok="in" data-no-i18n></span><p class="diz">La scheda virtuale: lì suonano i programmi. Di solito CABLE Input.</p>
     <label class="lbl" for="eOut">Dove sono collegate le casse?</label>
     <select id="eOut"></select>
-    <p class="diz">La scheda audio vera, quella con i cavi che vanno all'amplificatore o alle casse.</p>
+    <span class="okv" data-ok="out" data-no-i18n></span><p class="diz">La scheda audio vera, quella con i cavi che vanno all'amplificatore o alle casse.</p>
     </div>
     <div id="camBox" hidden></div>
     <details class="inmore outmore" id="outMore"><summary>Vedi i dettagli<span>collegamento, tipo di motore, amplificatori particolari</span></summary>
@@ -111,6 +118,7 @@
     <p class="note bad" id="asioMapWarn" hidden></p>
     <div class="row"><button data-a="asio-map-reset">Torna all'ordine standard</button></div></details>
   </div>
+  <div class="panel" data-s="1" data-stato="coll"></div>
   <div class="panel" id="btPanel" data-s="1" hidden><h3>Bluetooth · modalità abbinamento</h3>
     <div id="btBox"><p class="note">Controllo il ricevitore Bluetooth…</p></div>
   </div>
@@ -122,14 +130,14 @@
 <section class="view" id="v-dsp"><div id="dspView"></div></section>
 <section class="view" id="v-calibrazione"><div id="calView"></div>
   <details class="panel" id="testPanel" hidden><summary>Prova delle casse: senti una cassa alla volta<span>facoltativo</span></summary>
-    <p class="gsay">Premi una cassa: deve suonare dal posto giusto. Se è così, qui non serve altro.</p>
-    <div class="row" id="tBtns" style="margin:0"></div>
-    <div class="row"><button data-a="tcyc" id="bCyc">Ciclo automatico</button><button data-a="tstop">Ferma</button></div>
-    <p class="note">La prova esce direttamente sulla scheda vera, passando dal DSP. Serve a controllare che ogni cassa suoni dal posto giusto.</p>
+    <p class="gsay">Premi «Senti»: la cassa scritta deve suonare dal suo posto. Poi rispondi: se qualcosa non va, sotto c'è scritto che cosa e come si sistema.</p>
+    <div id="pcBox"></div>
+    <p class="note">La prova passa dalla scheda virtuale e dal DSP, come un film. Serve a controllare che ogni cassa suoni dal posto giusto.</p>
   </details></section>
 <section class="view" id="v-rta"><div id="rtaView"></div></section>
 <section class="view" id="v-cassa"><div id="spkView"></div><details id="speakerEq"><summary data-no-i18n>Speaker EQ</summary><section></section></details></section>
 
+<section class="view" id="v-altro"></section>
 <section class="view" id="v-guida"><div class="ovg2">
   <div class="panel"><h3>Cosa è già pronto</h3><ul class="checklist" id="gCheck"></ul>
     <p class="note">La lista si aggiorna da sola: quando un punto diventa verde passa al successivo.</p></div>
@@ -146,15 +154,14 @@
   </div></div></section>
 
 <section class="view" id="v-impostazioni">
-<div class="rcsign"><img src="icon.png" alt="Logo RoomCurve"><div><b>RoomCurve</b><span>Correzione del suono nella tua stanza</span></div></div><div class="ovg2">
-  <div class="panel" data-s="1"><h3>Lingua / Language</h3>
-    <select id="sLang" aria-label="Lingua / Language / Sprache" onchange="RC_setLang(this.value)"><option value="it">Italiano</option><option value="en">English</option><option value="de">Deutsch</option></select>
-    
-  </div>
-  <div class="panel" data-s="1"><h3>Interfaccia</h3>
-    <div class="row" style="margin:0 0 8px"><button data-a="theme" data-v="light" id="thL">☀ Chiaro</button><button data-a="theme" data-v="dark" id="thD">☾ Scuro</button></div>
+<div class="ovg2">
+  <div class="opc">
+  <div class="panel" data-s="1"><h3>Aspetto</h3>
+    <label class="lbl" for="sLang">Lingua / Language</label><select id="sLang" aria-label="Lingua / Language / Sprache" onchange="RC_setLang(this.value)"><option value="it">Italiano</option><option value="en">English</option><option value="de">Deutsch</option></select>
+    <div class="row bgrow"><span>Tema</span><button data-a="theme" data-v="light" id="thL">☀ Chiaro</button><button data-a="theme" data-v="dark" id="thD">☾ Scuro</button></div>
     <div class="row bgrow" style="margin:0 0 8px"><span>Immagine di sfondo</span><button data-a="bg" data-v="0" id="bgN">No</button><button data-a="bg" data-v="1" id="bgY">Sì</button></div>
     <div class="row bgrow fitrow" style="margin:0 0 8px"><span>Grandezza</span><button data-a="fit" data-v="auto" id="ftA" title="La grafica si ingrandisce o si riduce con la finestra e riempie lo schermo, anche in 4K">Adatta allo schermo</button><button data-a="fit" data-v="std" id="ftS" title="Testi e comandi alla grandezza scelta in Windows, senza adattarsi">Normale</button></div>
+    <label class="chk" title="Ogni parte del programma ha il suo colore di sfondo. Di serie è spento: tutte le pagine sono uguali"><input type="checkbox" id="sColori"> Un colore diverso per ogni argomento</label>
     <label class="chk xp" hidden><input type="checkbox" id="sGuide"> Mostra le spiegazioni sotto ai comandi (si accendono anche in alto con «? Spiegazioni»)</label>
   </div>
   <div class="panel" data-s="2"><h3>Avvio</h3>
@@ -163,17 +170,12 @@
     <p class="note xp">Chiudendo la finestra la correzione resta attiva: l'icona di RoomCurve è vicino all'orologio. Per fermare tutto: clic destro sull'icona &gt; Esci.</p>
     <div class="row"><button data-a="quit">Esci da RoomCurve</button></div>
   </div>
-  <div class="panel" data-s="4"><h3>Chiedere aiuto</h3>
-    <p class="note xp" style="margin-top:0">Se qualcosa non va, prepara un unico file con impostazioni, misure e registro e allegalo alla segnalazione su GitHub. Non contiene dati personali: solo i nomi delle schede audio e del microfono.</p>
-    <div class="row"><a href="#guida"><button>Guida passo passo</button></a><button data-lv="reg">Cosa ha fatto RoomCurve</button><button data-a="help-pack">Prepara il pacchetto per l'aiuto</button><button data-a="url" data-u="https://github.com/orlandinialle12/RoomCurve/issues/new">Apri la pagina delle segnalazioni</button><button data-a="url" data-u="https://discord.gg/nB8nzaXsCv">Chiedi su Discord</button><button data-a="url" data-u="https://github.com/orlandinialle12/RoomCurve" title="Una stella aiuta altre persone a trovare RoomCurve">⭐ Lascia una stella su GitHub</button></div>
+  <div class="panel" data-s="2"><h3>Tasti rapidi</h3><dl class="keys" id="keyList"></dl></div>
+  <div class="panel" id="scenePanel" data-s="2"><h3>Scene</h3>
+    <div id="macroScenes"></div>
+    </div>
   </div>
-  <div class="panel" data-s="3"><h3>Configurazione</h3>
-    <div class="row"><button data-a="vai-esp">Esporta o importa…</button><button class="xp" data-a="logs">Apri registro</button><button class="xp" data-a="cfg-bk">Ripristina una copia di sicurezza</button><button class="warn" data-a="cfg-reset" title="Azzera impostazioni, calibrazioni e misure; prima ne salva una copia">Ricomincia da capo</button></div>
-    <p class="verline" id="verLine"></p>
-    <p class="note xp" id="appInfo"></p>
-    <div class="note" id="updBox" hidden></div>
-    <label class="chk"><input type="checkbox" id="sAutoUpd"> Scarica gli aggiornamenti da solo e installali al prossimo avvio</label>
-  </div>
+  <div class="opc">
   <div class="panel" data-s="2"><h3>Ascolto</h3>
     <label class="chk" id="slotKeysRow" hidden><input type="checkbox" id="sSlotKeys"><span id="slotKeysLabel"></span></label>
     <label class="chk"><input type="checkbox" id="sVolumeOsd"><span id="volumeOsdLabel">Show volume on screen</span></label>
@@ -194,9 +196,21 @@
     <label class="chk"><input type="checkbox" id="sAbMatch"> Pareggia il volume tra Prima e Dopo e tra le calibrazioni salvate</label>
     <p class="note xp">Così il confronto è onesto: senza, spesso sembra migliore solo perché è più forte.</p>
   </div>
-  <div class="panel" data-s="2"><h3>Tasti rapidi</h3><dl class="keys" id="keyList"></dl>
-    <div id="macroScenes"></div>
-    </div>
+  <div class="panel" data-s="3"><h3>Configurazione</h3>
+    <div class="row"><button data-a="vai-esp">Esporta o importa…</button><button class="xp" data-a="cfg-bk">Ripristina una copia di sicurezza</button><button class="warn" data-a="cfg-reset" title="Azzera impostazioni, calibrazioni e misure; prima ne salva una copia">Ricomincia da capo</button></div>
+    <p class="verline" id="verLine"></p>
+    <p class="note xp" id="appInfo"></p>
+    <div class="note" id="updBox" hidden></div>
+    <label class="chk"><input type="checkbox" id="sAutoUpd"> Scarica gli aggiornamenti da solo e installali al prossimo avvio</label>
+  </div>
+  </div>
+  <div class="opc">
+  <div class="panel" id="debugPanel" data-s="4"><h3>Se qualcosa non va</h3>
+    <p class="note xp" style="margin-top:0">Il registro è sempre acceso: segna versione, schermata, ultimi passaggi ed errori. Il pacchetto debug è un solo file da mandare a chi ti aiuta: niente password, niente audio, niente dati personali.</p>
+    <div class="row"><button data-a="debug-pack">Salva il pacchetto debug</button><button data-a="debug-copia">Copia l'ultimo errore</button><button data-lv="reg">Cosa ha fatto RoomCurve</button><button class="xp" data-a="logs">Apri registro</button><button data-a="help-pack" title="Impostazioni, misure e registro insieme: serve quando il problema è nel suono">Pacchetto completo, con le misure</button></div>
+    <div class="row"><a href="#guida"><button>Guida passo passo</button></a><button data-a="url" data-u="https://github.com/orlandinialle12/RoomCurve/issues/new">Apri la pagina delle segnalazioni</button><button data-a="url" data-u="https://discord.gg/nB8nzaXsCv">Chiedi su Discord</button><button data-a="url" data-u="https://github.com/orlandinialle12/RoomCurve" title="Una stella aiuta altre persone a trovare RoomCurve">⭐ Lascia una stella su GitHub</button></div>
+  </div>
+  <div class="panel" id="blPan" data-s="4" data-no-i18n></div>
   <div class="panel" data-s="5"><h3>Controllo completo da browser</h3>
     <label class="chk"><input type="checkbox" id="sRemote"> Controlla tutto RoomCurve dal browser del telefono o di un altro PC</label>
     <div id="remBox" class="note"></div>
@@ -206,7 +220,8 @@
   <div class="panel about" data-s="5"><h3>Informazioni</h3>
     <p class="aboutby">RoomCurve è stato creato da <b>Alessandro Orlandini</b>, <b>Mauro Ottonello</b> e <b>Stefano Barucchi</b>, con la collaborazione di <b>cheekit56</b>.</p>
     <p class="note">Programma gratuito e open source. Le licenze dei componenti usati sono nel file THIRD-PARTY.txt.</p>
-    <div class="row"><button data-a="url" data-u="https://roomcurve.app/">Sito</button><button data-a="url" data-u="https://github.com/orlandinialle12/RoomCurve">GitHub</button><button data-a="url" data-u="https://discord.gg/nB8nzaXsCv">Discord</button><button class="pri" data-a="url" data-u="https://ko-fi.com/roomcurve">☕ Sostieni su Ko-fi</button></div>
+    <div class="row"><button data-a="url" data-u="https://orlandinialle12.github.io/RoomCurve/">Sito</button><button data-a="url" data-u="https://ko-fi.com/roomcurve">☕ Sostieni su Ko-fi</button></div>
+  </div>
   </div>
 </div></section>
 
@@ -227,11 +242,11 @@
 <script src="micch.js"></script>
 <script src="qr.js"></script>
 <script src="browser-control.js"></script>
-<script src="lavoro.js"></script>
+<script src="diario.js"></script><script src="lavoro.js"></script><script src="leggi-misure.js"></script><script src="carica.js"></script>
 <script src="loudness-ab.js"></script>
 <script src="art-matrix.js"></script>
-<script src="macros.js"></script>
-<script src="app.js"></script>
+<script src="macros.js"></script><script src="prova-casse.js"></script><script src="verifica.js"></script>
+<script src="blocco.js"></script><script src="copia.js"></script><script src="app.js"></script>
 <script src="speaker-eq.js"></script>
 <script src="headroom.js"></script>
 <script src="dspui.js"></script>
@@ -254,5 +269,5 @@
 <script src="receiversui.js"></script>
 <script>document.getElementById("sLang").value=window.RC_LANG||"it"</script>
 <script src="aiuto-manuale.js"></script>
-<script src="menu.js"></script><script src="aiuto.js"></script>
+<script src="pianta.js"></script><script src="eventi.js"></script><script src="rapporto.js"></script><script src="menu.js"></script><script src="stato.js"></script><script src="fascia.js"></script><script src="funzioni.js"></script><script src="aiuto.js"></script>
 </body></html>

@@ -205,6 +205,7 @@
 
   window.cabina = {
     lang,
+    dalBrowser: true,   // pagina aperta dal browser del telefono o di un altro PC, non dalla finestra di RoomCurve
     engine: o => invoke('engine-cmd', o),
     loadCfg: async () => { connectEvents(); await claim(); return invoke('cfg-load'); },   // prima il comando, poi le impostazioni più recenti
     restoreCfg: () => invoke('cfg-restore'),
@@ -212,7 +213,7 @@
     backupCfg: tag => invoke('cfg-backup', tag),
     saveBlob: (n, t) => invoke('blob-save', n, t),
     loadBlob: n => invoke('blob-load', n),
-    saveText: async (n, t) => download(n, new Blob([String(t == null ? '' : t)], { type: 'text/plain;charset=utf-8' })) ? n : null,
+    saveText: async (n, t) => download(n, new Blob([String(t == null ? '' : t)], { type: /\.pdf$/.test(n) ? 'application/pdf' : 'text/plain;charset=utf-8' })) ? n : null,
     saveImage: async (n, d) => {
       const m = /^data:image\/png;base64,(.+)$/.exec(String(d || '')); if (!m) return false;
       return download(n, new Blob([bytesOfB64(m[1])], { type: 'image/png' })) ? n : false;
@@ -227,6 +228,10 @@
     }),
     saveBundle,
     log: l => invoke('log', l),
+    diario: o => invoke('diario', o),
+    inCorso: o => invoke('in-corso', o),
+    ultimoBlocco: () => invoke('ultimo-blocco'),
+    diarioLeggi: n => invoke('diario-leggi', n),
     openLogs: async () => {
       try {
         const logs = await invoke('logs-read', 3);

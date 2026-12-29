@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+"""RoomCurve USB Toslink DAC input bridge (CM6206/CM106-class and other IEC958 cards).
+
+Captures IEC 61937 AC-3 or stereo PCM from an ALSA input, decodes or maps it to
+8-channel 48 kHz float PCM, and publishes it to RoomCurve's PipeWire/Pulse sink.
+RoomCurve owns CamillaDSP and room correction; this script never talks to
+CamillaDSP or replaces its configuration.
+"""
+import logging
+import os
+import re
+import signal
+import subprocess
+import sys
+import threading
+import time
+from typing import Optional
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+log = logging.getLogger("roomcurve-spdif")
+
+CAPTURE_DEV = os.getenv("CAPTURE_DEV", "hw:CARD=Device,DEV=0")
+SINK = os.getenv("SPDIF_SINK", os.getenv("PULSE_SINK", "roomcurve"))
+SAMPLE_RATE = int(os.getenv("SPDIF_SAMPLE_RATE", "48000"))
+CHUNK_FRAMES = int(os.getenv("SPDIF_CHUNK_FRAMES", "1024"))
+DEBOUNCE_CHUNKS = int(os.getenv("SPDIF_DEBOUNCE_CHUNKS", "8"))
+BYTES_PER_FRAME = 4  # 2 channels * 16-bit (2 bytes)
+CHUNK_BYTES = CHUNK_FRAMES * BYTES_PER_FRAME
+
+# IEC 61937 sync word Pa (0xF872) + Pb (0x4E1F) in little-endian S16_LE bytes.
+IEC61937_SYNC_LE = b"\x72\xf8\x1f\x4e"
+# Longest distance between two bursts: 6144 frames (E-AC-3); AC-3 uses 1536.
+SYNC_GAP_BYTES = 6144 * BYTES_PER_FRAME
+
+# RoomCurve's virtual sink is 8 channels in WAV/Pulse order:
+# FL FR FC LFE BL BR SL SR. AC-3 5.1 is placed in FL FR FC LFE and the side
+# channels (SL/SR), leaving the rear pair silent so RoomCurve can fill or
+# process it according to the selected speaker layout. Stereo uses FL/FR only.
+PAN_5_1_TO_7_1 = "pan=7.1|FL=FL|FR=FR|FC=FC|LFE=LFE|BL=0*FL|BR=0*FL|SL=SL|SR=SR"
+PAN_STEREO_TO_7_1 = "pan=7.1|FL=FL|FR=FR|FC=0*FL|LFE=0*FL|BL=0*FL|BR=0*FL|SL=0*FL|SR=0*FL"
+
+DECODER_RETRY_SECONDS = 1.0
+SINK_RETRY_SECONDS = 2.0
+SINK_LOG_SECONDS = 30.0
+
+# Mixer controls to try before capturing. Some USB Toslink DACs (e.g. CM6206/CM106) need
+# an explicit IEC958 capture source; others expose a single switch or nothing.
+DEFAULT_CAPTURE_CONTROLS = (
+    ("PCM Capture Source", "IEC958 In"),
+    ("IEC958 In", "on"),
+    ("IEC958 Capture Switch", "on"),
+    ("IEC958 Capture Source", "IEC958 In"),
+)
+
+
+def parse_capture_controls(text: str):
+    out = []
+    for part in (text or "").split(";"):
+        if "=" not in part:
+            continue
+        k, v = part.split("=", 1)
+        k, v = k.strip(), v.strip()
+        if k and v:
+            out.append((k, v))
+    return out
+
+
+CAPTURE_CONTROLS = parse_capture_controls(os.getenv("SPDIF_CAPTURE_CONTROLS", "")) or list(DEFAULT_CAPTURE_CONTROLS)
+
+
+def detect_mode(chunk: bytes) -> str:
+    return "ac3" if IEC61937_SYNC_LE in chunk else "pcm"
+
+
+class ModeDetector:
+    """Tell coded audio from music across chunks.
+
+    An AC-3 burst comes every 1536 frames, so with 1024-frame chunks one chunk
+    in three has no sync word: "N chunks in a row" would never be reached.
+    Two sync words close to each other mean coded audio; a lone one is chance.
+    """
+
+    def __init__(self) -> None:
+        self.mode = "pcm"
+        self._tail = b""
+        self._pos = 0  # bytes received before the current chunk
+        self._last_sync: Optional[int] = None
+
+    def feed(self, chunk: bytes):
+        """Return (mode, hold). hold: coded data may be passing, wait before playing."""
+        data = self._tail + chunk
+        base = self._pos - len(self._tail)
+        i = data.find(IEC61937_SYNC_LE)
+        while i >= 0:
+            at = base + i
+            if self._last_sync is not None and at - self._last_sync <= SYNC_GAP_BYTES:
+                self.mode = "ac3"
+            self._last_sync = at
+            i = data.find(IEC61937_SYNC_LE, i + 1)
+        self._pos += len(chunk)
+        self._tail = data[-(len(IEC61937_SYNC_LE) - 1):]
+        quiet = None if self._last_sync is None else self._pos - self._last_sync
+        if self.mode == "ac3" and quiet > max(SYNC_GAP_BYTES, DEBOUNCE_CHUNKS * CHUNK_BYTES):
+            self.mode = "pcm"
+        # The service may start in the middle of a burst, before any sync word:
+        # stay silent (128 ms) until one had the time to arrive.
+        waited = self._pos if quiet is None else quiet
+        hold = self.mode == "pcm" and waited <= SYNC_GAP_BYTES
+        return self.mode, hold
+
+
+def select_iec958_input() -> None:
+    """Select the card's S/PDIF capture input before recording.
+
+    Some USB Toslink DACs (CM6206/CM106-class) default the capture source to the analog microphone, so
+    capturing without selecting IEC958 In silently records room/mic audio.
+    Other S/PDIF cards may use another control name or none: override
+    SPDIF_CAPTURE_CONTROLS (name=value;name=value) and ignore mixer errors.
+    """
+    m = re.search(r"CARD=([^,]+)", CAPTURE_DEV)
+    if m:
+        card = m.group(1)
+    else:
+        n = re.match(r"^(?:hw|plughw|iec958|default):(\d+)(?:,|$)", CAPTURE_DEV)
+        if not n:
+            return
+        card = n.group(1)
+    for control, value in CAPTURE_CONTROLS:
+        try:
+            subprocess.run(
+                ["amixer", "-c", card, "sset", control, value],
+                capture_output=True, text=True, timeout=3,
+            )
+        except Exception as exc:
+            log.debug("amixer %s=%s failed: %s", control, value, exc)
+
+
+def sink_available() -> bool:
+    """Return True when RoomCurve has created its virtual output sink."""
+    try:
+        result = subprocess.run(
+            ["pactl", "list", "short", "sinks"],
+            capture_output=True, text=True, timeout=2,
+        )
+    except Exception:
+        return False
+    if result.returncode != 0:
+        return False
+    for line in result.stdout.splitlines():
+        cols = line.split("\t")
+        if len(cols) > 1 and cols[1] == SINK:
+            return True
+    return False
+
+
+def decoder_command(mode: str) -> list:
+    base = ["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "warning"]
+    if mode == "ac3":
+        # ffmpeg's default probe/analyze window would buffer ~5 s of input
+        # before emitting the first AC-3 frame; keep only what the spdif
+        # demuxer needs so audio stays in sync with the picture.
+        source = [
+            "-fflags", "nobuffer", "-flags", "low_delay",
+            "-probesize", "32", "-analyzeduration", "0",
+            "-f", "spdif", "-i", "pipe:0",
+        ]
+        pan = PAN_5_1_TO_7_1
+    else:
+        source = [
+            "-fflags", "nobuffer", "-flags", "low_delay",
+            "-f", "s16le", "-ar", str(SAMPLE_RATE), "-ac", "2", "-i", "pipe:0",
+        ]
+        pan = PAN_STEREO_TO_7_1
+    output = [
+        "-af", pan,
+        "-ar", str(SAMPLE_RATE),
+        "-ac", "8",
+        "-channel_layout", "7.1",
+        "-c:a", "pcm_f32le",
+        "-f", "pulse",
+        "-buffer_duration", "150",
+        "-device", SINK,
+        "-stream_name", "RoomCurve S/PDIF",
+        "RoomCurve S/PDIF",
+    ]
+    return base + source + output
+
+
+def _log_stderr(proc: subprocess.Popen, mode: str) -> None:
+    if proc.stderr is None:
+        return
+    try:
+        for raw in iter(proc.stderr.readline, b""):
+            line = raw.decode("utf-8", "replace").strip()
+            if line:
+                log.warning("ffmpeg %s: %s", mode.upper(), line[-400:])
+    except Exception:
+        pass
+
+
+def start_decoder(mode: str) -> subprocess.Popen:
+    log.info("Starting ffmpeg in %s mode -> PipeWire/Pulse sink %s", mode.upper(), SINK)
+    proc = subprocess.Popen(
+        decoder_command(mode),
+        stdin=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+    )
+    threading.Thread(target=_log_stderr, args=(proc, mode), daemon=True).start()
+    return proc
+
+
+def stop_process(proc: Optional[subprocess.Popen]) -> None:
+    if proc is None:
+        return
+    try:
+        if proc.stdin:
+            proc.stdin.close()
+    except Exception:
+        pass
+    if proc.poll() is None:
+        try:
+            proc.terminate()
+            proc.wait(timeout=1.5)
+        except Exception:
+            try:
+                proc.kill()
+                proc.wait(timeout=1.5)
+            except Exception:
+                pass
+
+
+def main() -> int:
+    running = True
+
+    def handle_sig(_signum, _frame):
+        nonlocal running
+        running = False
+
+    signal.signal(signal.SIGTERM, handle_sig)
+    signal.signal(signal.SIGINT, handle_sig)
+
+    select_iec958_input()
+    capture_cmd = [
+        "arecord", "-q",
+        "-D", CAPTURE_DEV,
+        "-f", "S16_LE",
+        "-r", str(SAMPLE_RATE),
+        "-c", "2",
+        "-F", "20000",
+        "-B", "1000000",
+        "-t", "raw",
+    ]
+    log.info("Capturing S/PDIF input %s at %d Hz", CAPTURE_DEV, SAMPLE_RATE)
+    capture_proc = subprocess.Popen(capture_cmd, stdout=subprocess.PIPE)
+
+    current_mode: Optional[str] = None
+    detector = ModeDetector()
+    # Keep both decoders warm: spawning ffmpeg takes ~0.6 s on a small board,
+    # which is enough to make AC-3 start late and pause/play feel sluggish.
+    decoders: dict = {"pcm": None, "ac3": None}
+    decoder_retry_at = {"pcm": 0.0, "ac3": 0.0}
+    next_sink_check = 0.0
+    next_sink_log = 0.0
+    exit_code = 0
+
+    try:
+        while running:
+            if capture_proc.stdout is None:
+                break
+            chunk = capture_proc.stdout.read(CHUNK_BYTES)
+            if not chunk or len(chunk) < CHUNK_BYTES:
+                log.error("ALSA capture ended unexpectedly; exiting for systemd restart")
+                exit_code = 1
+                break
+
+            detected, hold = detector.feed(chunk)
+            if hold:
+                # Coded data may have just started: never play it as music.
+                chunk = bytes(CHUNK_BYTES)
+            if detected != current_mode:
+                if current_mode is None:
+                    log.info("Detected %s input", detected.upper())
+                else:
+                    log.info("Input mode changed: %s -> %s", current_mode.upper(), detected.upper())
+                current_mode = detected
+
+            for mode in ("pcm", "ac3"):
+                proc = decoders[mode]
+                if proc is not None and proc.poll() is not None:
+                    log.warning("ffmpeg %s exited with code %s; will retry", mode.upper(), proc.returncode)
+                    stop_process(proc)
+                    decoders[mode] = None
+                    decoder_retry_at[mode] = time.monotonic() + DECODER_RETRY_SECONDS
+
+            now = time.monotonic()
+            need_start = [m for m in ("pcm", "ac3") if decoders[m] is None and now >= decoder_retry_at[m]]
+            if need_start and now >= next_sink_check:
+                if sink_available():
+                    # Start the active mode first, then warm the other one.
+                    for mode in sorted(need_start, key=lambda m: m != current_mode):
+                        decoders[mode] = start_decoder(mode)
+                else:
+                    if now >= next_sink_log:
+                        log.info("Waiting for RoomCurve sink %s; start correction in the web UI", SINK)
+                        next_sink_log = now + SINK_LOG_SECONDS
+                    next_sink_check = now + SINK_RETRY_SECONDS
+
+            proc = decoders.get(current_mode)
+            if proc is not None and proc.stdin:
+                try:
+                    proc.stdin.write(chunk)
+                    proc.stdin.flush()
+                except (BrokenPipeError, OSError) as exc:
+                    log.warning("Writing to ffmpeg %s failed: %s; will retry", current_mode.upper(), exc)
+                    stop_process(proc)
+                    decoders[current_mode] = None
+                    decoder_retry_at[current_mode] = time.monotonic() + DECODER_RETRY_SECONDS
+    finally:
+        for proc in decoders.values():
+            stop_process(proc)
+        stop_process(capture_proc)
+
+    return exit_code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

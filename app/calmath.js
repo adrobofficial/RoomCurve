@@ -258,6 +258,31 @@
 
   // quanto sale il livello registrato mentre suona il segnale di prova rispetto al silenzio prima (dB):
   // con il microfono scollegato o sbagliato resta intorno a 0, e la «risposta» calcolata sarebbe solo rumore
+  /* ---------- rumore di fondo per fasce (passo Volume) ----------
+     Un numero solo non basta: un ronzio a 63 Hz sporca i bassi anche quando il totale sembra basso. */
+  const NOISE_F = [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000];
+  // la misura deve stare almeno 12 dB sopra il rumore della stessa ottava: simulato con 1, 2 e 6 casse, la curva a 1/3 d'ottava sbaglia al massimo 0,6 dB (a 9 dB fino a 1,5)
+  const NOISE_MIN = 12;
+  // livello del rumore in ogni ottava, dBFS (come anLevel). Mediana di tanti pezzi da circa 1/3 di secondo: un colpo solo non conta. null se la registrazione è corta o muta
+  function noiseBands(x, fs) {
+    const N = 2 ** Math.round(Math.log2(fs * 0.34)), st = N / 2, E = NOISE_F.map(() => []); if (!x || x.length < 3 * N) return null;
+    const w = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));   // la finestra toglie potenza: media di w² = 3/8
+    for (let a = 0; a + N <= x.length; a += st) {
+      const re = new Float64Array(N), im = new Float64Array(N); for (let i = 0; i < N; i++) re[i] = x[a + i] * w[i]; fft(re, im);
+      NOISE_F.forEach((f, j) => { let s = 0; for (let k = Math.ceil(f / Math.SQRT2 * N / fs); k < f * Math.SQRT2 * N / fs; k++) s += re[k] * re[k] + im[k] * im[k]; E[j].push(2 * s / N / N / 0.375); });
+    }
+    const v = E.map(e => { e.sort((p, q) => p - q); return e[e.length >> 1]; }); return v.every(p => p > 0) ? v.map(p => 10 * Math.log10(p)) : null;
+  }
+  // livello che ogni ottava della misura avrà al microfono, dal livello letto nella prova del volume. La prova è più forte della misura (0,5 contro 0,25: −6 dB) ma passa
+  // da un filtro (casse +5, subwoofer +5,8 dB), e la misura si divide su 10,2 ottave (−10,1). Vale con una stanza neutra: dove la cassa non arriva, il margine vero è minore
+  const isSub = k => k === 3 || k >= 8, noiseSig = (k, read) => read - (isSub(k) ? 10.2 : 11);
+  // confronto fra rumore e misura. read = {cassa: dBFS letti}. Conta la cassa più piano; sotto i 45 Hz si guarda solo il subwoofer, e le casse da 90 Hz in su se c'è
+  function noiseCheck(bands, read) {
+    const ks = Object.keys(read || {}).map(Number).filter(k => Number.isFinite(read[k])); if (!bands || !ks.length) return null;
+    const sub = ks.some(isSub), low = []; let miss = 0, min = Infinity;
+    NOISE_F.forEach((f, j) => { for (const k of ks) { if (isSub(k) ? f > 90 : f < (sub ? 90 : 45)) continue; const m = noiseSig(k, read[k]) - bands[j]; min = Math.min(min, m); if (m < NOISE_MIN) { if (!low.includes(f)) low.push(f); miss = Math.max(miss, NOISE_MIN - m); } } });
+    return Number.isFinite(min) ? { low, miss: Math.ceil(miss), min: Math.floor(min) } : null;
+  }
   function levelRise(data, a, b, q0, q1) {
     const rms = (x, y) => { let s = 0, n = 0; for (let i = Math.max(0, x); i < Math.min(data.length, y); i++) { s += data[i] * data[i]; n++; } return n ? Math.sqrt(s / n) : 0; };
     const sig = rms(a, b), q = rms(q0, q1);
@@ -1800,7 +1825,7 @@
     return { d: Math.max(...v.map(Math.abs)) * 343, ms: Math.round(m * 1e4) / 10, common: n > 1 && v.every(x => Math.abs(x - m) * 343 <= PT_FAR) };
   }
 
-  const api = { muti, livCassa, autoLo, tettoAlto, fermo, phaseGain, cohNew, cohAdd, cohBands, SAFE_MAX, lateOnset, pointShift, PT_FAR, safeCap, bandPower, frontPhase, lrPhase, lrCands, shortFir, consistentAvg, towardTarget, linearFir, linTaps, linearDesign, RT_BANDS, octaveBand, decayTimes, rt60, rtPack, roomTarget, SPK, FURN, ROOM_DEF, levelRise, preRingDb, loudDiff, kWeightDb, naturalCurve, smoothDb, makePink, artPerChannel, smoothHF, averageW, mainBoostAt, HF, fdwDelta, fdwTime, waterfall, roomModes, irDec, bassIRs, edtIR, xoScore, polarityCheck, bandSeg, segCorr, mimoRefine, speakerAngles, placementAdvice, roomAdvice, faderOf, dbOfFader, splOf, refLevel, checkConn, summary, bassSupport, withSupport, fft, pow2, GRID, makeSweep, deconvolve, onset, peakIndex, response, smooth, average, bandMean, parseCal, interpLog, TARGETS, targetPts, target, autoPEQ, designFIR, alignSub, alignSubMulti, spread, irEnc, irDec, convolve, stepResp, designMixed, delayFir };
+  const api = { NOISE_F, noiseBands, noiseSig, noiseCheck, muti, livCassa, autoLo, tettoAlto, fermo, phaseGain, cohNew, cohAdd, cohBands, SAFE_MAX, lateOnset, pointShift, PT_FAR, safeCap, bandPower, frontPhase, lrPhase, lrCands, shortFir, consistentAvg, towardTarget, linearFir, linTaps, linearDesign, RT_BANDS, octaveBand, decayTimes, rt60, rtPack, roomTarget, SPK, FURN, ROOM_DEF, levelRise, preRingDb, loudDiff, kWeightDb, naturalCurve, smoothDb, makePink, artPerChannel, smoothHF, averageW, mainBoostAt, HF, fdwDelta, fdwTime, waterfall, roomModes, irDec, bassIRs, edtIR, xoScore, polarityCheck, bandSeg, segCorr, mimoRefine, speakerAngles, placementAdvice, roomAdvice, faderOf, dbOfFader, splOf, refLevel, checkConn, summary, bassSupport, withSupport, fft, pow2, GRID, makeSweep, deconvolve, onset, peakIndex, response, smooth, average, bandMean, parseCal, interpLog, TARGETS, targetPts, target, autoPEQ, designFIR, alignSub, alignSubMulti, spread, irEnc, irDec, convolve, stepResp, designMixed, delayFir };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CinemaCal = api;
 })(typeof window !== 'undefined' ? window : globalThis);

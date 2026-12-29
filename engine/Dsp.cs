@@ -37,6 +37,51 @@ public sealed class Chain
     public void Process(double[] x, int n) { foreach (var b in Items) b.Process(x, n); }
 }
 
+// Ritardo audio generale (sincronia labiale): tutti i canali insieme e prima della correzione, così volume e muto restano immediati.
+// Vive nel motore e non nel grafo: cambiando banco o toni non si svuota. A zero l'audio passa com'è, campione per campione.
+public sealed class LipDelay
+{
+    public const double MaxMs = 500; const int X = 2048;   // dissolvenza di ~43 ms quando il valore cambia: niente scatti
+    const int In = 480;   // i primi campioni dopo l'accensione salgono in 10 ms
+    readonly double[][] buf; readonly int mask; int w, cur, next, want, x = X; long tot;
+    public LipDelay(int chans, double fs) { int p = 1, m = (int)(MaxMs * fs / 1000) + 2; while (p < m) p <<= 1; mask = p - 1; buf = Enumerable.Range(0, chans).Select(_ => new double[p]).ToArray(); }
+    bool Idle => x >= X && cur == 0 && want == 0;
+    public void Set(int samples) { samples = Math.Clamp(samples, 0, mask); if (Idle && samples > 0) { foreach (var b in buf) Array.Clear(b); w = 0; tot = 0; } want = samples; }
+    double Up(int lag) { long a = tot - lag; return lag == 0 || a >= In ? 1 : a <= 0 ? 0 : a / (double)In; }
+    public void Process(double[][] s, int n)
+    {
+        if (Idle) return;
+        for (int i = 0; i < n; i++)
+        {
+            if (x >= X && want != cur) { next = want; x = 0; }
+            bool f = x < X; double t = f ? (x + 1.0) / X : 0, ga = Up(cur), gb = f ? Up(next) : 0;
+            for (int k = 0; k < buf.Length; k++)
+            {
+                var b = buf[k]; b[w] = s[k][i]; double a = b[(w - cur) & mask] * ga;
+                s[k][i] = f ? a * (1 - t) + b[(w - next) & mask] * gb * t : a;
+            }
+            w = (w + 1) & mask; tot++; if (f && ++x >= X) cur = next;
+        }
+    }
+    // autoverifica (RoomCurveEngine.exe --test-upmix)
+    public static bool SelfTest(Action<string> say)
+    {
+        bool ok = true; const int B = 256, C = 8; const double fs = 48000; void Check(bool c, string m) { say((c ? "ok  " : "NO  ") + m); if (!c) ok = false; }
+        var l = new LipDelay(C, fs); var rnd = new Random(3); var inn = new List<double>[C]; var o = new List<double>[C]; for (int k = 0; k < C; k++) { inn[k] = new(); o[k] = new(); }
+        void Go(int blocks, Func<int, int, double> gen) { for (int q = 0; q < blocks; q++) { var s = new double[C][]; int p0 = inn[0].Count; for (int k = 0; k < C; k++) { s[k] = new double[B]; for (int i = 0; i < B; i++) s[k][i] = gen(k, p0 + i); inn[k].AddRange(s[k]); } l.Process(s, B); for (int k = 0; k < C; k++) o[k].AddRange(s[k]); } }
+        bool Same(int from, int to, int lag) { for (int k = 0; k < C; k++) for (int i = from; i < to; i++) if (o[k][i] != (i - lag >= 0 ? inn[k][i - lag] : 0)) return false; return true; }
+        double Noise(int k, int i) => rnd.NextDouble() - 0.5;
+        l.Set(0); Go(20, Noise); Check(Same(0, 20 * B, 0), "ritardo audio a zero: i campioni escono uguali, bit per bit");
+        l.Set(4800); Go(80, Noise); Check(Same(20 * B + 4800 + X, 100 * B, 4800), "ritardo audio 100 ms: tutti gli 8 canali in ritardo di 4800 campioni esatti, insieme");
+        l.Set(12000); Go(30, Noise); l.Set(960); Go(90, Noise); Check(Same(220 * B - 30 * B, 220 * B, 960), "ritardo audio cambiato due volte di fila: arriva all'ultimo valore");
+        l.Set(0); Go(40, Noise); Check(Same(230 * B, 260 * B, 0), "tornato a zero: di nuovo uguale, bit per bit");
+        double Sine(int k, int i) => 0.5 * Math.Sin(2 * Math.PI * 100 * i / fs); Go(80, Sine); int z = o[0].Count; l.Set(7000); Go(80, Sine); l.Set(300); Go(80, Sine);
+        double step = 0; for (int i = z; i < o[0].Count; i++) step = Math.Max(step, Math.Abs(o[0][i] - o[0][i - 1])); Check(step < 0.5 * 2 * Math.PI * 100 / fs * 1.2, $"cambiando il ritardo mentre suona non ci sono scatti (salto massimo {step:0.0000})");
+        l.Set(999999); Go(2, Sine); Check(l.want <= l.mask, "ritardo fuori misura: si ferma al massimo");
+        return ok;
+    }
+}
+
 public sealed class DelayLine
 {
     double[] buf = new double[1]; int w; int delay;
@@ -301,6 +346,7 @@ public sealed class GraphConfig
     public double LimCeilDb { get; set; } = -1;
     public double MasterDb { get; set; }
     public bool Mute { get; set; }
+    public double LipMs { get; set; }                    // ritardo audio generale (sincronia labiale), uguale per tutte le casse: vedi LipDelay
     public BassSupport[] Sup { get; set; }               // bassi attivi e sub in più: l'uscita del sub esce anche da queste casse
     public int BypassSub { get; set; }
     public double SubOwnDelayMs { get; set; }            // ritardo del sub principale dopo la presa per i sub in più / casse di supporto                   // durante la misura di un sub in più (8..12): LFE solo su quel sub

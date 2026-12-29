@@ -1214,7 +1214,7 @@ html.light .seat3d .pt circle.num{fill:#66727f;stroke:#fff}html.light .seat3d .p
 .ptchips button.done,.ptchips button.done.act{background:#17774b!important;border-color:#2fa873!important;color:#fff!important}
 .ptchips button.cur:not(.done){background:#ffcf5c!important;border-color:#ffcf5c!important;color:#1c1503!important;font-weight:700}
 .ptchips button.act,.ptchips button.done.act{outline:2px solid #fff;outline-offset:1px}html.light .ptchips button.act,html.light .ptchips button.done.act{outline-color:#10161f}
-html.light .ptchips button:not(.done):not(.cur){background:#66727f!important}
+html.light .ptchips button:not(.done):not(.cur){background:#66727f!important}html.light .cornice .ptchips button:not(.done):not(.cur),html.light.cornice .ptchips button:not(.done):not(.cur){background:var(--p2)!important;color:var(--ink)!important}
 /* schede delle sei sedute: lo stesso disegno in piccolo */
 .wzcards.dis .wzcard{padding:8px 8px 10px;gap:2px}.wzcards.dis .wzcard svg.mini{width:100%;height:auto}
 .wzprev svg.seat3d{max-height:none}

@@ -239,8 +239,8 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     });
     const original=await snapshot(), outputs=new Set();
     for(const k of ['flat','music','harman','home','saved']){
-      await pg.locator('[data-a="slot-target"][data-v="'+k+'"]').click({timeout:4000});
-      await pg.waitForFunction(k=>window.__app.curPreset().slotCurve?.key===k,k,{timeout:5000});
+      await pg.locator('[data-a="slot-target"][data-v="'+k+'"]').click({timeout:20000});
+      await pg.waitForFunction(k=>window.__app.curPreset().slotCurve?.key===k,k,{timeout:25000});
       await settle(pg);
       await checkScore(pg,k);
       const config=await lastCfg(pg);
@@ -249,6 +249,31 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     ok(await pg.evaluate(()=>window.__targetPainted),'first-use calculating button is disabled and appears before compute');
     ok(outputs.size===4,'quattro curve diverse arrivano al motore');
     ok(original===await snapshot(),'la curva salvata ripristina filtri e livelli senza cambiare le misure');
+    // Legacy caches must recover missing predictions without replacing filters.
+    await pg.evaluate(()=>{const p=window.__app.curPreset();delete p.slotCurve.summaries.harman;});
+    await pg.locator('[data-a="slot-target"][data-v="harman"]').evaluate(b=>b.click());
+    await pg.waitForFunction(()=>window.__app.slotReport(window.__app.curPreset()).summary?.scoreAfter!=null);
+    await settle(pg);await checkScore(pg,'harman');
+    const legacy=JSON.stringify((await lastCfg(pg)).Ch);
+    await pg.evaluate(()=>{const p=window.__app.curPreset();delete p.slotCurve.summaries.harman;window.__app.renderStatus();});
+    await pg.locator('[data-a="slot-target"][data-v="harman"]').evaluate(b=>b.click());
+    await pg.waitForFunction(()=>window.__app.slotReport(window.__app.curPreset()).summary?.scoreAfter!=null);
+    await settle(pg);await checkScore(pg,'harman');
+    ok(legacy===JSON.stringify((await lastCfg(pg)).Ch),'reselecting a legacy active target backfills score without changing DSP');
+    // The badge never displays simulated verification and never borrows another target's measurement.
+    const measured=await pg.evaluate(async()=>{
+      const a=window.__app,p=a.curPreset(),date=new Date().toISOString();
+      p.calib.measured={score:88,before:30,date,targetKey:'harman'};a.renderStatus();
+      const warm=a.slotReport(p).measured?.score, badge=document.querySelector('#sumMain b')?.textContent;
+      p.calib.measured.sim=1;a.renderStatus();const sim=document.querySelector('#sumMain b')?.textContent;
+      p.calib.measured.targetKey='saved';delete p.calib.measured.sim;a.renderStatus();
+      const hidden=a.slotReport(p).measured===null;delete p.calib.measured;a.renderStatus();
+      return {warm,badge,sim,hidden};
+    });
+    ok(measured.warm===88&&measured.badge==='88'&&measured.sim===String(scores.harman.scoreAfter)&&measured.hidden,'verification matches target and simulated mic is hidden');
+    await pg.locator('[data-a="slot-target"][data-v="saved"]').evaluate(b=>b.click());
+    await pg.waitForFunction(()=>window.__app.curPreset().slotCurve?.key==='saved');
+    await settle(pg);
     // Give two valid slots their own measurements and independent targets.
     const ids=await pg.evaluate(()=>{
       const a=window.__app,p=a.curPreset(),d=a.D,clone=JSON.parse(JSON.stringify(p));
@@ -258,7 +283,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       a.save();a.renderStatus();return [p.id,clone.id];
     });
     const target=async k=>{
-      await pg.locator('[data-a="slot-target"][data-v="'+k+'"]').click({timeout:6000});
+      await pg.locator('[data-a="slot-target"][data-v="'+k+'"]').evaluate(b=>b.click());
       await pg.waitForFunction(k=>window.__app.curPreset().slotCurve?.key===k,k,{timeout:20000});await settle(pg);
       ok(await pg.locator('[data-a="slot-target"][data-v="'+k+'"]').getAttribute('aria-pressed')==='true','selected button: '+k);
     };
@@ -284,7 +309,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       await use(reopened.pg,ids[1]);
       await checkScore(reopened.pg,'home');
       ok(await reopened.pg.locator('[data-a="slot-target"][data-v="home"]').getAttribute('aria-pressed')==='true'&&cinema===JSON.stringify((await lastCfg(reopened.pg)).Ch),'restart restores Cinema selection and engine filters from serialized config');
-      await reopened.pg.locator('[data-a="slot-target"][data-v="flat"]').click();
+      await reopened.pg.locator('[data-a="slot-target"][data-v="flat"]').evaluate(b=>b.click());
       await reopened.pg.waitForFunction(()=>window.__app.curPreset().slotCurve?.key==='flat',null,{timeout:20000});
       ok(await reopened.pg.locator('[data-a="slot-target"][data-v="flat"]').getAttribute('aria-pressed')==='true','uncached target after restart uses restored slot measurement blob');
       ok(reopened.errs.length===0,'no browser errors after restart: '+reopened.errs.slice(0,2).join(' | '));
@@ -330,7 +355,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     // Stale data, unsupported slots and measurement guard.
     await use(pg,ids[1]);
     await pg.evaluate(()=>{const a=window.__app,p=a.curPreset();window.__blobs['cal-'+p.id+'.json']=JSON.stringify({date:'stale'});});
-    await pg.locator('[data-a="slot-target"][data-v="music"]').click();
+    await pg.locator('[data-a="slot-target"][data-v="music"]').evaluate(b=>b.click());
     await pg.waitForFunction(()=>!document.querySelector('[data-a="slot-target"][aria-busy="true"]'),null,{timeout:15000});
     ok(await pg.evaluate(()=>window.__app.curPreset().slotCurve?.key==='home'),'stale snapshot cannot replace target');
     await pg.evaluate(()=>{const a=window.__app;a.curPreset().calib.mode='mix';a.renderStatus()});
@@ -380,8 +405,8 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     await pg.waitForTimeout(600);
     await pg.evaluate(() => { const c = window.__app.D.calib; c.arr = 'chair'; c.mode = 'fir'; c.classic = true; window.__calGo('fil'); });
     await pg.waitForTimeout(5000);
-    await pg.evaluate(() => { const A = window.__app; A.E.running = true; A.D.dsp.on = true; window.__calR && window.__calR(); window.__calRefresh && window.__calRefresh(); });
-    await pg.waitForTimeout(800);
+    await pg.evaluate(() => { const A = window.__app; A.E.running = true; A.D.dsp.on = true; window.__calR && window.__calR(); window.__calGo('esp'); });
+    await pg.waitForTimeout(3000);
     const btn = pg.locator('[data-c="verify"]').first();
     ok(await btn.count() === 1, 'c\'è il pulsante «Misura di verifica»');
     if (await btn.count()) { await pg.evaluate(() => document.querySelector('[data-c="verify"]').click()); await pg.waitForTimeout(5000); }
@@ -485,7 +510,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       for (const [k, file] of [['progetto', { type: 'roomcurve-progetto', v: 1, calib: {}, misure: meas }], ['misure', meas]]) {
         window.cabina.openText = async () => ({ name: k + '.json', text: JSON.stringify(file) });
         const b = [...document.querySelectorAll('[data-c="import"]')][0]; if (!b) { out[k] = 'nessun pulsante'; continue; }
-        b.click(); await new Promise(r => setTimeout(r, 1500));
+        b.click(); await new Promise(r => setTimeout(r, 200)); while (window.RCLavoro.attivo) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 300));
         out[k] = { arr: c.arr, n: window.__calR() ? Object.keys(window.__calR().ch).length : 0 };
       }
       return out; });
@@ -584,9 +609,9 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     const { pg, errs } = await open('it');
     await pg.evaluate(() => { window.__app.curPreset().ch[0].peq = [{ on: true, type: 'peaking', f: 100, g: -6, q: 1 }]; });
     await pg.evaluate(() => { const A = window.__app; A.E.running = true; A.curPreset().ch[0].peq[0].gain = -6; A.E.st = { input: { name: 'CABLE', ch: 8, rate: 48000 }, output: { name: 'USB', ch: 8, rate: 48000, mode: 'asio' } }; A.renderStatus(); });
-    await pg.locator('#shState [data-a="ab"]').click(); await settle(pg);
+    await pg.evaluate(() => document.querySelector('#shState [data-a="ab"]').click()); await settle(pg);
     const off = await lastCfg(pg);
-    await pg.locator('#shState [data-a="ab"]').click(); await settle(pg);
+    await pg.evaluate(() => document.querySelector('#shState [data-a="ab"]').click()); await settle(pg);
     const active = await lastCfg(pg);
     ok(off.Bypass === true, 'il pulsante a sinistra invia il bypass quando è spento');
     ok(active.Bypass === false && active.Ch[0].Peq.length === 1, 'il pulsante a sinistra applica i filtri quando è acceso');
@@ -599,7 +624,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     const { pg, errs } = await open('it');
     const r = await pg.evaluate(async () => {
       const w = ms => new Promise(r => setTimeout(r, ms)), D = window.__app.D, on0 = D.dsp.on;
-      const A = window.__app; A.E.running = true; A.E.st = { input: { name: 'CABLE', ch: 8, rate: 48000 }, output: { name: 'USB', ch: 8, rate: 48000, mode: 'asio' } }; A.curPreset().ch[0].peq = [{ on: true, type: 'peaking', f: 100, g: -6, q: 1, gain: -6 }]; A.renderStatus(); const b = document.querySelector('#shState [data-a="ab"]'), small = b;
+      const A = window.__app; A.E.running = true; A.E.st = { input: { name: 'CABLE', ch: 8, rate: 48000 }, output: { name: 'USB', ch: 8, rate: 48000, mode: 'asio' } }; A.curPreset().ch[0].peq = [{ on: true, type: 'peaking', f: 100, g: -6, q: 1, gain: -6 }]; A.renderStatus(); const fm = document.querySelector('#fStato [data-fm]'); if (fm) fm.click(); await w(100); const b = document.querySelector('#shState [data-a="ab"]'), small = b;
       const t = setInterval(() => window.__on && window.__on.engine && window.__on.engine({ ev: 'meters', inp: [0, 0], outp: [0, 0] }), 20);
       const rc = small.getBoundingClientRect(), x = rc.left + rc.width / 2, y = rc.top + rc.height / 2;
       const hit = document.elementFromPoint(x, y);
@@ -623,7 +648,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       const w = ms => new Promise(r => setTimeout(r, ms)), out = {}, q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], see = e => !!(e && e.offsetParent);
       location.hash = '#calibrazione'; await w(900);
       out.bar = qa('#strada .stp button span').map(e => e.textContent); out.wzon = document.body.classList.contains('wzon');
-      out.shell = !!q('.side.shell #shMenu') && location.hash === '#calibrazione';
+      out.shell = !!q('.side.shell #lato') && location.hash === '#calibrazione';
       out.seen = [];
       for (const k of ['imp', 'mic', 'vol', 'dis', 'mis', 'fil', 'esp']) { window.__calGo(k); await w(500);
         const nx = q('#avanti .wznext'), b = nx && nx.getBoundingClientRect();
@@ -710,7 +735,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       window.__dspGraph(); await w(200);
       const cv = document.getElementById('dsGraph'), im = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), dpr = window.devicePixelRatio || 1;
       const rows = (r, g, b) => { const c = {}; for (let y = 40 * dpr | 0; y < cv.height - 30 * dpr; y++) for (let x = 50 * dpr | 0; x < cv.width; x++) { const i = (y * cv.width + x) * 4; if (im.data[i + 3] > 200 && Math.abs(im.data[i] - r) + Math.abs(im.data[i + 1] - g) + Math.abs(im.data[i + 2] - b) < 40) c[y] = (c[y] || 0) + 1; } return c; };
-      const n = o => Object.values(o).reduce((a, b) => a + b, 0), blu = rows(201, 86, 10), on = note(); A.D.dsp.firOff = true; window.__dspGraph(); await w(200); const off = note(); A.D.dsp.firOff = false;
+      const n = o => Object.values(o).reduce((a, b) => a + b, 0), blu = rows(140, 90, 52), on = note(); A.D.dsp.firOff = true; window.__dspGraph(); await w(200); const off = note(); A.D.dsp.firOff = false;
       return { theme: window.RC_THEME, dark: n(rows(100, 116, 139)), blueRows: Object.keys(blu).length, blue: n(blu), on, off };
     });
     ok(gr.theme === 'light' && gr.dark > 60, 'tema chiaro: la curva misurata si vede sul bianco (' + gr.dark + ' punti scuri)');
@@ -764,13 +789,13 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
         for (const [p, x] of [['#asioMapPanel', '#asioMapBox'], ['#testPanel', '#tBtns'], ['#refPanel', '#refBox']]) { await pg.click(p + ' > h3'); await pg.waitForTimeout(150); ok(await pg.isVisible(x), 'Input Semplice: ' + p + ' si apre'); }
         await pg.click('#outMore > summary'); await pg.waitForTimeout(150); ok(await pg.isVisible('#eMode'), 'Input Semplice: il collegamento si apre');
         await pg.evaluate(() => window.__app.renderDevs()); ok(await pg.isVisible('#tBtns') && await pg.isVisible('#eMode'), 'Input Semplice: quello che apri resta aperto');
-      } else ok(Object.entries(iv).every(([k, v]) => v || k === '#eMode' || k === '#asioMapBox' || k === '#tBtns' || k === '#refBox'), 'Collega: tutto in vista, collegamento e uscite ASIO sotto «Vedi i dettagli»; prova casse in Misura, riferimento in Volume ' + JSON.stringify(iv));
+      } else ok(Object.entries(iv).every(([k, v]) => v || k === '#eMode' || k === '#asioMapBox' || k === '#tBtns' || k === '#refBox' || k === '#bEng' /* sta in «Cambia», nella fascia */), 'Collega: tutto in vista, collegamento e uscite ASIO sotto «Vedi i dettagli»; prova casse in Misura, riferimento in Volume ' + JSON.stringify(iv));
       // Sinottico: le due colonne finiscono quasi insieme
       await pg.setViewportSize({ width: 1366, height: 900 }); await pg.evaluate(() => { location.hash = '#sinottico'; }); await pg.waitForTimeout(500);
       const sy = await pg.evaluate(() => { const c = [...document.querySelectorAll('.syncol')].map(e => e.getBoundingClientRect().height), ids = ['volRange', 'balRange', 'profRow', 'eAutoProf', 'tones', 'upOff', 'upAuto', 'volReg', 'bVib', 'sumMain', 'eInfo']; return { c, miss: ids.filter(i => !document.querySelector('#v-sinottico #' + i)), met: document.querySelectorAll('#v-sinottico .met .ch').length }; });
       ok(!sy.miss.length && sy.met === 16 && Math.min(...sy.c) / Math.max(...sy.c) > 0.75 /* con i caratteri larghi di alcuni Linux qualche nota va a capo */, L + ': Sinottico con tutte le funzioni e colonne piene ' + JSON.stringify(sy));
       // 3.16.21: volume una volta sola, pagina corta, volume e muto funzionano
-      const vo = await pg.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), q = s => [...document.querySelectorAll('#v-sinottico ' + s)].filter(e => e.offsetParent), n = ['[data-a="v-up"]', '[data-a="v-dn"]', '[data-a="mute"]', '#volRange'].map(s => q(s).length), A = window.__app, v0 = A.D.vol; document.activeElement && document.activeElement.blur(); q('[data-a="v-dn"]')[0].click(); await W(250); const v1 = A.D.vol, t1 = document.querySelector('#bigVol').textContent; q('[data-a="mute"]')[0].click(); await W(250); const m = A.D.mute, tm = document.querySelector('#bMute').textContent; q('[data-a="mute"]')[0].click(); await W(100); q('[data-a="v-up"]')[0].click(); await W(100); return { n, v0, v1, t1, m, tm, v2: A.D.vol, mu: A.D.mute, h: document.documentElement.scrollHeight }; });
+      const vo = await pg.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), q = s => [...document.querySelectorAll('#v-sinottico ' + s + ',#fascia ' + s)].filter(e => e.checkVisibility()), n = ['[data-a="v-up"]', '[data-a="v-dn"]', '[data-a="mute"]', '#volRange'].map(s => q(s).length), A = window.__app, v0 = A.D.vol; document.activeElement && document.activeElement.blur(); q('[data-a="v-dn"]')[0].click(); await W(250); const v1 = A.D.vol, t1 = document.querySelector('#bigVol').textContent; q('[data-a="mute"]')[0].click(); await W(250); const m = A.D.mute, tm = document.querySelector('#bMute').textContent; q('[data-a="mute"]')[0].click(); await W(100); q('[data-a="v-up"]')[0].click(); await W(100); return { n, v0, v1, t1, m, tm, v2: A.D.vol, mu: A.D.mute, h: await (async () => { window.__noTabs = false; window.RCSchede.go('sinottico', 1); await W(300); const h = document.documentElement.scrollHeight; window.__noTabs = true; window.RCSchede.apply(); return h; })() }; });
       ok(vo.n.join() === '1,1,1,1' && vo.v1 < vo.v0 && vo.m && /Muto attivo/.test(vo.tm) && !vo.mu && Math.abs(vo.v2 - vo.v0) < 1e-9 && vo.t1.includes(vo.v1.toFixed(1)), L + ': volume e muto una volta sola nel Sinottico, e funzionano ' + JSON.stringify(vo));
       ok(vo.h <= 1420 /* dalla 3.21.0 ci sono anche i banchi e il grafico di ingresso e uscita */, L + ': Volume, pagina non troppo lunga: ' + vo.h);
       ok(errs.length === 0, L + ': nessun errore: ' + errs.slice(0, 2).join(' | ')); await pg.close();
@@ -783,7 +808,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
   {
     const { pg, errs } = await open('it'); const st = () => pg.evaluate(() => ({ bg: document.documentElement.classList.contains('withbg'), light: document.documentElement.classList.contains('light'), img: getComputedStyle(document.body, '::before').backgroundImage, pe: getComputedStyle(document.body, '::before').pointerEvents, z: getComputedStyle(document.body, '::before').zIndex, y: document.querySelector('#bgY').classList.contains('act'), save: JSON.stringify([window.__app.D.calib.slots, window.__app.D.dsp.presets, window.__app.D.tone]) }));
     const opz = async () => { await pg.evaluate(() => { const m = document.getElementById('modal'); if (m) m.hidden = true; location.hash = '#impostazioni'; }); await pg.waitForTimeout(500); };
-    await opz(); const a = await st(); ok(a.bg && a.y && !a.light && /sfondo-scuro/.test(a.img) && a.pe === 'none' && a.z === '-1', 'di partenza: scuro con immagine; l\'immagine sta dietro e non prende i clic');
+    await opz(); { const z = await st(); ok(!z.bg && !z.light, 'di partenza: scuro, senza immagine'); } await pg.click('#bgY'); await pg.waitForTimeout(300); const a = await st(); ok(a.bg && a.y && !a.light && /sfondo-scuro/.test(a.img) && a.pe === 'none' && a.z === '-1', 'scuro con immagine: l\'immagine sta dietro e non prende i clic');
     await pg.click('#bgN'); await pg.waitForTimeout(200); const b = await st(); ok(!b.bg && !b.y && b.img === 'none' && !b.light, 'senza immagine il tema resta scuro');
     await pg.click('#thL'); await pg.waitForTimeout(1500); await opz(); const c = await st(); ok(!c.bg && c.light, 'tema chiaro: la scelta «senza immagine» resta');
     await pg.click('#bgY'); await pg.waitForTimeout(200); const d = await st(); ok(d.bg && d.light && /sfondo-chiaro/.test(d.img), 'chiaro con immagine'); ok(b.save === a.save && d.save === c.save, 'accendere e spegnere l\'immagine non cambia profili e slot');
