@@ -243,6 +243,7 @@ function firAt(p,fir,fs){const f0=firFsOf(p);if(!fir||!f0||!fs||f0===fs)return f
  const k=p.id+'@'+f0+'>'+fs;if(fsWarned!==k){fsWarned=k;ev('info',`FIR del banco calcolati a ${f0} Hz, scheda a ${fs} Hz: adattati automaticamente`);toast(`Filtri calcolati a ${f0/1000} kHz, la scheda lavora a ${fs/1000} kHz: li ho adattati in automatico`)}
  return fir.map(h=>h?DSP.resampleFir(h,f0,fs):null)}
 async function compile(){
+ const hr0=HR;   // mentre si prova la correzione è spenta: la riserva resta quella dell'ascolto, così alla fine il volume torna subito giusto
  const bf=beforeMode();let p=bf?neutral(soundPreset()):profiled(soundPreset());const fs=(E.st&&E.st.output&&E.st.output.rate)||48000;
  // durante il rumore di prova (Prova canali, Analizzatore) niente upmix: un canale da solo sembra «stereo» e l'upmix automatico lo spargerebbe sulle altre casse
  if(E.testSig&&p.upmix&&p.upmix!=='off')p={...p,upmix:'off'};
@@ -256,6 +257,8 @@ async function compile(){
   const layer=window.RCSpeakerEQ.apply(p,D.speakerEq,chList(),fs,E);
   if(D.dsp.on)p=layer.preset;HR+=layer.margin;
  }
+ if(E.measuring||E.prova)HR=hr0;
+ {const {vol,mute}=engineVolume();volOra=mute?null:vol}
  return window.RCStanza.apply(DSP.engineConfig(p,{spkB64,art:true,layout:D.dsp.layout,fs,dspOn:D.dsp.on,lip:E.measuring||inProva()?0:lipMs(),...engineVolume(),firB64:fir?fir.map(a=>a?b64f(a):null):null,bypass:(E.measuring&&viaVirt())||!!E.prova,measuring:(E.measuring&&viaVirt())||!!E.verPure,   // il motore tiene fermo l'orologio (ClockReg in Engine.cs): gli arrivi delle casse restano veri
   
   // misura di un sub in più: il segnale LFE va solo a lui, sull'uscita scelta in Calibra

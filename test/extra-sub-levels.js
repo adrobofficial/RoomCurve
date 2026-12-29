@@ -33,7 +33,7 @@ const macOn=()=>false,camOff=()=>false,paintVol=()=>{},openMics=async()=>{},slee
 const log=[],warnings=[];
 const node=()=>({connect:(_,i,k)=>{if(k!=null)log.push(k)},disconnect(){},gain:{setValueAtTime(){},linearRampToValueAtTime(){},cancelAndHoldAtTime(){}},frequency:{},start(){},stop(){},context:{currentTime:0}});
 const ac={sampleRate:8000,currentTime:0,createBufferSource:node,createGain:node,createBiquadFilter:node,createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)})};
-const measOut=()=>null,A={D:{eng:{}},E:{st:{}},AC:ac,camMode:()=>false,chList:chans,audio(){},wch:(_,k)=>k,viaVirt:()=>true,
+const measOut=()=>null,A={D:{eng:{}},E:{st:{}},AC:ac,camMode:()=>false,chList:chans,audio(){},wch:(_,k)=>k,viaVirt:()=>true,optCap:()=>12,provaTop:()=>0,provaIn(){},applyVol(){},
  stopAll(){const k=this.E.measSub;log.push('route '+k);this.E.st.outputMap=k?{[c.subs.out[k-8]]:k}:{}},
  measureEnd(){log.push('end')},toast:t=>warnings.push(t)};
 const window={RC_LANG:'en'},NAMES={8:'Sub 2'};
@@ -58,7 +58,7 @@ async function more(){
  const hand=pick("else if(v==='ch'){","\n else if(v==='w')").replace("else if(v==='ch')","");
  const q={chGain:{3:-16},level:-20,volRead:{},subs:{out:[6,7]}};
  const run=new Function('C','read','goal','clamp','t','$','A','what','levelTest','outGain','extraSubs',
-  src.slice(src.indexOf('const chDb='),src.indexOf('\n',src.indexOf('const chDb=')))+'\nconst c=C(),outDb=k=>Math.min(0,c.level+chDb(k));\nif(what==="auto"){const ok=Object.keys(read).map(Number);'+auto+'\n}else if(what==="hand")'+hand+'\nreturn [3,8,9].map(chDb)');
+  src.slice(src.indexOf('const chDb='),src.indexOf('\n',src.indexOf('const chDb=')))+'\nconst provaCambia=()=>{},c=C(),outDb=k=>Math.min(0,c.level+chDb(k));\nif(what==="auto"){const ok=Object.keys(read).map(Number);'+auto+'\n}else if(what==="hand")'+hand+'\nreturn [3,8,9].map(chDb)');
  const go=(what,o={})=>run(()=>q,o.read||{},-30,(x,a,b)=>Math.max(a,Math.min(b,x)),{value:o.v,dataset:{k:o.k}},()=>null,{save(){}},what,null,()=>1,()=>[8,9]);
  assert.deepEqual(go('read'),[-16,-16,-16]);              // old project: as before
  assert.deepEqual(go('hand',{k:3,v:-10}),[-10,-16,-16]);   // only the main sub moves

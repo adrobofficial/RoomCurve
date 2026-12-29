@@ -89,6 +89,8 @@ jobs:
           node test/ui-veloce.js
           node test/ui-canale.js
           node test/ui-lingue.js
+          node test/ui-importa.js
+          node test/ui-prove.js
           node test/aiuto.js
           node test/ui-aiuto.js
           node test/levels-preview.js

@@ -726,7 +726,18 @@ const T=[
 ["Per la sera: esplosioni più morbide.", "For the evening: softer explosions.", "Für den Abend: sanftere Explosionen."],
 ["Per cambiare tipo di correzione vai in Calibrazione › Ascolta › Tipo di correzione.", "To change the correction type go to Calibration › Listen › Correction type.", "Um die Art der Korrektur zu ändern, gehe zu Kalibrierung › Anhören › Art der Korrektur."],
 ["Tipo di correzione", "Correction type", "Art der Korrektur"],
-["Correzione della calibrazione: Equalizzatore", "Calibration correction: Equaliser", "Korrektur der Kalibrierung: Equalizer"]
+["Correzione della calibrazione: Equalizzatore", "Calibration correction: Equaliser", "Korrektur der Kalibrierung: Equalizer"],
+["Correzione spenta per la misura", "Correction off while measuring", "Korrektur aus während der Messung"],
+["Correzione spenta per la misura · volume prove {} dB", "Correction off while measuring · test volume {} dB", "Korrektur aus während der Messung · Testlautstärke {} dB"],
+["Correzione spenta per la prova", "Correction off during the test", "Korrektur aus während des Tests"],
+["Correzione spenta per la prova · volume prove {} dB", "Correction off during the test · test volume {} dB", "Korrektur aus während des Tests · Testlautstärke {} dB"],
+["Verifica con la correzione", "Check with the correction", "Prüfung mit Korrektur"],
+["Verifica con la correzione · volume prove {} dB", "Check with the correction · test volume {} dB", "Prüfung mit Korrektur · Testlautstärke {} dB"],
+["Verifica senza correzione", "Check without correction", "Prüfung ohne Korrektur"],
+["Verifica senza correzione · volume prove {} dB", "Check without correction · test volume {} dB", "Prüfung ohne Korrektur · Testlautstärke {} dB"],
+["Verifica in corso", "Check in progress", "Prüfung läuft"],
+["Alla fine tornano banco, correzione, volume e muto di prima.", "At the end the previous bank, correction, volume and mute come back.", "Am Ende kommen Platz, Korrektur, Lautstärke und Stummschaltung von vorher zurück."],
+["C'è altro audio acceso: mettilo in pausa durante la misura", "Other audio is playing: pause it while measuring", "Es läuft anderer Ton: Pausiere ihn während der Messung"]
 ];
 const E=window.RC_I18N_EN_EXTRA=window.RC_I18N_EN_EXTRA||{},G=window.RC_I18N_DE=window.RC_I18N_DE||{};
 for(const [i,e,d] of T){E[i]=e;G[i]=d}

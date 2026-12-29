@@ -199,7 +199,7 @@ window.addEventListener('resize',()=>{if(location.hash==='#dsp')graph()});
 // import PEQ: scelta del canale (si può ripetere canale per canale); misure e calibrazione non si toccano
 function peqImportBox(P,name,done){let b=document.getElementById('peqImp');if(!b){b=document.createElement('div');b.id='peqImp';b.className='modal';document.body.appendChild(b);b.hidden=true}   // si mostra solo quando è pieno: un errore qui non deve lasciare un velo che blocca tutto
  b.innerHTML=`<div class="mbox" role="dialog" aria-label="Importa filtri PEQ"><h3>Importa filtri PEQ</h3>
-  <p class="note" style="margin:0 0 8px">${A.esc(name)}: ${P.filters.length} filtri${P.filters.some(f=>f.on===false)?` (${P.filters.filter(f=>f.on===false).length} spenti, importati spenti)`:''}${P.preamp!=null?` · Preamp ${String(P.preamp).replace('.',',')} dB`:''}</p>
+  <p class="note" style="margin:0 0 8px"><span data-no-i18n>${A.esc(name)}</span>: ${P.filters.length} filtri${P.filters.some(f=>f.on===false)?` (${P.filters.filter(f=>f.on===false).length} spenti, importati spenti)`:''}${P.preamp!=null?` · Preamp ${String(P.preamp).replace('.',',')} dB`:''}</p>
   ${P.skipped.length?`<p class="note bad">Non importati, tipo non supportato: ${P.skipped.map(x=>A.esc(x.line)).join('<br>')}</p>`:''}
   <label class="lbl">Su quale canale?</label><select id="peqCh">${CLs().map(k=>`<option value="${k}"${k===sel?" selected":""}>${A.LBL[k]} · ${A.esc(NAMES[k])}</option>`).join('')}</select>
   ${P.preamp!=null?'<label class="chk"><input type="checkbox" id="peqPre" checked> Usa il Preamp come livello del canale</label>':''}
