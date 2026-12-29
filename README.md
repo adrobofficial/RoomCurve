@@ -6,7 +6,7 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 
 <p align="center"><img src="docs/img/en-risultato.jpg" width="49%" alt="Listen step: room score before and after, with buttons to hear the difference before saving"> <img src="docs/img/en-misura.jpg" width="49%" alt="Measure step: drawing of the seat with the measurement points"></p>
 <p align="center"><img src="docs/img/en-posizione.jpg" width="49%" alt="Measure step: where you sit"> <img src="docs/img/en-ascolto.jpg" width="49%" alt="Volume page: volume, profiles and levels"></p>
-<p align="center"><sub>Version 3.23.0. Top: listen before and after, then save; measuring point by point (lit = now, coloured = done). Bottom: choice of the seat; everyday page with volume and profiles.</sub></p>
+<p align="center"><sub>Version 3.23.1. Top: correction type, listen before and after, then save; measuring point by point (lit = now, coloured = done). Bottom: choice of the seat; everyday page with volume and profiles.</sub></p>
 
 ⭐ **If RoomCurve is useful to you, a star on GitHub (top right) helps other people find it.** / *Se ti è utile, una stella su GitHub (in alto a destra) aiuta altri a trovarlo.*
 
@@ -17,7 +17,9 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 👥 **Facebook group / Gruppo Facebook: [RoomCurve - Free Room Correction](https://www.facebook.com/groups/1474232074906003)**: questions, measurements, news / domande, misure, novità
 ☕ **Support / Sostieni: [ko-fi.com/roomcurve](https://ko-fi.com/roomcurve)**: RoomCurve is free; donations are voluntary / RoomCurve è gratis; le donazioni sono facoltative
 
-> 🆕 **Stable version 3.23.0, for everyone.** RoomCurve updates itself; calibrations and data stay, and saved calibrations sound the same.
+> 🆕 **Stable version 3.23.1, for everyone.** RoomCurve updates itself; calibrations and data stay, and saved calibrations sound the same.
+> - 3.23.1: the correction type (Equaliser, minimum-phase or mixed-phase FIR) is always in view in the Listen step; calibrating again, the measurement noise plays at the right volume (both reported by Mauro Ottonello)
+> - 3.23.1: importing a .txt filter file no longer freezes the program (Stefano Barucchi); English and German complete
 > - A point with lost samples is no longer saved: RoomCurve asks you to repeat only that point (Stefano Barucchi)
 > - Background noise checked band by band at the end of “Set the volume”: advice only (Stefano Barucchi)
 > - New look, like a professional instrument, with an always visible band; a broken file no longer freezes the program
@@ -53,7 +55,7 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 >
 > Manual: [English](docs/RoomCurve%20Manual.pdf) · [Italiano](docs/Manuale%20RoomCurve.pdf) · [Changelog](CHANGELOG.md)
 >
-> *Versione stabile 3.23.0 per tutti, si aggiorna da sola e tiene calibrazioni e dati: quelle salvate suonano uguali. Mac: serve macOS 13; con macOS 11 o 12 resta sulla 3.16.21. Chi ha calibrato in WASAPI esclusivo o ASIO prima della 3.16.21 deve rimisurare i punti. Le novità in italiano sono [più sotto](#italiano).*
+> *Versione stabile 3.23.1 per tutti, si aggiorna da sola e tiene calibrazioni e dati: quelle salvate suonano uguali. Mac: serve macOS 13; con macOS 11 o 12 resta sulla 3.16.21. Chi ha calibrato in WASAPI esclusivo o ASIO prima della 3.16.21 deve rimisurare i punti. Le novità in italiano sono [più sotto](#italiano).*
 
 > 🛠️ **In development.** Feedback, measurements and bug reports are very welcome: open an
 > [issue](../../issues/new/choose) for bugs, or a [discussion](../../discussions) for questions and ideas.
@@ -166,6 +168,14 @@ The Linux and macOS packages are also built automatically by GitHub Actions for 
 ---
 
 ## Italiano
+
+**Novità della 3.23.1**
+
+- Il tipo di correzione (Equalizzatore, FIR fase minima o FIR fase mista) è sempre in vista al passo Ascolta, con curva, aumento massimo, bassi e profilo (segnalato da Mauro Ottonello)
+- Rifacendo una calibrazione il rumore di misura esce al volume giusto: non resta più il volume massimo di quella di prima (segnalato da Mauro Ottonello)
+- Importare un file .txt di filtri non blocca più il programma (Stefano Barucchi)
+- Inglese e tedesco completi
+- Calibrazioni salvate identiche. Provata al computer: con casse e microfoni veri è ancora da provare, dicci come va
 
 **Novità della 3.23.0**
 - Un punto con campioni persi durante la misura non si salva più: si rifà solo quel punto (Stefano Barucchi)
