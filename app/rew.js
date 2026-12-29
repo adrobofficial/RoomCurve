@@ -293,7 +293,7 @@ ${ks.map(k => `${LBL[k]}: livello / level ${(R.ch[k].trim || 0).toFixed(1)} dB Â
     for (const k of ks) { const r = R.ch[k]; tab += `${(LBL[k] + '          ').slice(0, 12)}${fx(r.trim || 0, 1).padStart(10)}  ${fx(r.delay || 0, 2).padStart(10)}  ${(r.inv ? 'invertita' : 'normale').padEnd(8)}  ${r.dist != null ? String(r.dist).padStart(9) : '        -'}\n`; }
     files.push({ name: 'Livelli e ritardi - Levels and delays.txt', text: tab });
     files.push({ name: 'LEGGIMI - README.txt', text: readme(fs, info) });
-    const res = await X().saveBundle({ folder: 'RoomCurve filtri ' + new Date().toISOString().slice(0, 10), files: files.map(f => f.text != null ? { name: f.name, text: f.text.replace(/\r?\n/g, '\r\n') } : f) });
+    const res = await X().saveBundle({ folder: ({ en: 'RoomCurve filters ', de: 'RoomCurve Filter ' }[window.RC_LANG] || 'RoomCurve filtri ') + new Date().toISOString().slice(0, 10), files: files.map(f => f.text != null ? { name: f.name, text: f.text.replace(/\r?\n/g, '\r\n') } : f) });
     return res;
   }
   function readme(fs, info) {

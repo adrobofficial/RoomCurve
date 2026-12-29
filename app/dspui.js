@@ -116,7 +116,7 @@ ${subsPanel(p)}
  renderPeq();requestAnimationFrame(graph);
 }
 function renderPeq(){const c=P().ch[sel];
- $('#dsPeq').innerHTML=(c.peq.length?`<table class="peqt"><thead><tr><th>On</th><th>Tipo</th><th>Frequenza Hz</th><th>Guadagno dB</th><th>Q</th><th></th></tr></thead><tbody>${c.peq.map((f,i)=>`<tr>
+ $('#dsPeq').innerHTML=(c.peq.length?`<table class="peqt"><thead><tr><th>Attivo</th><th>Tipo</th><th>Frequenza Hz</th><th>Guadagno dB</th><th>Q</th><th></th></tr></thead><tbody>${c.peq.map((f,i)=>`<tr>
  <td><input type="checkbox" ${f.on!==false?'checked':''} data-q="${i}" data-f="on" aria-label="Attivo"></td>
  <td><select data-q="${i}" data-f="type" aria-label="Tipo">${TYPES.map(([v,l])=>`<option value="${v}"${v===f.type?' selected':''}>${l}</option>`).join('')}</select></td>
  <td><input type="number" min="10" max="22000" step="1" value="${f.f}" data-q="${i}" data-f="f" aria-label="Frequenza"></td>

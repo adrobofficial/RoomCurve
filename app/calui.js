@@ -426,7 +426,7 @@ async function verifyBass(){
   M.vbass=M.vbass||{};M.vbass[vbPt]={date:new Date().toISOString(),mag:r3(res.mag.map((x,j)=>x-c.level-vb0-(cal?CAL.interpLog(cal,GRID[j]):0)))};
   await saveM();const np=M.positions.length;msg=`Bassi verificati al punto ${vbPt+1}: è la linea più scura nel grafico (bianca nel tema scuro).`+(vbPt+1<np?` Sposta il microfono sul punto ${vbPt+2} e ripeti.`:'');
   vbPt=Math.min(np-1,vbPt+1);A.toast('Verifica dei bassi fatta');
- }catch(e){msg='Errore nella verifica: '+e.message;A.ev('err',msg)}
+ }catch(e){msg='Errore nella verifica: '+(A.explain(e).t||e.message);A.ev('err',msg)}
  finally{if(TC)TC.close().catch(()=>{});await verPure(false);busy=false;render()}}
 // durante la verifica si misura solo la correzione: senza toni, bilanciamento e profilo Notte, e senza All Channels
 // (un suono di misura sembra stereo e dopo 2 s si sarebbe sparso sulle altre casse). Alla fine tutto torna com'era.
@@ -478,7 +478,7 @@ async function verify(){
   const weak=chs.filter(k=>chA[k].snr<25||chB[k].snr<25).map(k=>A.LBL[k]);
   msg=(v.score!=null?`Voto misurato al punto 1: senza correzione ${v.scoreBefore}, con la correzione ${v.score}. `:'')+(weak.length?'Verifica fatta, ma segnale debole su '+weak.join(', ')+': controlla volume e microfono.':'Verifica fatta: nel grafico "Tutte le casse" la linea spessa è la risposta misurata con la correzione.')+(vt&&vt.has0?' '+TR(`Misurato con la correzione: le casse arrivano entro ${vt.dA} ms e sono allo stesso livello entro ${vt.dL} dB (senza correzione: ${vt.dA0} ms e ${vt.dL0} dB).`):'');
   A.ev('info','Calibrazione: '+msg);A.toast('Verifica completata');
- }catch(e){msg='Errore nella verifica: '+e.message;A.ev('err',msg);RCDiario.errore('Verifica con il microfono',e);A.toast(msg)}
+ }catch(e){msg='Errore nella verifica: '+(A.explain(e).t||e.message);A.ev('err',msg);RCDiario.errore('Verifica con il microfono',e);A.toast(msg)}
  finally{if(TC)TC.close().catch(()=>{});await verPure(false);busy=false;render()}}
 // quello che il banco fa davvero a ogni cassa (EQ e FIR, senza toni) contro quello che il microfono ha sentito: il giudizio lo dà verifica.js
 async function verGiudizio(v,chA,chB){const p=A.curPreset(),q=A.plainPreset(p),fs=+(p.firFs||p.calib&&p.calib.fs)||48000,fir=p.useFir&&!A.D.dsp.firOff?await A.loadFirOf(p):null,bm=!!(p.bm&&p.bm.on)&&!p.noSub,p0=M.positions[0],ch={};
@@ -2690,12 +2690,12 @@ document.addEventListener('click',window.RCLavoro.su('c',async e=>{const t=e.tar
   case'chkg':chkG=+t.dataset.v;render();return;
   case'saveimg':case'copyimg':{const box=document.querySelector('.chkg');if(box){box.classList.add('tutti');drawAll();drawDecay()}setTimeout(()=>{if(box){box.classList.remove('tutti');drawAll();drawDecay()}},0);   // per l'immagine servono disegnati anche i grafici che non si vedono
    const S=CAL.summary(R),cv1=$('#cfAll'),cv2=$('#cfDec'),W=1600,pad=40;
-   const hs=[cv1,cv2].filter(Boolean).map(c=>Math.round(c.height*(W-pad*2)/c.width));const H=210+hs.reduce((a,b)=>a+b+30,0);
+   const cvs=[cv1,cv2].filter(c=>c&&c.width&&c.height),hs=cvs.map(c=>Math.round(c.height*(W-pad*2)/c.width));const H=210+hs.reduce((a,b)=>a+b+30,0);
    const o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d');g.fillStyle='#15181d';g.fillRect(0,0,W,H);
    g.fillStyle='#f3f4f6';g.font='600 34px system-ui';g.fillText('RoomCurve · risultato della calibrazione',pad,62);
    g.font='20px system-ui';g.fillStyle='#98a2ae';g.fillText(new Date().toLocaleString({en:'en-GB',de:'de-DE'}[window.RC_LANG]||'it-IT')+' · '+A.D.dsp.layout+' · '+measured().length+' punti · '+(MODES[c.mode]||c.mode).split(' (')[0]+' · curva '+(CAL.TARGETS[c.groups.fr.base]||{name:'a mano'}).name.split(' (')[0],pad,98);
    g.font='600 30px system-ui';g.fillStyle='#3ccf91';const cp=A.curPreset(),mm=cp.calib&&cp.calib.measured;g.fillText('Voto della stanza: '+S.scoreBefore+' → '+S.scoreAfter+' su 100 (calcolato)'+(mm?' · '+mm.score+' misurato':''),pad,142);
-   let y=170;[cv1,cv2].filter(Boolean).forEach((c,i)=>{g.drawImage(c,pad,y,W-pad*2,hs[i]);y+=hs[i]+30});
+   let y=170;cvs.forEach((c,i)=>{g.drawImage(c,pad,y,W-pad*2,hs[i]);y+=hs[i]+30});
    // firma in basso a destra: chi vede il grafico su un forum sa da dove viene
    g.font='600 20px system-ui';g.fillStyle='rgba(243,244,246,.55)';g.textAlign='right';g.fillText('RoomCurve · free room correction · github.com/orlandinialle12/RoomCurve',W-pad,H-18);g.textAlign='left';
    if(t.dataset.c==='copyimg'){let ok=false;try{const blob=await new Promise(r=>o.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);ok=true}catch(e){}

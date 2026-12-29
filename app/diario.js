@@ -63,7 +63,7 @@
   async function scegli(k) {
     const b = attesa; if (k === 'copia') return copia(b); if (k === 'pacco') return salva(b);
     attesa = null; chiudi(); if (k === 'senza' || k === 'aiuto') { if (root.__calSenza) await root.__calSenza(); } else if (root.__calRefresh) root.__calRefresh();
-    if (k === 'aiuto' && root.RCAiuto && root.RCAiuto.apri) root.RCAiuto.apri('RoomCurve si è bloccato');
+    if (k === 'aiuto' && root.RCAiuto && root.RCAiuto.apri) root.RCAiuto.apri((root.RC_tr || (x => x))('RoomCurve si è bloccato'));
   }
   /* ---------- ascolto degli errori non previsti e degli ultimi passaggi ---------- */
   if (root.addEventListener && doc) {

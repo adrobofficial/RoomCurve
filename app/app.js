@@ -921,7 +921,7 @@ function renderGuide(){const b=$('#gbar');if(!b)return;if(window.RCStrada){b.hid
 function renderChecklist(){const ul=$('#gCheck');if(!ul||!D)return;const cs=(window.__calState&&window.__calState())||{},win=PLAT==='win32';
  const virt=E.devs.find(d=>isCab(d.name)),need=D.dsp.layout==='7.1'?8:D.dsp.layout==='5.1'?6:2,m0=(D.calib&&D.calib.mics||[])[0]||{};
  const it=[
-  win&&!camMode()?[!!virt,'Scheda virtuale VB-CABLE installata',virt?esc(virt.name):'Manca: installala da Input','motore']:[E.ready,'CamillaDSP trovato',E.ready?'pronto':'scegli il programma in Input','motore'],
+  win&&!camMode()?[!!virt,'Scheda virtuale VB-CABLE installata',virt?esc(virt.name):'Manca: installala nel passo Collega','motore']:[E.ready,'CamillaDSP trovato',E.ready?'pronto':'scegli il programma nel passo Collega','motore'],
   win&&!camMode()?[!!virt&&virt.ch>=need,'Scheda virtuale a '+D.dsp.layout,virt?virt.ch+' canali'+(virt.ch<need?': mettila in '+D.dsp.layout+' da Windows':''):'—','guida']:null,
   win&&!camMode()?[!!(virt&&virt.isDefault),'CABLE Input predefinito in Windows',virt&&virt.isDefault?'tutti i programmi passano da RoomCurve':'rendilo predefinito nelle impostazioni audio','guida']:null,
   [E.running,'Audio avviato',E.running?esc((E.st&&E.st.output&&E.st.output.name)||''):'premi Avvia l\'audio','motore'],
@@ -948,7 +948,7 @@ const newer=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<3;i++){if((x[i]||0)!
 function updAsset(j,info){const n=PLAT==='win32'?'RoomCurve-Windows.exe':PLAT==='darwin'?(info.arch==='arm64'?'RoomCurve-Mac-AppleSilicon.dmg':'RoomCurve-Mac-Intel.dmg'):(info.packageType==='rpm'?'RoomCurve-Linux.rpm':info.appimage?'RoomCurve-Linux.AppImage':'RoomCurve-Linux.deb');
  const a=(j.assets||[]).find(x=>x.name===n);return a?{name:n,url:a.browser_download_url}:null}
 const UPS={state:'',p:0,file:null,msg:''};   // '' | 'down' | 'ready' | 'err'
-async function checkUpdate(){try{const i=await X.appInfo();if(i&&i.headless)return;if(i&&i.prova){document.title='RoomCurve · versione di prova';if(!$('#provaTag')){const t=document.createElement('div');t.id='provaTag';t.textContent='VERSIONE DI PROVA · dati separati, niente aggiornamenti';document.body.appendChild(t)}return}
+async function checkUpdate(){try{const i=await X.appInfo();if(i&&i.headless)return;if(i&&i.prova){document.title=(window.RC_tr||(x=>x))('RoomCurve · versione di prova');if(!$('#provaTag')){const t=document.createElement('div');t.id='provaTag';t.textContent='VERSIONE DI PROVA · dati separati, niente aggiornamenti';document.body.appendChild(t)}return}
  const rd=X.updateReady&&await X.updateReady();if(rd){UPD=UPD||{v:rd.version,url:'https://github.com/'+REPO+'/releases/latest'};UPS.state='ready';UPS.file=rd.file;updBox();return}
  const c=new AbortController();setTimeout(()=>c.abort(),8000);
  const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest',{signal:c.signal,headers:{Accept:'application/vnd.github+json'}});if(!r.ok)return;const j=await r.json();
@@ -1036,7 +1036,7 @@ async function renderSettings(){
   input.dataset.slotCap=i;label.append(input);caps.append(label);
  }
  $('#volumeOsdLabel').textContent=volumeText('Mostra il volume sullo schermo','Show volume on screen','Lautstärke auf dem Bildschirm anzeigen');
- $('#volumeOsdHint').textContent=volumeText('Durante la riproduzione i tasti volume e muto controllano RoomCurve anche in background.','While the engine runs, volume and mute keys control RoomCurve even in the tray.','Bei laufender Audio-Engine steuern die Lautstärketasten RoomCurve auch im Hintergrund.');
+ $('#volumeOsdHint').textContent=volumeText('Durante la riproduzione i tasti volume e muto controllano RoomCurve anche quando la finestra non è davanti.','While the engine runs, volume and mute keys control RoomCurve even in the tray.','Bei laufender Audio-Engine steuern die Lautstärketasten RoomCurve auch im Hintergrund.');
  $('#previewRow').hidden=!X.targetPreview;
  $('#sPreview').checked=D.targetPreview===true;
  $('#previewLabel').textContent=volumeText('Mostra la curva sul desktop','Show playback target on desktop','Zielkurve auf dem Desktop anzeigen')+' · Ctrl+Alt+G';
