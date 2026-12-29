@@ -131,7 +131,10 @@ with tempfile.TemporaryDirectory() as td:
     env['CAPTURE_DEV'] = 'hw:CARD=Test,DEV=0'
     env['CAPTURE_LOG'] = attempts
     watchers = subprocess.Popen([sys.executable, ${JSON.stringify(spdifWatcher)}], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    time.sleep(1.8)
+    for _ in range(100):  # ripete ogni secondo; su un computer lento Python parte tardi
+        time.sleep(0.1)
+        if os.path.exists(attempts) and len(open(attempts).read().splitlines()) >= 2:
+            break
     assert watchers.poll() is None, 'watcher exited on capture loss instead of retrying'
     assert len(open(attempts).read().splitlines()) >= 2, 'watcher did not retry capture'
     watchers.terminate()

@@ -3,6 +3,22 @@
 All releases in one place, newest first. Full notes (English and Italian) are on the
 [Releases page](https://github.com/orlandinialle12/RoomCurve/releases).
 
+## 3.23.2 — in preparazione / in preparation
+
+**Italiano**
+
+- **Ingresso ottico Toslink su RoomCurve OS** (Jordan Koehn), facoltativo e sperimentale. La scheda USB si riconosce da sola: non serve più scriverne il nome. Il ritardo dell'ingresso è più basso. Se la sorgente si ferma, cambia formato o la scheda si stacca, l'ingresso resta acceso, riprova ogni secondo e riparte da solo.
+- **Una casella per chi usa questo ingresso**, solo su Linux con CamillaDSP e PulseAudio o PipeWire: passo Collega, «Canali, frequenza e programma CamillaDSP», «Ingresso Toslink: blocchi da 1024». Accesa, toglie un altro po' di ritardo. È spenta di serie: per tutti gli altri i blocchi restano da 2048 campioni, come prima, per evitare interruzioni su un computer carico.
+- **Ancora da provare**: Jordan deve ancora fare la prova di 30 minuti senza interruzioni con una scheda vera e con questa versione. Finora ci sono solo prove automatiche e simulazioni al computer. Se senti stacchi, togli la spunta dalla casella e diccelo.
+- **Per chi usa RoomCurve su Windows o Mac non cambia niente**. Schermate e manuale sono quelli della 3.23.1. Le calibrazioni salvate restano identiche: non serve rifare la misura.
+
+**English**
+
+- **Optical Toslink input on RoomCurve OS** (Jordan Koehn), optional and experimental. The USB card is recognised by itself: you no longer have to write its name. The input delay is lower. If the source stops, changes format or the card is unplugged, the input stays on, tries again every second and restarts by itself.
+- **A box for those who use this input**, only on Linux with CamillaDSP and PulseAudio or PipeWire: Connect step, “Channels, sample rate and CamillaDSP program”, “Toslink input: 1024-frame blocks”. When on, it removes a little more delay. It is off by default: for everyone else the blocks stay at 2048 samples, as before, to avoid dropouts on a busy computer.
+- **Still to be tested**: Jordan still has to do the 30-minute test without dropouts on a real card with this version. So far there are only automatic tests and computer simulations. If you hear dropouts, clear the box and tell us.
+- **Nothing changes for those who use RoomCurve on Windows or Mac**. Screens and manual are those of 3.23.1. Saved calibrations stay identical: there is no need to measure again.
+
 ## 3.23.1 — 2026-12-29
 
 **Italiano**
