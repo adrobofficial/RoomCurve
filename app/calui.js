@@ -472,6 +472,7 @@ async function verify(){
   const v={date:new Date().toISOString(),pt:0,vol:A.D.vol||0,ch:chA,before:chB};
   R=R||compute();if(R){const Rm={ch:{}};for(const k of Object.keys(chA)){const r=R.ch[k];if(r&&r.target&&chB[k])Rm.ch[k]={meas:CAL.smooth(chB[k].mag,12),target:r.target,pred:CAL.smooth(chA[k].mag,12),range:r.range,trim:r.trim,delay:r.delay}}
    const sm=CAL.summary(Rm);if(sm){v.score=sm.scoreAfter;v.scoreBefore=sm.scoreBefore;const D=A.D,p=A.curPreset();if(p.calib)p.calib.measured={score:v.score,before:v.scoreBefore,date:v.date};D.history.push({date:v.date,kind:'ver',score:v.score,before:v.scoreBefore,name:p.name});if(D.history.length>60)D.history.splice(0,D.history.length-60);A.save()}}
+  try{v.g=await verGiudizio(v,chA,chB)}catch(e){A.ev('err','giudizio della verifica: '+e.message)}
   M.verify=v;await saveM();av.what='ver';av.pt='0';
   const vt=verTimes();
   const weak=chs.filter(k=>chA[k].snr<25||chB[k].snr<25).map(k=>A.LBL[k]);
@@ -479,6 +480,25 @@ async function verify(){
   A.ev('info','Calibrazione: '+msg);A.toast('Verifica completata');
  }catch(e){msg='Errore nella verifica: '+e.message;A.ev('err',msg)}
  finally{if(TC)TC.close().catch(()=>{});await verPure(false);busy=false;render()}}
+// quello che il banco fa davvero a ogni cassa (EQ e FIR, senza toni) contro quello che il microfono ha sentito: il giudizio lo dà verifica.js
+async function verGiudizio(v,chA,chB){const p=A.curPreset(),q=A.plainPreset(p),fs=+(p.firFs||p.calib&&p.calib.fs)||48000,fir=p.useFir&&!A.D.dsp.firOff?await A.loadFirOf(p):null,bm=!!(p.bm&&p.bm.on)&&!p.noSub,p0=M.positions[0],ch={};
+ for(const k of Object.keys(chA).map(Number)){if(k>7||!chB[k]||!q.ch[k]||(k===3&&(p.artch||(p.bassSup||[]).length)))continue;
+  let f=DSP.peqResponse(DSP.allPeq(q.ch[k]),GRID,fs);if(fir&&fir[k]){const h=DSP.firResponse(fir[k],GRID,fs);f=f.map((x,i)=>x+h[i])}
+  const xo=typeof q.ch[k].xo==='number'?q.ch[k].xo:p.bm&&+p.bm.xover||80;   // sotto l'incrocio la cassa passa i bassi al sub: lì non si confronta
+  ch[k]={prima:chB[k].mag,dopo:chA[k].mag,filtro:f,lo:k===3?25:bm&&q.ch[k].xo!=='large'?xo*1.6:40,hi:k===3?Math.min(100,bm?xo:120):16000,snr:Math.min(chA[k].snr,chB[k].snr),misura:p0&&p0.ch[k]&&p0.ch[k].mag}}
+ v.pid=p.id;v.cal=p.calib&&p.calib.date;return RCVerifica.giudizio({grid:GRID,ch,prima:v.scoreBefore,dopo:v.score})}
+// dove tornare se il risultato è peggiore: la versione di prima dello stesso banco, oppure l'altro banco usato per ultimo
+function verPrima(){const D=A.D,n=C().slots.findIndex(s=>s&&s.id===D.dsp.cur),i=(D.backups||[]).findIndex(b=>(b.slot||0)===n);if(n>=0&&i>=0)return{i,t:`${TR('Torna alla versione di prima')} · ${esc(A.bankNm(D.backups[i].name))}, ${esc(new Date(D.backups[i].date).toLocaleDateString({en:'en-GB',de:'de-DE'}[window.RC_LANG]||'it-IT'))}`};
+ const o=A.savedSlots().find(x=>x.p.id===D.dsp.prev&&x.p.id!==D.dsp.cur);return o?{id:o.p.id,t:`${TR('Passa al banco')} ${o.i+1} · ${esc(A.calNm(o.p.name))}`}:null}
+let vK=0;
+function verPanel(){const V=M&&M.verify,g=V&&V.g;if(!g||V.pid!==A.D.dsp.cur||V.cal!==(A.curPreset().calib||{}).date)return'';const ks=Object.keys(g.ch).map(Number),t=verTimes(),st={bene:'ok',peggio:'no',canale:'no',manca:'no',muta:'no',diversa:'no'}[g.esito],pr=st==='no'?verPrima():null,f=(v,d)=>{const x=+v.toFixed(d);return(x>0?'+':'')+(x||0).toFixed(d).replace('.',window.RC_LANG==='en'?'.':',')};if(!ks.includes(vK))vK=ks[0];
+ return`<div class="panel verp ${st}" id="verPan" data-no-i18n><h3>${TR('Verifica con il microfono')} <small>${esc(new Date(V.date).toLocaleString({en:'en-GB',de:'de-DE'}[window.RC_LANG]||'it-IT'))}</small></h3><div class="verg"><div>
+  <p class="verf"><i class="pst${st==='ok'?' ok':''}"></i><b>${esc(RCVerifica.frase(g,A.LBL))}</b></p>${g.voto?`<p class="gsay">${TR(`Voto misurato al punto 1: ${g.voto[0]} senza correzione, ${g.voto[1]} con la correzione.`)}</p>`:''}
+  <table class="tst"><thead><tr><th>${TR('Cassa')}</th><th>${TR('Correzione arrivata')}</th><th>${TR('Scarto')}</th><th>${TR('Livello')}</th><th>${TR('Arrivo')}</th></tr></thead><tbody>${ks.map(k=>{const x=g.ch[k],r=t&&t.rows.find(q=>q.k===k);return`<tr><td><i class="pst${x.st==='ok'||x.st==='piccola'?' ok':''}"></i>${A.LBL[k]}</td><td>${esc(RCVerifica.parola(x))}${x.st==='altra'?' ('+A.LBL[x.da]+')':''}</td><td>${f(x.scarto,1).replace('+','')} dB</td><td>${r?f(r.l,1)+' dB':'—'}</td><td>${r?f(r.a,2)+' ms':'—'}</td></tr>`}).join('')}</tbody></table>
+  <div class="row"><button data-c="verify"${busy?' disabled':''}>${TR('Rifai la verifica')}</button>${pr?`<button data-c="verback">${pr.t}</button>`:''}${g.esito==='canale'||g.esito==='muta'?`<button data-c="verprova">${TR('Prova le casse una alla volta')}</button>`:''}</div></div>
+  <div><div class="crch">${ks.map(k=>`<button class="sm${k===vK?' act':''}" data-c="verk" data-k="${k}">${A.LBL[k]}</button>`).join('')}</div><div class="vertela"><canvas id="verGraph" aria-label="${TR('Prima e dopo, misurati dal microfono')}"></canvas></div></div></div></div>`}
+function drawVer(){const cv=$('#verGraph'),V=M&&M.verify;if(!cv||!cv.clientWidth||!V||!V.ch[vK]||!V.before||!V.before[vK])return;const b=CAL.smooth(V.before[vK].mag,6),a=CAL.smooth(V.ch[vK].mag,6),lo=vK===3?40:500,hi=vK===3?80:2000,m=CAL.bandMean(b,lo,hi),n=CAL.bandMean(a,lo,hi);
+ window.__graph(cv,[{name:TR('Prima, misurato'),data:b.map(x=>x-m),color:GC.prima,width:1.6,dash:GR.TR},{name:TR('Dopo, misurato'),data:a.map(x=>x-n),color:GC.dopo,width:2.3}],{ymin:-24,ymax:15,legend:true})}
 // ritardo tra sinistra e destra dalla fase del suono diretto: solo per le misure fatte da questa versione in poi (M.lp). Quelle di prima e le
 // calibrazioni salvate usano gli arrivi, come sempre. null = non si usa; ok:false = c'era un dubbio e restano gli arrivi
 let lrC=null;
@@ -2010,7 +2030,7 @@ async function disegna(){
  if(c.step==="mis")requestAnimationFrame(drawMeas);
  if(c.step==="mis"||c.step==="dis")bindSeat();
  if(c.step==="fil"){requestAnimationFrame(()=>{drawFil();drawAll();drawDecay();drawBass();bindGraph();if(view.time)drawTime();try{drawBA();bindBA()}catch(e){}})}
- if(c.step==='esp')requestAnimationFrame(()=>{try{drawBA();bindBA()}catch(e){}});
+ if(c.step==='esp')requestAnimationFrame(()=>{try{drawBA();bindBA();drawVer()}catch(e){}});
  {const t=$('#testPanel');if(t)t.hidden=c.step!=='vol'}
  tryFresh();clearInterval(meterT);if(['mic','vol','chk','mis'].includes(c.step))meterT=setInterval(paintMeters,200);A.renderStatus()}
 const slotName=i=>{const s=C().slots[i],p=s&&A.D.dsp.presets.find(q=>q.id===s.id);return p?p.name:(s&&s.name)||''};
@@ -2365,7 +2385,7 @@ function vEsp(){const c=C();if(!M||!measured().length){const n=A.savedSlots().le
  R=R||compute();
  const cp=A.curPreset(),T=window.RC_tr||((s)=>s);
  const vt=votoDi(),mz=cp.calib&&cp.calib.measured&&(!vt.n||cp.id===c.sourceSlotId)?cp.calib.measured:null;
- return`${sumHtml({...CAL.summary(R),scoreBefore:vt.b,scoreAfter:vt.a},{...(mz?{measured:mz}:{}),nome:votoNm(vt)},true)}${votoCon()}<div class="ovg2 sav"><div class="savc"><div class="panel" data-s="1"><h3>Salva i filtri in un banco</h3>
+ return`${sumHtml({...CAL.summary(R),scoreBefore:vt.b,scoreAfter:vt.a},{...(mz?{measured:mz}:{}),nome:votoNm(vt)},true)}${votoCon()}${verPanel()}<div class="ovg2 sav"><div class="savc"><div class="panel" data-s="1"><h3>Salva i filtri in un banco</h3>
   <p class="note" style="margin-top:0">Puoi tenere fino a 4 calibrazioni diverse (per esempio «Musica», «Cinema in casa», fase mista) e passare dall'una all'altra al volo per confrontarle.</p>
   ${[0,1,2,3].map(i=>{const s=c.slots[i],ok=s&&A.D.dsp.presets.some(p=>p.id===s.id),cur=ok&&A.D.dsp.cur===s.id;return`<div class="slotrow${cur?' cur':''}"><b>Banco ${i+1}${cur?' · attivo':ok?' · salvato':' · vuoto'}</b><span>${ok?`<input class="slotnm" data-c="slotnm" data-i="${i}" value="${esc(A.bankNm(slotName(i)))}" aria-label="Nome del banco ${i+1}" title="Scrivi un nome (es. Divano film) e premi Invio">`+'<small>'+new Date(s.date).toLocaleString('it-IT')+'</small>'+bassState(A.D.dsp.presets.find(p=>p.id===s.id)):'<small>libero: qui puoi salvare un\'altra calibrazione</small>'}</span><button class="pri" data-c="toslot" data-i="${i}">Salva qui</button>${ok&&!cur?`<button data-c="useslot" data-i="${i}">Attiva</button>`:''}</div>`}).join('')}
   </div>${histPanel()}${bkPanel()}</div>
@@ -2558,6 +2578,9 @@ document.addEventListener('click',window.RCLavoro.su('c',async e=>{const t=e.tar
   case'classic':c.classic=true;if(c.step==='fir')c.step='fil';A.save();break;
   case'wizard':c.classic=false;A.save();break;
   case'verify':verify();render();return;
+  case'verk':vK=+t.dataset.k;render();return;
+  case'verprova':window.RCWz.go('vol');setTimeout(()=>{const d=$('#testPanel');if(d){d.open=true;d.scrollIntoView({block:'nearest'})}},400);return;
+  case'verback':{const q=verPrima();if(!q||!confirmed(t))return;if(q.i!=null)await restoreBackup(q.i);else{A.setPreset(q.id,'verifica',true);render()}return}
   case'bigask':if(A.D.bigOk){c.mbPrev=Math.min(MB0,c.maxBoost);c.bigBoost=true;A.syncCalChoice();A.save();R=null;break}bigAsk();return;
   case'bigon':document.getElementById('modal').hidden=true;A.D.bigOk=1;c.mbPrev=Math.min(MB0,c.maxBoost);c.bigBoost=true;if(bigV)c.maxBoost=bigV;A.syncCalChoice();A.save();R=null;msg=bigV?'Aumento massimo cambiato: salva la calibrazione nel banco.':'Aumento fino a 12 dB sbloccato: scegli il valore in «Aumento max», poi salva nel banco.';bigV=null;break;
   case'mbq':if(!setMb(+t.dataset.v,true))return;A.syncCalChoice();A.save();R=null;break;
@@ -2752,7 +2775,7 @@ window.__calR=fresh=>{if(fresh)R=null;if(!R&&M&&A.D){ensure();R=compute()}return
 window.__calMia=p=>{if(!M||!measured().length||!p||!p.calib)return true;if(p.calib.meas!==undefined)return p.calib.meas===(M.date||'');return C().sourceSlotId===p.id||!(Date.parse(p.calib.date)<Date.parse(M.date||0))};
 window.__calData=k=>{if(!M||!measured().length||!A.D)return null;ensure();if(!R)R=compute();return R&&R.ch[k]?{meas:R.ch[k].meas,target:R.ch[k].target}:null};
 const prevRouted=window.__routed;window.__routed=v=>{if(v==='calibrazione')render();else{stopLevel();if(!busy)closeMics();clearInterval(meterT)}prevRouted&&prevRouted(v)};
-window.addEventListener('resize',()=>{if(!A||!A.D)return;if(location.hash==='#calibrazione'&&C().step==='esp')try{drawBA()}catch(e){}if(location.hash==='#calibrazione'&&C().step==='mis')drawMeas();if(location.hash==='#calibrazione'&&C().step==='fil'){drawFil();drawAll();drawBass();if(view.time)drawTime();try{drawBA()}catch(e){}try{drawDecay()}catch(e){}}});
+window.addEventListener('resize',()=>{if(!A||!A.D)return;if(location.hash==='#calibrazione'&&C().step==='esp')try{drawBA();drawVer()}catch(e){}if(location.hash==='#calibrazione'&&C().step==='mis')drawMeas();if(location.hash==='#calibrazione'&&C().step==='fil'){drawFil();drawAll();drawBass();if(view.time)drawTime();try{drawBA()}catch(e){}try{drawDecay()}catch(e){}}});
 loadM().then(()=>{if(location.hash==='#calibrazione')render();else if(A.D)A.renderStatus()});
 window.addEventListener('hashchange',()=>{if(location.hash!=='#calibrazione')document.body.classList.remove('wzon')});
 // tendine verso l'alto: un clic fuori le chiude
