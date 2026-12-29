@@ -181,7 +181,8 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1 | Out-Null
           $d = "$env:LOCALAPPDATA\Programs\RoomCurve"; $u = "$env:APPDATA\RoomCurve"
           $env:ATTESO = (node -p "require('./package.json').devDependencies.electron.split('.')[0]")
-          gh release download -R $env:GITHUB_REPOSITORY -p RoomCurve-Windows.exe -D vecchia
+          # l'ultima versione che ha già il programma: nei primi minuti dopo una pubblicazione la più nuova è ancora senza file
+          foreach ($t in (gh release list -R $env:GITHUB_REPOSITORY --exclude-pre-releases --exclude-drafts --limit 5 --json tagName --jq '.[].tagName')) { gh release download $t -R $env:GITHUB_REPOSITORY -p RoomCurve-Windows.exe -D vecchia; if (Test-Path .\vecchia\RoomCurve-Windows.exe) { "prima installo la $t"; break } }
           Start-Process .\vecchia\RoomCurve-Windows.exe -ArgumentList '/S','/currentuser' -Wait
           for ($i = 0; $i -lt 90 -and !((Test-Path "$d\resources\engine\RoomCurveEngine.exe") -and (Test-Path "$d\RoomCurve.exe")); $i++) { Start-Sleep 1 }
           Start-Sleep 5   # l'installazione silenziosa finisce di scrivere i file dopo essere tornata
@@ -256,7 +257,8 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources; sudo apt-get update -qq || true
           sudo -E apt-get install -y -qq libfuse2 xvfb pulseaudio-utils > /dev/null
           npm install --no-save --no-audit --no-fund playwright@1 > /dev/null
-          gh release download -R $GITHUB_REPOSITORY -p RoomCurve-Linux.deb -D vecchia
+          # l'ultima versione che ha già il pacchetto: nei primi minuti dopo una pubblicazione la più nuova è ancora senza file
+          for t in $(gh release list -R $GITHUB_REPOSITORY --exclude-pre-releases --exclude-drafts --limit 5 --json tagName --jq '.[].tagName'); do gh release download $t -R $GITHUB_REPOSITORY -p RoomCurve-Linux.deb -D vecchia && { echo "prima installo la $t"; break; }; done
           echo "ATTESO=$(node -p "require('./package.json').devDependencies.electron.split('.')[0]")" >> "$GITHUB_ENV"
       - name: La versione pubblicata, aperta una volta
         timeout-minutes: 4
