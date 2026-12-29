@@ -205,6 +205,7 @@
 
   window.cabina = {
     lang,
+    dalBrowser: true,   // pagina aperta dal browser del telefono o di un altro PC, non dalla finestra di RoomCurve
     engine: o => invoke('engine-cmd', o),
     loadCfg: async () => { connectEvents(); await claim(); return invoke('cfg-load'); },   // prima il comando, poi le impostazioni più recenti
     restoreCfg: () => invoke('cfg-restore'),
