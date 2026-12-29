@@ -10,10 +10,10 @@
     return new Promise(ok => {
       let w = null, t = 0; const fine = r => { clearTimeout(t); if (w) w.terminate(); w = null; ora = null; ok(r); };
       try { w = new Worker('carica-worker.js'); } catch (e) { w = null; }
-      if (!w) { try { ok(qui()); } catch (e) { ok({ rotto: String(e && e.message || e) }); } return; }
+      if (!w) { (async () => qui())().then(ok, e => ok({ rotto: String(e && e.message || e) })); return; }
       ora = () => fine({ annullato: true }); t = setTimeout(() => fine({ rotto: 'troppo lento' }), TEMPO);
       w.onmessage = ({ data }) => { if (data.fase) { LV().passo(FASI[data.fase], data.i || 0, data.n || 0); return; } fine(data.fatto || data); };
-      w.onerror = e => { if (e.preventDefault) e.preventDefault(); if (/import|load|fetch|script/i.test(e.message || '')) { let r; try { r = qui(); } catch (x) { r = { rotto: String(x && x.message || x) }; } fine(r); } else fine({ rotto: e.message || '?' }); };
+      w.onerror = e => { if (e.preventDefault) e.preventDefault(); if (/import|load|fetch|script/i.test(e.message || '')) (async () => qui())().then(fine, x => fine({ rotto: String(x && x.message || x) })); else fine({ rotto: e.message || '?' }); };
       w.postMessage(msg);
     });
   }
@@ -23,6 +23,10 @@
     const info = { tipo, grande: !!f.grande, n: root.CinemaCal.GRID.length }; LV().fermabile(annulla);
     try { return rotto(await compito({ fai: 'leggi', testo: f.text, info }, () => { RCMisure.conIr(root.CinemaCal.irDec); return RCMisure.esamina(f.text, info); }), 'RC-FILE-08'); } finally { LV().fermabile(null); }
   }
+  async function copia(f) {
+    const info = { grande: !!f.grande, n: root.CinemaCal.GRID.length }; LV().fermabile(annulla); RCMisure.conIr(root.CinemaCal.irDec);
+    try { return rotto(await compito({ fai: 'copia', testo: f.text, info }, () => root.RCCopia.controlla(f.text, info)), 'RC-FILE-08'); } finally { LV().fermabile(null); }
+  }
   async function calcola(m, c) { LV().fermabile(annulla); try { return rotto(await compito({ fai: 'calcola', m, c }, () => ({ ok: true })), 'RC-FILE-09'); } finally { LV().fermabile(null); } }
   // file non aperto: che cosa non va, dove, il codice e i pulsanti
   function rifiuta(r, usa) {
@@ -31,5 +35,5 @@
       btn: (parti ? '<button class="sm" data-lv="parti">Usa solo le parti buone</button>' : '') + '<button class="sm" data-lv="copia">Copia errore</button><button class="sm" data-lv="pacco">Salva pacchetto debug</button>' });
   }
   async function usaParti() { const f = parti; parti = null; if (f) await LV().run('Sto aprendo il file', f); }
-  root.RCCarica = { leggi, calcola, rifiuta, usaParti, annulla, get attivo() { return !!ora; } };
+  root.RCCarica = { leggi, copia, calcola, rifiuta, usaParti, annulla, get attivo() { return !!ora; } };
 })(window);

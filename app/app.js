@@ -59,6 +59,19 @@ function save(){syncListen();clearTimeout(svT);svT=setTimeout(()=>X.saveCfg(JSON
 // un avviso con qualcosa da fare resta di più e ha il suo pulsante (aiuti.js)
 let tt;const toast=m=>{if(window.RCLavoro&&window.RCLavoro.prendi(m))return;const t=$('#toast'),h=window.RCAiuti&&window.RCAiuti.of(m);if(h)t.innerHTML=window.RCAiuti.html(m);else t.textContent=m;t.classList.toggle('aiu',!!h);t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on','aiu'),h?9000:3800)};
 // durante la scelta del file il riquadro «Sto leggendo…» si toglie: davanti alla finestra sembrava un blocco
+// copia completa di RoomCurve (copia.js): dove si leggono e si scrivono i dati
+const IO={carica:n=>X.loadBlob(n),salva:async(n,t)=>await X.saveBlob(n,t)!==false,config:async s=>await X.saveCfg(s)!==false},ASP=['rc-theme','rc-bg','rc-colori','rc-lang'];
+const aspetto=()=>{const o={};try{for(const k of ASP){const v=localStorage.getItem(k);if(v!=null)o[k]=v}}catch(e){}return o};
+async function ripristinaCopia(r,schede){clearTimeout(svT);let er=[],ver='';try{ver=(await X.appInfo()).version}catch(e){}try{er=(await X.diarioLeggi(80)||[]).map(e=>({t:e.t,k:e.k,cod:e.cod,cosa:e.cosa}))}catch(e){}
+ const q=await RCCopia.ripristina(D,r.j,r.conf,IO,{schede,extra:{version:ver,registro:RCLavoro.voci,errori:er,aspetto:aspetto()}},(i,n)=>RCLavoro.passo('',i,n));
+ if(!q.ok){save();RCDiario.errore('Ripristino della copia',new Error(q.intatto?'annullato':'non annullato'),{cod:'RC-SAL-01'});RCLavoro.fatto({bad:1,t:'Copia non ripristinata',x:[],miss:[q.intatto?'Il disco non ha scritto tutto: è tornato com\'era prima':'Il disco non scrive: riavvia RoomCurve, si rimette da solo com\'era','Codice RC-SAL-01']});return}
+ D=q.conf;clearTimeout(svT);try{for(const k of ASP)if(typeof(r.j.aspetto||{})[k]==='string')localStorage.setItem(k,r.j.aspetto[k]);RCLavoro.unisci((r.j.registro||[]).concat((r.j.errori||[]).map(e=>({d:Date.parse(e.t),t:String(e.cosa||''),cod:e.cod}))))}catch(e){}
+ RCLavoro.fatto({t:'Copia completa ripristinata',x:['RoomCurve si riapre']});try{ENG({cmd:'stop'})}catch(e){}setTimeout(()=>location.reload(),900)}
+// file di sole impostazioni: quello che si esporta con «Solo le impostazioni del programma»
+async function importaConfig(f){const r=await RCCarica.leggi(f,'config');if(r.annullato){toast('Annullato: non è cambiato niente.');return}if(r.err){RCCarica.rifiuta(r);return}
+ const D0=JSON.stringify(D),mie={};for(const k of RCCopia.MIE)if(D[k]!==undefined)mie[k]=D[k];try{if(X.backupCfg)await X.backupCfg('prima-del-file')}catch(e){}
+ try{const j={...r.j};for(const k of RCCopia.MIE)delete j[k];D=merge({...j,...mie,eng:D.eng});save();await applyDSP();window.__renderDsp&&window.__renderDsp();toast('Configurazione importata')}
+ catch(err){D=merge(JSON.parse(D0));save();try{await applyDSP();window.__renderDsp&&window.__renderDsp()}catch(x){}RCCarica.rifiuta({err:RCMisure.errore('RC-FILE-09',[]),msg:String(err&&err.message||err)})}}
 async function apriTesto(ext,tipo){const LV=window.RCLavoro;LV&&LV.aspetta(true);try{const f=await X.openText(ext);if(f)RCDiario.suFile({tipo:tipo||'testo',est:String(f.name||'').split('.').pop(),byte:f.byte||(f.text||'').length});return f}finally{LV&&LV.aspetta(false)}}
 function ev(k,msg){X.log(`[${k}] ${msg}`)}
 // nome di una calibrazione salvata: il numero è già nel cerchietto accanto; in Semplice senza il tipo di filtro
@@ -1112,10 +1125,16 @@ case'pr-imp-go':{const P=window.__prP;if(!P)break;const wm=$('#prIM')&&$('#prIM'
  for(const [id,arr] of Object.entries(P.firs||{}))if(Array.isArray(arr)&&P.dsp.presets.some(q=>q.id===id))await saveFir(id,arr.map(x=>x?fb64(x):null));await firFsFix();await slotFirFix();
  save();if(r.M&&window.__calSetM)await window.__calSetM(r.M);await applyDSP();window.__renderDsp&&window.__renderDsp();window.__prP=null;window.__calRefresh&&window.__calRefresh();renderShell&&renderShell();toast('Preset importato')}
  catch(e){ev('err','preset non importato: '+(e&&e.stack||e));D=merge(JSON.parse(D0));save();try{await applyDSP();window.__renderDsp&&window.__renderDsp();window.__calRefresh&&window.__calRefresh()}catch(x){}RCCarica.rifiuta({err:RCMisure.errore('RC-FILE-09',[]),msg:String(e&&e.message||e)})}break}
-case'cfg-imp':{const f=await apriTesto(['json'],'configurazione');if(!f)break;const r=await RCCarica.leggi(f,'config');if(r.annullato){toast('Annullato: non è cambiato niente.');break}if(r.err){RCCarica.rifiuta(r);break}
- const D0=JSON.stringify(D);try{if(X.backupCfg)await X.backupCfg('prima-del-file')}catch(e){}
- try{D=merge({...r.j,eng:D.eng});save();await applyDSP();window.__renderDsp&&window.__renderDsp();toast('Configurazione importata')}
- catch(err){D=merge(JSON.parse(D0));save();try{await applyDSP();window.__renderDsp&&window.__renderDsp()}catch(x){}RCCarica.rifiuta({err:RCMisure.errore('RC-FILE-09',[]),msg:String(err&&err.message||err)})}break}
+case'copia-exp':{let ver='',er=[];try{ver=(await X.appInfo()).version}catch(e){}try{er=(await X.diarioLeggi(80)||[]).map(e=>({t:e.t,k:e.k,cod:e.cod,cosa:e.cosa}))}catch(e){}
+ const t=await RCCopia.crea(D,IO.carica,{version:ver,registro:RCLavoro.voci,errori:er,aspetto:aspetto()},(i,n)=>RCLavoro.passo('',i,n)),g=RCCopia.ultimaSenza(t),ok=await X.saveText('roomcurve-copia-completa-'+new Date().toISOString().slice(0,10)+'.rcbackup',t);
+ if(ok)RCLavoro.fatto({t:'Copia completa salvata',x:[Math.max(1,Math.round(t.length/1048576))+' MB'],miss:g.length?['Un banco non ha più i suoi filtri sul disco: nella copia c\'è, ma senza filtri']:[]});break}
+case'copia-imp':{const f=await apriTesto(['rcbackup','json'],'copia completa');if(!f)break;if(X.dalBrowser){toast('La copia completa si ripristina dal PC dove c\'è RoomCurve');break}
+ const r=await RCCarica.copia(f);if(r.annullato){toast('Annullato: non è cambiato niente.');break}if(r.vecchio){await importaConfig(f);break}if(r.err){RCCarica.rifiuta(r);break}
+ RCLavoro.zitto();window.__copia=r;const c=r.cosa,m=$('#modal'),dt=c.date?new Date(c.date).toLocaleString({en:'en-GB',de:'de-DE'}[window.RC_LANG]||'it-IT',{dateStyle:'medium',timeStyle:'short'}):'',R=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
+ $('#mbox').innerHTML=`<h3>Ripristina la copia completa</h3><p class="note keep">Il file è intero e controllato. <span data-no-i18n>${esc(dt)}${c.version?' · RoomCurve '+esc(c.version):''}</span></p><table class="tst copt"><tbody>${R('Impianto',`<span data-no-i18n>${esc(c.layout)}</span>`)}${R('Banchi',c.banchi.length?`<span data-no-i18n>${c.banchi.map(b=>b.n+' · '+esc(calNm(b.nome))).join(', ')}</span>`:'nessuno')}${R('Punti misurati',c.punti)}${R('Scene',c.scene)}${R('Curve tue',c.curve)}${R('Ingresso',`<span data-no-i18n>${esc(c.ingresso||'—')}</span>`)}${R('Uscita',`<span data-no-i18n>${esc(c.uscita||'—')}</span>`)}</tbody></table><label class="chk"><input type="checkbox" id="copSch" checked> Riprendi anche ingresso e uscita. Togli la spunta se questo è un altro PC</label><p class="note keep">Prende il posto di quello che c'è adesso. Prima si mette da parte com'è ora: puoi tornare indietro da «Esporta e importa». Il volume non sale e il PIN resta quello di questo PC.</p><div class="row" style="justify-content:flex-end;margin-bottom:0"><button data-a="news-ok">Annulla</button><button class="big" data-a="copia-imp-go">Ripristina</button></div>`;m.classList.remove('welcome');m.hidden=false;break}
+case'copia-imp-go':{const r=window.__copia;if(!r)break;const sch=!$('#copSch')||$('#copSch').checked;$('#modal').hidden=true;window.__copia=null;await ripristinaCopia(r,sch);break}
+case'copia-prima':{if(X.dalBrowser){toast('La copia completa si ripristina dal PC dove c\'è RoomCurve');break}if(b.dataset.ok!=='1'){b.dataset.ok='1';const o=b.textContent;b.textContent='Sicuro? Tocca di nuovo';RCLavoro.zitto();setTimeout(()=>{b.dataset.ok='';b.textContent=o},4000);break}
+ const t=await IO.carica(RCCopia.PRIMA),r=t?await RCCarica.copia({text:t}):{err:RCMisure.errore('RC-FILE-07',[])};if(r.err){RCCarica.rifiuta(r);break}await ripristinaCopia(r,true);break}
   case'debug-copia':await RCDiario.copia();break;
   case'debug-pack':await RCDiario.salva();break;
   case'upd':{if(UPD)X.openUrl(UPD.url);break}
@@ -1223,6 +1242,8 @@ window.__app={asioMapNow,shortDev,swapOut,testCh:()=>tCh,testCyc:()=>!!cyc,calNm
 
 {const tp=$('.top'),vm=$('#v-sinottico');if(tp&&vm){tp.classList.add('listen');vm.prepend(tp)}}
 (async()=>{let raw=null;RCDiario.avvia();try{raw=JSON.parse(await X.loadCfg()||'null')}catch(e){RCDiario.errore('Lettura delle impostazioni',e,{cod:'RC-SAL-02'})}
+ // un ripristino rimasto a metà (PC spento, disco pieno) si annulla da solo
+ try{const q=await RCCopia.ripresa(raw,IO);raw=q.raw;if(q.tornato)setTimeout(()=>RCLavoro.esito({t:'Ripristino interrotto: è tornato tutto com\'era prima',x:[]}),2500);else if(q.fallito)RCDiario.errore('Ripristino della copia',new Error('copia di prima non leggibile'),{cod:'RC-SAL-03'})}catch(e){ev('err','ripristino a metà: '+(e&&e.message||e))}
  // impostazioni rovinate: si parte con quelle di serie e quelle vecchie restano in una copia
  try{D=merge(raw)}catch(e){RCDiario.errore('Lettura delle impostazioni',e,{cod:'RC-SAL-02'});try{await X.saveBlob('config-rovinata.json',JSON.stringify(raw))}catch(x){}raw=null;D=merge(null)}
  await RCDiario.pronto;startupVolume();

@@ -11,6 +11,11 @@ self.onmessage = ({ data }) => {
       const r = RCMisure.esamina(data.testo, { ...data.info, n }, (i, tot) => { const t = Date.now(); if (t - last > 60) { last = t; postMessage({ fase: 'controllo', i, n: tot }); } });
       return postMessage({ fatto: r });
     }
+    if (data.fai === 'copia') {   // copia completa: impronte e contenuto di ogni parte
+      postMessage({ fase: 'leggo' }); importScripts('blocco.js', 'copia.js'); let last = 0;
+      self.RCCopia.controlla(data.testo, { ...data.info, n }, (i, tot) => { const t = Date.now(); if (t - last > 60) { last = t; postMessage({ fase: 'controllo', i, n: tot }); } }).then(fatto => postMessage({ fatto }), e => postMessage({ rotto: String(e && e.message || e) }));
+      return;
+    }
     if (data.fai === 'calcola') {
       postMessage({ fase: 'provo' });
       self.__app = { LAYOUTS: CinemaDSP.LAYOUTS, clamp: (x, lo, hi) => Math.max(lo, Math.min(hi, x)), LBL: ['L', 'R', 'C', 'LFE', 'Ls', 'Rs', 'Lb', 'Rb'], chList: () => CinemaDSP.LAYOUTS[self.__app.D.dsp.layout] };

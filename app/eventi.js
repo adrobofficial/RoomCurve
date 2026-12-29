@@ -43,7 +43,7 @@
   /* fatti: [{d: ms, t, x}] da lavoro.js; errori: [{t: ISO, k, cod, cosa, msg}] da disco -> una lista sola, dal più recente, senza doppioni */
   function unisci(fatti, errori) {
     const E = (errori || []).filter(e => e && e.t).map(e => ({ d: Date.parse(e.t), k: e.k === 'blocco' ? 'blocco' : 'err', t: String(e.cosa || ''), cod: e.cod || 'RC-GEN-01', msg: String(e.msg || ''), e })).filter(e => Number.isFinite(e.d));
-    const F = (fatti || []).filter(f => f && Number.isFinite(f.d)).map(f => { const no = /^Non riuscito/.test(f.t); return { d: f.d, k: no ? 'err' : 'ok', t: String(f.t), x: (f.x || []).map(String) }; });
+    const F = (fatti || []).filter(f => f && Number.isFinite(f.d)).map(f => { const no = /^Non riuscito/.test(f.t); return { d: f.d, k: no ? 'err' : 'ok', t: String(f.t), x: (f.x || []).map(String), ...(f.cod ? { cod: String(f.cod), k: 'err' } : {}) }; });
     // lo stesso errore scritto nei due registri, a pochi secondi: resta quello con il codice
     const L = E.concat(F.filter(f => f.k === 'ok' || !E.some(e => Math.abs(e.d - f.d) < 4000))).sort((a, b) => b.d - a.d), out = [];
     for (const r of L) { const p = out[out.length - 1]; if (p && p.k === r.k && p.t === r.t && p.cod === r.cod && p.d - r.d < 600000) { p.n = (p.n || 1) + 1; continue; } out.push(r); }

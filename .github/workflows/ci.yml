@@ -34,6 +34,7 @@ jobs:
           node test/verifica.js
           node test/eventi.js
           node test/blocco.js
+          node test/copia.js
       - name: Scarica CamillaDSP
         run: |
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources; sudo apt-get update -qq || true; sudo apt-get install -y -qq libpulse0
@@ -78,6 +79,7 @@ jobs:
           node test/ui-fermo.js
           node test/ui-primo.js
           node test/ui-blocco.js
+          node test/ui-copia.js
           node test/ui-passi.js
           node test/ui-veloce.js
           node test/ui-canale.js

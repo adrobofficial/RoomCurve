@@ -9,7 +9,7 @@
     c: { fromrewmdat: 'Sto leggendo le misure di REW', fromrewwav: 'Sto leggendo le misure di REW', fromrewapi: 'Sto leggendo le misure da REW', import: 'Sto leggendo le misure', calfile: 'Sto leggendo il file del microfono',
       toslot: 'Sto salvando la correzione', geosave: 'Sto salvando la correzione', reopen: 'Sto riaprendo la calibrazione', bkrest: 'Sto ripristinando la versione di prima', export: 'Sto esportando le misure', rew: 'Sto esportando per REW', rewba: 'Sto esportando per REW',
       torew: 'Sto mandando le misure a REW', expfilt: 'Sto esportando i filtri', expsigma: 'Sto esportando i filtri', psave: 'Sto salvando il progetto', pload: 'Sto aprendo il progetto', saveimg: 'Sto salvando l\'immagine', copyimg: 'Sto copiando l\'immagine', cvexp: 'Sto esportando la curva', cvimp: 'Sto leggendo la curva' },
-    a: { 'cfg-exp': 'Sto esportando la configurazione', 'cfg-imp': 'Sto leggendo la configurazione', 'pr-exp-go': 'Sto esportando il preset', 'pr-imp': 'Sto leggendo il preset', 'cam-yml': 'Sto esportando la configurazione', 'help-pack': 'Sto preparando il pacchetto per l\'aiuto', 'ady-go': 'Sto scrivendo la curva nel file di Audyssey' },
+    a: { 'cfg-exp': 'Sto esportando la configurazione', 'copia-exp': 'Sto preparando la copia completa', 'copia-imp': 'Sto controllando la copia', 'copia-imp-go': 'Sto ripristinando la copia', 'copia-prima': 'Sto rimettendo com\'era prima', 'pr-exp-go': 'Sto esportando il preset', 'pr-imp': 'Sto leggendo il preset', 'cam-yml': 'Sto esportando la configurazione', 'help-pack': 'Sto preparando il pacchetto per l\'aiuto', 'ady-go': 'Sto scrivendo la curva nel file di Audyssey' },
     d: { 'p-exp': 'Sto esportando il preset', 'p-imp': 'Sto leggendo il file', 'f-rew': 'Sto leggendo i filtri' },
     s: { wav: 'Sto leggendo le misure di REW', mdat: 'Sto leggendo le misure di REW', mic: 'Sto leggendo il file del microfono', save: 'Sto salvando la correzione della cassa', exp: 'Sto esportando i filtri' }
   };
@@ -22,6 +22,8 @@
   let mem = [];
   const load = () => { try { mem = JSON.parse(root.localStorage.getItem(KEY) || '[]'); } catch (e) {} if (!Array.isArray(mem)) mem = []; return mem; };
   function nota(t, x) { load(); mem.unshift({ d: Date.now(), t: String(t).slice(0, 300), ...(x && x.length ? { x: x.map(String).slice(0, 6) } : {}) }); mem.length = Math.min(mem.length, MAX); try { root.localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} try { root.cabina.log('[fatto] ' + t + (x && x.length ? ' | ' + x.join(' | ') : '')); } catch (e) {} }
+  // voci di un'altra copia: si aggiungono a quelle di qui, in ordine di data e senza doppioni
+  function unisci(L) { load(); const s = new Set(mem.map(r => r.d + '|' + r.t)); for (const r of L || []) if (r && Number.isFinite(r.d) && r.t && !s.has(r.d + '|' + r.t)) mem.push({ d: r.d, t: String(r.t).slice(0, 300), ...(Array.isArray(r.x) && r.x.length ? { x: r.x.map(String).slice(0, 6) } : {}), ...(r.cod ? { cod: String(r.cod).slice(0, 12) } : {}) }); mem.sort((a, b) => b.d - a.d); mem.length = Math.min(mem.length, MAX); try { root.localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
   function registro() {
     const L = load(), m = $('#modal'), b = $('#mbox'); if (!m || !b) return; const lc = { en: 'en-GB', de: 'de-DE' }[root.RC_LANG] || 'it-IT', day = d => new Date(d).toLocaleDateString(lc, { day: 'numeric', month: 'long' }); let g = '';
     b.innerHTML = `<h3>Cosa ha fatto RoomCurve</h3><div class="regl">${L.length ? L.map(r => { const k = day(r.d), h = k !== g ? `<h4 data-no-i18n>${k}</h4>` : ''; g = k; return `${h}<div class="regr"><time data-no-i18n>${new Date(r.d).toLocaleTimeString(lc, { hour: '2-digit', minute: '2-digit' })}</time><div><span>${esc(r.t)}</span>${(r.x || []).map(x => `<small>${esc(x)}</small>`).join('')}</div></div>`; }).join('') : '<p class="note">Ancora niente: qui compare ogni misura, calcolo, salvataggio ed esportazione.</p>'}</div><div class="row" style="justify-content:flex-end;margin-bottom:0"><button class="big" data-a="news-ok">Chiudi</button></div>`;
@@ -75,5 +77,5 @@
       if (e.target.closest && e.target.closest('#lavoro [data-aiu],#strada button,#avanti button,#shNav a') && !job) draw(null); }, true);
     root.addEventListener('hashchange', () => { if (!job) draw(null); });
   }
-  return { W, run, passo, fatto, esito, errore, zitto, aspetta, fermabile, prendi, nota, registro, paint, su, mostra, get attivo() { return !!job; }, get voci() { return load(); } };
+  return { W, run, passo, fatto, esito, errore, zitto, aspetta, fermabile, prendi, nota, unisci, registro, paint, su, mostra, get attivo() { return !!job; }, get voci() { return load(); } };
 });

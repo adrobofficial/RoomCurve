@@ -101,5 +101,5 @@
     if (o.subs) o.subs = { ...o.subs, n: Number.isFinite(o.subs.n) ? Math.max(1, Math.min(8, Math.round(o.subs.n))) : 1, out: Array.isArray(o.subs.out) ? o.subs.out : [] };
     for (const k of MIE) if (mia && mia[k] !== undefined) o[k] = mia[k]; return o;
   }
-  return { pulisci, calib, MIE, esamina, apri, conIr, COD, TESTI, errore };
+  return { pulisci, calib, MIE, esamina, esaminaFiltri, apri, conIr, COD, TESTI, errore };
 });

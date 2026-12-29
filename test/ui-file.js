@@ -46,7 +46,7 @@ let fail = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fail++; console.log('
 
     console.log('Preset e configurazione rovinati');
     await pg.evaluate(() => window.__calGo('esp')); await pg.waitForTimeout(900); const s2 = await stato(pg);
-    for (const [sel, nome] of [['[data-a="pr-imp"]', 'preset.roomcurve'], ['[data-a="cfg-imp"]', 'configurazione.json']]) for (const [k, t] of [['tronco', '{"type":"roomcurve-preset","v":1,"pre'], ['vuoto', ''], ['di un altro programma', '{"a":1}'], ['numeri impossibili', '{"type":"roomcurve-preset","v":1,"layout":"5.1","preset":{"name":"x","ch":[{"gain":1e999}]}}']]) {
+    for (const [sel, nome] of [['[data-a="pr-imp"]', 'preset.roomcurve'], ['[data-a="copia-imp"]', 'configurazione.json']]) for (const [k, t] of [['tronco', '{"type":"roomcurve-preset","v":1,"pre'], ['vuoto', ''], ['di un altro programma', '{"a":1}'], ['numeri impossibili', '{"type":"roomcurve-preset","v":1,"layout":"5.1","preset":{"name":"x","ch":[{"gain":1e999}]}}']]) {
       const r = await premi(pg, sel, nome, t); ok(/err/.test(r.cls) && /RC-FILE-\d\d/.test(r.t), `${nome} ${k}: errore chiaro ${JSON.stringify(r).slice(0, 200)}`); ok(await stato(pg) === s2, `${nome} ${k}: niente è cambiato`); await pg.evaluate(() => { const x = document.querySelector('#lavoro [data-lv="x"]'); if (x) x.click(); }); }
     ok(!errs.length, 'nessun errore del programma ' + errs.slice(0, 2).join(' | ')); await pg.close(); }
 

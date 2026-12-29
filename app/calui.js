@@ -2378,9 +2378,10 @@ const incSalva=()=>{const i=C().slots.findIndex(s=>s&&s.id===A.D.dsp.cur);return
 // tutto quello che si esporta e si importa, in un posto solo (prima stava anche in DSP, Opzioni e nel menu File): nome a sinistra, comandi a destra
 const esr=(n,d,b)=>`<div class="espr"><span><b>${n}</b><small>${d}</small></span><div class="espb">${b}</div></div>`;
 const espoPan=piu=>`<div class="panel espo" data-s="2"><h3>Esporta e importa</h3>
+  ${esr('Copia completa di RoomCurve','In un file solo: banchi, misure, curve, ingressi, uscite, scene, opzioni e registro. Prima di ripristinare controlla tutto il file.',`<button data-a="copia-exp">Salva la copia…</button><button data-a="copia-imp">Ripristina…</button>${A.D.copiaPrima?'<button data-a="copia-prima">Torna a prima del ripristino</button>':''}`)}
   ${esr('Il banco in uso','Un file con i suoi filtri. Si importano anche filtri PEQ in un file .txt.','<button data-d="p-exp">Esporta il banco</button><button data-d="p-imp">Importa…</button>')}
   ${esr('Tutti i banchi e le curve','Un file .roomcurve per passare a un altro PC. La scheda audio e il microfono non si copiano.','<button data-a="pr-exp">Esporta tutto…</button><button data-a="pr-imp">Importa…</button>')}
-  ${esr('Le impostazioni del programma','Volumi, tasti rapidi, aspetto e tutto il resto, senza le misure.','<button data-a="cfg-exp">Esporta</button><button data-a="cfg-imp">Importa…</button>')}${piu||''}</div>`;
+  ${esr('Solo le impostazioni del programma','Volumi, tasti rapidi, aspetto e tutto il resto, senza le misure. Si riaprono con «Ripristina…».','<button data-a="cfg-exp">Esporta</button>')}${piu||''}</div>`;
 function vEsp(){const c=C();if(!M||!measured().length){const n=A.savedSlots().length;return`<div class="ovg2"><div class="panel" data-s="1">${n?`<h3>Le calibrazioni che hai già salvato</h3><p>Sono al sicuro nei banchi e funzionano. Per salvarne una nuova serve prima una misura.</p><div class="row"><a class="abtn" href="#sinottico">Vai ai banchi</a><a class="abtn" href="#dsp">Vedi i filtri nel DSP</a></div>`:'<p class="empty">Prima fai le misure.</p>'}</div>${espoPan()}</div>`}
  R=R||compute();
  const cp=A.curPreset(),T=window.RC_tr||((s)=>s);
