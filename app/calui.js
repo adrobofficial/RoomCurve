@@ -2521,7 +2521,7 @@ function paintMeters(){
    e.className=c;e.textContent=t})}}
 function paintVol(){if(C().step!=='vol')return;document.querySelectorAll('[data-c="play"]').forEach(b=>{const on=levelTest&&levelTest.ch===+b.dataset.k;b.classList.toggle('act',!!on);b.textContent=on?'■':'▶'});const m=$('#cMsg');if(m)m.textContent=msg}
 function paintMeas(){const m=$('#cMsg');if(m)m.textContent=msg;const p=$('#cProg');if(p)p.style.width=(progress*100)+'%'}
-function paintFil(){const t=$('#cfTip');if(t&&msg)t.textContent=msg}
+function paintFil(){const t=$('#cfTip');if(t&&msg)t.textContent=msg;const m=$('.verm #cMsg');if(m&&msg)m.textContent=TR(msg)}
 
 /* ---------- eventi ---------- */
 document.addEventListener('click',window.RCLavoro.su('c',async e=>{const t=e.target.closest('[data-c]');if(!t||!t.closest('#calView,#strada,#avanti')&&!['bigon','fileann'].includes(t.dataset.c))return;const a=t.dataset.c,c=C(),cd0=CD;if(cd0&&a!=='nulla')cdStop(a==='cdstop');   // qualsiasi pulsante ferma il conto alla rovescia; «Parti subito» misura

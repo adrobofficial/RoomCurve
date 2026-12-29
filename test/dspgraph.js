@@ -36,7 +36,7 @@ function page({ preset, firs = {}, meas = null, firOff = false, width = 1000, tr
 /* da pixel a dB, con le tacche dell'asse a sinistra */
 const toDb = (v, c) => {  const t = v.texts.filter(q => q.x === 44 && /^[+-]?\d+$/.test(q.t)).map(q => [+q.t, q.y - 5]), [a, b] = [t[0], t[t.length - 1]]; return c.pts.map(p => a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); };
 const byColor = (v, c) => v.curves.find(q => q.color === c);
-const MEAS = '#a9b8c8', GOAL = '#ffcf5c', AFTER = '#3fcf8e', CORR = '#ff9f4a';
+const MEAS = '#8d9195', GOAL = '#cbbb86', AFTER = '#82b5c2', CORR = '#b8906c';   // gli stessi di app/grafici.js, tema scuro
 const mk = o => ({ id: 'p1', name: 'Slot 1', calib: { fs: 48000 }, ch: [{ gain: 0, delay: 0, peq: [], ...o.ch }, { gain: 0, delay: 0, peq: [] }], ...o.p });
 const meas = { meas: G.map(f => -4 + 6 * Math.exp(-(Math.log2(f / 60) ** 2) * 4) + 3 * Math.exp(-(Math.log2(f / 3000) ** 2) * 2)), target: G.map(() => -4) };
 const PEQ = [{ on: true, type: 'peaking', f: 60, g: -6, q: 2 }];
