@@ -27,8 +27,11 @@ USB_IDS = [
 ]
 SINK = os.getenv("SPDIF_SINK", os.getenv("PULSE_SINK", "roomcurve"))
 SAMPLE_RATE = int(os.getenv("SPDIF_SAMPLE_RATE", "48000"))
-CHUNK_FRAMES = int(os.getenv("SPDIF_CHUNK_FRAMES", "1024"))
-DEBOUNCE_CHUNKS = int(os.getenv("SPDIF_DEBOUNCE_CHUNKS", "8"))
+CHUNK_FRAMES = int(os.getenv("SPDIF_CHUNK_FRAMES", "512"))
+DEBOUNCE_CHUNKS = int(os.getenv("SPDIF_DEBOUNCE_CHUNKS", "16"))
+CAPTURE_PERIOD_US = int(os.getenv("SPDIF_CAPTURE_PERIOD_US", "10000"))
+CAPTURE_BUFFER_US = int(os.getenv("SPDIF_CAPTURE_BUFFER_US", "200000"))
+PULSE_BUFFER_MS = int(os.getenv("SPDIF_PULSE_BUFFER_MS", "30"))
 BYTES_PER_FRAME = 4  # 2 channels * 16-bit (2 bytes)
 CHUNK_BYTES = CHUNK_FRAMES * BYTES_PER_FRAME
 
@@ -78,26 +81,32 @@ def detect_mode(chunk: bytes) -> str:
 
 
 class ModeDetector:
-    """Tell coded audio from music across chunks.
+    """Tell IEC 61937 AC-3/E-AC-3 bursts from raw stereo PCM across chunks.
 
-    An AC-3 burst comes every 1536 frames, so with 1024-frame chunks one chunk
-    in three has no sync word: "N chunks in a row" would never be reached.
-    Two sync words close to each other mean coded audio; a lone one is chance.
+    Chunks are fixed-size raw S16_LE stereo blocks. A sync word may straddle a
+    chunk boundary, and an AC-3 burst arrives only every 1536 frames (E-AC-3 can
+    be spaced up to 6144 frames), so some chunks contain no sync word at all.
+    Two sync words within SYNC_GAP_BYTES therefore mean coded audio; one lone
+    sync word is treated as chance. After a quiet gap longer than the debounce
+    window the detector returns to PCM. While a burst might be starting (or
+    before enough bytes have arrived at service startup), `hold` tells the
+    caller to mute the chunk instead of playing compressed data as noise.
     """
 
     def __init__(self) -> None:
         self.mode = "pcm"
-        self._tail = b""
-        self._pos = 0  # bytes received before the current chunk
+        self._tail = b""  # last bytes of the previous chunk, for split sync words
+        self._pos = 0  # absolute byte offset of the next chunk
         self._last_sync: Optional[int] = None
 
     def feed(self, chunk: bytes):
-        """Return (mode, hold). hold: coded data may be passing, wait before playing."""
+        """Return (mode, hold); hold means wait before playing this PCM chunk."""
         data = self._tail + chunk
-        base = self._pos - len(self._tail)
+        base = self._pos - len(self._tail)  # absolute position of data[0]
         i = data.find(IEC61937_SYNC_LE)
         while i >= 0:
             at = base + i
+            # Two sync words close together mean a compressed stream.
             if self._last_sync is not None and at - self._last_sync <= SYNC_GAP_BYTES:
                 self.mode = "ac3"
             self._last_sync = at
@@ -105,10 +114,13 @@ class ModeDetector:
         self._pos += len(chunk)
         self._tail = data[-(len(IEC61937_SYNC_LE) - 1):]
         quiet = None if self._last_sync is None else self._pos - self._last_sync
+        # Fall back after a quiet gap; the debounce keeps the previous PCM/AC-3
+        # transition timing independent of CHUNK_FRAMES.
         if self.mode == "ac3" and quiet > max(SYNC_GAP_BYTES, DEBOUNCE_CHUNKS * CHUNK_BYTES):
             self.mode = "pcm"
-        # The service may start in the middle of a burst, before any sync word:
-        # stay silent (128 ms) until one had the time to arrive.
+        # Service startup may land in the middle of a burst, before any sync
+        # word: stay silent for up to one SYNC_GAP_BYTES window (128 ms) until
+        # a possible sync word has had time to arrive.
         waited = self._pos if quiet is None else quiet
         hold = self.mode == "pcm" and waited <= SYNC_GAP_BYTES
         return self.mode, hold
@@ -249,7 +261,7 @@ def decoder_command(mode: str) -> list:
         "-channel_layout", "7.1",
         "-c:a", "pcm_f32le",
         "-f", "pulse",
-        "-buffer_duration", "150",
+        "-buffer_duration", str(PULSE_BUFFER_MS),
         "-device", SINK,
         "-stream_name", "RoomCurve S/PDIF",
         "RoomCurve S/PDIF",
@@ -326,8 +338,8 @@ def main() -> int:
         "-f", "S16_LE",
         "-r", str(SAMPLE_RATE),
         "-c", "2",
-        "-F", "20000",
-        "-B", "1000000",
+        "-F", str(CAPTURE_PERIOD_US),
+        "-B", str(CAPTURE_BUFFER_US),
         "-t", "raw",
     ]
     log.info("Capturing S/PDIF input %s at %d Hz", capture_dev, SAMPLE_RATE)

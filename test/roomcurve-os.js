@@ -32,7 +32,8 @@ for offset in range(0, 4096, 97):
     det = w.ModeDetector()
     # silence only right after the start, then music passes
     held = [r[1] for r in run(det, pcm_chunk * 20)]
-    assert held == [True] * 6 + [False] * 14, held
+    held_chunks = w.SYNC_GAP_BYTES // w.CHUNK_BYTES
+    assert held == [True] * held_chunks + [False] * (20 - held_chunks), held
     out = run(det, b'\\0' * (offset * 4) + burst * 60)
     first = next(i for i, r in enumerate(out) if r[0] == 'ac3')
     assert first <= offset // w.CHUNK_FRAMES + 3, (offset, first)
@@ -66,7 +67,9 @@ assert '-probesize 32' in ac3_s
 assert '-fflags nobuffer' in ac3_s
 assert '-flags low_delay' in ac3_s
 assert '-analyzeduration 0' in ac3_s
-assert '-buffer_duration 150' in ac3_s
+assert '-buffer_duration ' + str(w.PULSE_BUFFER_MS) in ac3_s
+assert w.CHUNK_FRAMES <= 512
+assert w.PULSE_BUFFER_MS <= 50
 assert 'pan=7.1' in ac3_s
 assert '-ar 48000' in ac3_s
 assert '-ac 8' in ac3_s

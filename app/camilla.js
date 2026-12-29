@@ -229,12 +229,12 @@
   }
 
   /* PulseAudio/PipeWire: CamillaDSP passa dal modulo ALSA «pulse» (app/pulse-linux.js), che mette ogni canale sulla sua cassa.
-     Ordine dei canali di ALSA; blocchi da almeno 2048 campioni: con 1024 il computer molto carico poteva interrompere il suono. */
+     Ordine dei canali di ALSA; blocchi da almeno 1024 campioni (~21 ms): su un computer molto carico alzare a 2048 evita interruzioni. */
   function pulseOpts(o, map) {
     if (!o.capture.device) o.capture.device = 'roomcurve.monitor';
     if (!map) return o;
     const q = d => ({ type: 'Alsa', device: 'rc_pulse:DEV="' + String(d.device || '').replace(/["\\]/g, '') + '"', channels: d.channels, name: d.device });
-    return Object.assign(o, { pulse: true, inOrder: 'alsa', outOrder: 'alsa', chunksize: Math.max(2048, o.chunksize || 0), capture: q(o.capture), playback: q(o.playback) });
+    return Object.assign(o, { pulse: true, inOrder: 'alsa', outOrder: 'alsa', chunksize: Math.max(1024, o.chunksize || 0), capture: q(o.capture), playback: q(o.playback) });
   }
 
   const api = { build, pulseOpts, toYaml, wavF32, orderOf, PRESETS, PULSE_MAP, RC, detectAllChannels };

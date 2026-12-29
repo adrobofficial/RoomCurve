@@ -13,6 +13,9 @@ Environment="PULSE_SINK={{ roomcurve_spdif_sink }}"
 Environment="SPDIF_SAMPLE_RATE={{ roomcurve_spdif_sample_rate | int }}"
 Environment="SPDIF_CHUNK_FRAMES={{ roomcurve_spdif_chunk_frames | int }}"
 Environment="SPDIF_DEBOUNCE_CHUNKS={{ roomcurve_spdif_debounce_chunks | int }}"
+Environment="SPDIF_CAPTURE_PERIOD_US={{ roomcurve_spdif_capture_period_us | int }}"
+Environment="SPDIF_CAPTURE_BUFFER_US={{ roomcurve_spdif_capture_buffer_us | int }}"
+Environment="SPDIF_PULSE_BUFFER_MS={{ roomcurve_spdif_pulse_buffer_ms | int }}"
 Environment="SPDIF_CAPTURE_CONTROLS={{ roomcurve_spdif_capture_controls }}"
 ExecStart=/usr/bin/python3 {{ roomcurve_spdif_install_dir }}/spdif_watcher.py
 Restart=always
