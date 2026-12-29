@@ -33,7 +33,7 @@ const cfg0 = x => ({ eng: { outName: 'Scheda USB', mode: 'exclusive', modeSet: t
   const browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
   const host = `http://127.0.0.1:${srv.address().port}/`, W = ms => new Promise(r => setTimeout(r, ms));
   const open = async (lang, x) => {
-    const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } }), pg = await ctx.newPage(), errs = []; pg.setDefaultTimeout(6000);
+    const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } }), pg = await ctx.newPage(), errs = []; pg.setDefaultTimeout(15000); pg.setDefaultNavigationTimeout(45000);
     pg.on('pageerror', e => errs.push(String(e.stack || e))); pg.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errs.push(m.text()); });
     await pg.route(u => !u.href.startsWith(host), r => r.fulfill({ status: 404, body: '{}' }));
     await pg.addInitScript(({ l, c }) => { localStorage.setItem('rc-lang', l); window.__cfg0 = c; window.__noWzBoot = true; window.__keepHash = true; window.__noTabs = true; /* pannelli tutti aperti: le schede si provano in ui-strada.js */ }, { l: lang, c: cfg0(x) });

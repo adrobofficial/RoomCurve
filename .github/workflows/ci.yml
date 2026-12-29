@@ -82,6 +82,7 @@ jobs:
           node test/ui-primo.js
           node test/ui-blocco.js
           node test/ui-copia.js
+          node test/ui-rapporto.js
           node test/ui-file.js
           node test/ui-passi.js
           node test/ui-veloce.js
