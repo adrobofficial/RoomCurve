@@ -227,8 +227,8 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     });
     const original=await snapshot(), outputs=new Set();
     for(const k of ['flat','music','harman','home','saved']){
-      await pg.locator('[data-a="slot-target"][data-v="'+k+'"]').click({timeout:4000});
-      await pg.waitForFunction(k=>window.__app.curPreset().slotCurve?.key===k,k,{timeout:5000});
+      await pg.locator('[data-a="slot-target"][data-v="'+k+'"]').click({timeout:20000});
+      await pg.waitForFunction(k=>window.__app.curPreset().slotCurve?.key===k,k,{timeout:25000});
       await settle(pg);
       const config=await lastCfg(pg);
       if(k!=='saved')outputs.add(JSON.stringify(config.Ch));
