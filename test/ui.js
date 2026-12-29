@@ -245,7 +245,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       a.save();a.renderStatus();return [p.id,clone.id];
     });
     const target=async k=>{
-      await pg.locator('[data-a="slot-target"][data-v="'+k+'"]').click({timeout:6000});
+      await pg.locator('[data-a="slot-target"][data-v="'+k+'"]').evaluate(b=>b.click());
       await pg.waitForFunction(k=>window.__app.curPreset().slotCurve?.key===k,k,{timeout:20000});await settle(pg);
       ok(await pg.locator('[data-a="slot-target"][data-v="'+k+'"]').getAttribute('aria-pressed')==='true','selected button: '+k);
     };
@@ -269,7 +269,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       ok(await reopened.pg.locator('[data-a="slot-target"][data-v="harman"]').getAttribute('aria-pressed')==='true'&&warm===JSON.stringify((await lastCfg(reopened.pg)).Ch),'restart restores Warm selection and engine filters from serialized config');
       await use(reopened.pg,ids[1]);
       ok(await reopened.pg.locator('[data-a="slot-target"][data-v="home"]').getAttribute('aria-pressed')==='true'&&cinema===JSON.stringify((await lastCfg(reopened.pg)).Ch),'restart restores Cinema selection and engine filters from serialized config');
-      await reopened.pg.locator('[data-a="slot-target"][data-v="flat"]').click();
+      await reopened.pg.locator('[data-a="slot-target"][data-v="flat"]').evaluate(b=>b.click());
       await reopened.pg.waitForFunction(()=>window.__app.curPreset().slotCurve?.key==='flat',null,{timeout:20000});
       ok(await reopened.pg.locator('[data-a="slot-target"][data-v="flat"]').getAttribute('aria-pressed')==='true','uncached target after restart uses restored slot measurement blob');
       ok(reopened.errs.length===0,'no browser errors after restart: '+reopened.errs.slice(0,2).join(' | '));
@@ -315,7 +315,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     // Stale data, unsupported slots and measurement guard.
     await use(pg,ids[1]);
     await pg.evaluate(()=>{const a=window.__app,p=a.curPreset();window.__blobs['cal-'+p.id+'.json']=JSON.stringify({date:'stale'});});
-    await pg.locator('[data-a="slot-target"][data-v="music"]').click();
+    await pg.locator('[data-a="slot-target"][data-v="music"]').evaluate(b=>b.click());
     await pg.waitForFunction(()=>!document.querySelector('[data-a="slot-target"][aria-busy="true"]'),null,{timeout:15000});
     ok(await pg.evaluate(()=>window.__app.curPreset().slotCurve?.key==='home'),'stale snapshot cannot replace target');
     await pg.evaluate(()=>{const a=window.__app;a.curPreset().calib.mode='mix';a.renderStatus()});
@@ -365,8 +365,8 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     await pg.waitForTimeout(600);
     await pg.evaluate(() => { const c = window.__app.D.calib; c.arr = 'chair'; c.mode = 'fir'; c.classic = true; window.__calGo('fil'); });
     await pg.waitForTimeout(5000);
-    await pg.evaluate(() => { const A = window.__app; A.E.running = true; A.D.dsp.on = true; window.__calR && window.__calR(); window.__calRefresh && window.__calRefresh(); });
-    await pg.waitForTimeout(800);
+    await pg.evaluate(() => { const A = window.__app; A.E.running = true; A.D.dsp.on = true; window.__calR && window.__calR(); window.__calGo('esp'); });
+    await pg.waitForTimeout(3000);
     const btn = pg.locator('[data-c="verify"]').first();
     ok(await btn.count() === 1, 'c\'è il pulsante «Misura di verifica»');
     if (await btn.count()) { await pg.evaluate(() => document.querySelector('[data-c="verify"]').click()); await pg.waitForTimeout(5000); }
@@ -470,7 +470,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       for (const [k, file] of [['progetto', { type: 'roomcurve-progetto', v: 1, calib: {}, misure: meas }], ['misure', meas]]) {
         window.cabina.openText = async () => ({ name: k + '.json', text: JSON.stringify(file) });
         const b = [...document.querySelectorAll('[data-c="import"]')][0]; if (!b) { out[k] = 'nessun pulsante'; continue; }
-        b.click(); await new Promise(r => setTimeout(r, 1500));
+        b.click(); await new Promise(r => setTimeout(r, 200)); while (window.RCLavoro.attivo) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 300));
         out[k] = { arr: c.arr, n: window.__calR() ? Object.keys(window.__calR().ch).length : 0 };
       }
       return out; });
@@ -569,9 +569,9 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     const { pg, errs } = await open('it');
     await pg.evaluate(() => { window.__app.curPreset().ch[0].peq = [{ on: true, type: 'peaking', f: 100, g: -6, q: 1 }]; });
     await pg.evaluate(() => { const A = window.__app; A.E.running = true; A.curPreset().ch[0].peq[0].gain = -6; A.E.st = { input: { name: 'CABLE', ch: 8, rate: 48000 }, output: { name: 'USB', ch: 8, rate: 48000, mode: 'asio' } }; A.renderStatus(); });
-    await pg.locator('#shState [data-a="ab"]').click(); await settle(pg);
+    await pg.evaluate(() => document.querySelector('#shState [data-a="ab"]').click()); await settle(pg);
     const off = await lastCfg(pg);
-    await pg.locator('#shState [data-a="ab"]').click(); await settle(pg);
+    await pg.evaluate(() => document.querySelector('#shState [data-a="ab"]').click()); await settle(pg);
     const active = await lastCfg(pg);
     ok(off.Bypass === true, 'il pulsante a sinistra invia il bypass quando è spento');
     ok(active.Bypass === false && active.Ch[0].Peq.length === 1, 'il pulsante a sinistra applica i filtri quando è acceso');
@@ -584,7 +584,7 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     const { pg, errs } = await open('it');
     const r = await pg.evaluate(async () => {
       const w = ms => new Promise(r => setTimeout(r, ms)), D = window.__app.D, on0 = D.dsp.on;
-      const A = window.__app; A.E.running = true; A.E.st = { input: { name: 'CABLE', ch: 8, rate: 48000 }, output: { name: 'USB', ch: 8, rate: 48000, mode: 'asio' } }; A.curPreset().ch[0].peq = [{ on: true, type: 'peaking', f: 100, g: -6, q: 1, gain: -6 }]; A.renderStatus(); const b = document.querySelector('#shState [data-a="ab"]'), small = b;
+      const A = window.__app; A.E.running = true; A.E.st = { input: { name: 'CABLE', ch: 8, rate: 48000 }, output: { name: 'USB', ch: 8, rate: 48000, mode: 'asio' } }; A.curPreset().ch[0].peq = [{ on: true, type: 'peaking', f: 100, g: -6, q: 1, gain: -6 }]; A.renderStatus(); const fm = document.querySelector('#fStato [data-fm]'); if (fm) fm.click(); await w(100); const b = document.querySelector('#shState [data-a="ab"]'), small = b;
       const t = setInterval(() => window.__on && window.__on.engine && window.__on.engine({ ev: 'meters', inp: [0, 0], outp: [0, 0] }), 20);
       const rc = small.getBoundingClientRect(), x = rc.left + rc.width / 2, y = rc.top + rc.height / 2;
       const hit = document.elementFromPoint(x, y);

@@ -304,7 +304,7 @@ de: Wie nutze ich die Lautstärketasten der Tastatur?; Drehknopf für die Lautst
 it: Lo comando dal telefono?; telecomando con iPhone o Android; usarlo dal tablet; codice segreto; alzare il volume dal telefono; iPad
 en: Can I control it from my phone?; remote control with iPhone or Android; use it from a tablet; secret code; change the volume from the phone; iPad
 de: Kann ich es vom Handy steuern?; Fernbedienung mit iPhone oder Android; vom Tablet nutzen; geheimer Code; Lautstärke vom Handy ändern; iPad
-> Configurazione: registro
+> Configurazione: copie
 it: Come ripristino una copia di sicurezza?; tornare a una calibrazione vecchia; ricominciare da capo; salvare le impostazioni; recuperare le impostazioni da una copia; ho perso la calibrazione; ho cancellato tutto per sbaglio
 en: How do I restore a backup?; go back to an old calibration; start from scratch; save the settings; get my settings back from a backup; I lost my calibration; I deleted everything by mistake
 de: Wie stelle ich eine Sicherung wieder her?; zu einer alten Kalibrierung zurück; neu beginnen; Einstellungen sichern; Einstellungen aus einer Sicherung holen; meine Kalibrierung ist weg; ich habe alles aus Versehen gelöscht
@@ -529,3 +529,35 @@ de: Es heißt, ein Lautsprecher ist aus: Was tun?; Kanal aus; Lautsprecher nicht
 it: Rumore di fondo vicino alla misura: cosa faccio?; rumore di fondo; la stanza è rumorosa; ronzio del frigorifero durante la misura; mancano circa dB nel rumore di fondo; devo spegnere la ventola; avviso sul rumore della stanza
 en: Background noise is close to the measurement: what do I do?; background noise; the room is noisy; fridge hum during the measurement; about dB are missing in the background noise; do I have to turn off the fan; room noise message
 de: Hintergrundgeräusch liegt nah an der Messung: Was tun?; Hintergrundgeräusch; der Raum ist laut; Kühlschrank brummt bei der Messung; es fehlen etwa dB beim Hintergrundgeräusch; muss ich den Lüfter ausschalten; Hinweis zum Raumgeräusch
+> Copia completa di RoomCurve
+it: Come salvo tutto in un file solo?; copia completa; backup di tutto; salvare banchi misure e scene in un file; passare tutto a un altro PC; ripristinare la copia completa; il file della copia è rovinato; tornare a prima del ripristino; cambio computer
+en: How do I save everything in one file?; full copy; back up everything; save banks measurements and scenes in one file; move everything to another PC; restore the full copy; the copy file is damaged; go back to before the restore; I am changing computer
+de: Wie speichere ich alles in einer Datei?; vollständige Kopie; alles sichern; Plätze, Messungen und Szenen in einer Datei speichern; alles auf einen anderen PC übertragen; vollständige Kopie wiederherstellen; die Kopie ist beschädigt; zurück vor die Wiederherstellung; neuer Computer
+> Rapporto PDF
+it: Come faccio il rapporto in PDF?; stampare la calibrazione; un foglio con voto e grafici; pdf della calibrazione; documento con livelli e ritardi; mandare il risultato a qualcuno
+en: How do I make the PDF report?; print the calibration; a sheet with score and graphs; pdf of the calibration; document with levels and delays; send the result to someone
+de: Wie mache ich den PDF-Bericht?; Kalibrierung drucken; ein Blatt mit Note und Kurven; PDF der Kalibrierung; Dokument mit Pegeln und Verzögerungen; das Ergebnis jemandem schicken
+> Scene: un pulsante ★
+it: Che cosa sono le scene?; un pulsante per cambiare tutto; salvare una scena; macro; richiamare banco e profilo insieme; scena per i film e scena per la musica; eliminare una scena; la scena alza il volume?
+en: What are scenes?; one button to change everything; save a scene; macro; recall bank and profile together; a scene for films and a scene for music; delete a scene; does the scene raise the volume?
+de: Was sind Szenen?; eine Taste für alles; Szene speichern; Makro; Platz und Profil zusammen aufrufen; eine Szene für Filme und eine für Musik; Szene löschen; macht die Szene lauter?
+> Ritardo audio: se le labbra
+it: Come ritardo tutto l'audio per le labbra?; ritardo audio globale; sincronia labiale; l'audio arriva prima del video; le voci arrivano prima delle labbra; spostare il suono di qualche millisecondo; ritardo generale
+en: How do I delay all the sound for lip sync?; global audio delay; lip sync; the sound comes before the picture; voices come before the lips; shift the sound by a few milliseconds; overall delay
+de: Wie verzögere ich den ganzen Ton für die Lippen?; Tonverzögerung für alles; Lippensynchronität; der Ton kommt vor dem Bild; Stimmen kommen vor den Lippen; den Ton um einige Millisekunden verschieben; Gesamtverzögerung
+> Blocco impostazioni
+it: Come metto un PIN alle impostazioni?; ho dimenticato il PIN; bloccare le impostazioni; nessuno deve cambiare la calibrazione; password; non posso cambiare niente; dice impostazioni bloccate; togliere il blocco; codice di recupero
+en: How do I set a PIN for the settings?; I forgot the PIN; lock the settings; nobody should change the calibration; password; I cannot change anything; it says settings locked; remove the lock; recovery code
+de: Wie setze ich eine PIN für die Einstellungen?; ich habe die PIN vergessen; Einstellungen sperren; niemand soll die Kalibrierung ändern; Passwort; ich kann nichts ändern; es steht Einstellungen gesperrt; Sperre entfernen; Wiederherstellungscode
+> Registro eventi
+it: Dove vedo che cosa è successo e gli errori?; registro eventi; elenco degli errori; che cosa vuol dire il codice RC; causa di un errore; cronologia; cosa ha fatto il programma
+en: Where do I see what happened and the errors?; event log; list of errors; what does the RC code mean; cause of an error; history; what the program has done
+de: Wo sehe ich, was passiert ist, und die Fehler?; Ereignisprotokoll; Fehlerliste; was bedeutet der RC-Code; Ursache eines Fehlers; Verlauf; was das Programm gemacht hat
+> Pianta dall'alto
+it: Come uso la pianta della stanza?; pianta dall'alto; mettere le casse sul disegno; distanza delle casse; angolo delle casse; dove sono mentre misuro; la distanza misurata non torna
+en: How do I use the plan of the room?; plan from above; place the speakers on the drawing; distance of the speakers; angle of the speakers; where am I while measuring; the measured distance does not match
+de: Wie benutze ich den Grundriss?; Grundriss von oben; Lautsprecher auf der Zeichnung platzieren; Entfernung der Lautsprecher; Winkel der Lautsprecher; wo bin ich beim Messen; die gemessene Entfernung passt nicht
+> Prova delle casse, una alla volta
+it: Come controllo che ogni cassa sia al posto giusto?; prova delle casse; cavi scambiati; una cassa collegata all'uscita sbagliata; la voce dice sinistra ma suona a destra; una cassa alla volta
+en: How do I check that each speaker is in the right place?; speaker test; swapped cables; left and right are reversed; a speaker connected to the wrong output; the voice says left but it plays on the right; one speaker at a time
+de: Wie prüfe ich, ob jeder Lautsprecher richtig angeschlossen ist?; Lautsprechertest; vertauschte Kabel; links und rechts vertauscht; ein Lautsprecher am falschen Ausgang; die Stimme sagt links, aber es spielt rechts; ein Lautsprecher nach dem anderen; Kanal aus
