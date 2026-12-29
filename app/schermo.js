@@ -3,7 +3,7 @@
    Su schermi più grandi del Full HD (2K, 4K, televisori) tutto si ingrandisce insieme alla finestra; su finestre strette si riduce poco e solo quanto serve.
    In Opzioni > Interfaccia si può tornare alla grandezza normale di Windows. Nel browser (telefono o server) decide il browser. */
 (function (root, make) { const m = make(); if (typeof module === 'object' && module.exports) module.exports = m; else m.start(root); })(typeof window !== 'undefined' ? window : globalThis, function () {
-  const DW = 2080, DH = 1080, MIN = .82, MAX = 4;   // misura per cui sono disegnate le pagine
+  const DW = 2080, DH = 1080, MIN = .92, MAX = 4;   // misura per cui sono disegnate le pagine
   // w, h: finestra in punti prima dell'ingrandimento; dpr: ingrandimento di Windows (1 = 100%, 1,5 = 150%)
   function factor(w, h, dpr) {
     if (!(w > 0 && h > 0)) return 1;

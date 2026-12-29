@@ -205,7 +205,7 @@
   const SCENES = {
     chair: { fz: -1.12, screen: { y: -1.5, w: 1.22, h: 0.69, z: -0.12 }, build: b => seatUnit(b, 0.28, 0.45, 1) },
     sofa: { fz: -1.12, screen: { y: -1.6, w: 1.45, h: 0.82, z: -0.12 }, build: b => seatUnit(b, 0.96, 1.14, 3) },
-    desk: { fz: -1.2, screen: { y: -1.02, w: 0.62, h: 0.36, z: -0.14, stand: -0.46 }, build: b => {
+    desk: { fz: -1.2, screen: { y: -1.27, w: 0.72, h: 0.41, z: -0.06 }, build: b => {
       b.box(-0.25, 0.25, -0.36, 0.14, -0.81, -0.72, 'a', 0.03); b.box(-0.22, 0.22, 0.15, 0.22, -0.64, -0.2, 'a', 0.03); b.box(-0.03, 0.03, 0.12, 0.17, -0.82, -0.6, 'm', 0.01);
       b.box(-0.03, 0.03, -0.14, -0.08, -1.12, -0.81, 'm', 0.01); b.box(-0.3, 0.3, -0.14, -0.08, -1.17, -1.12, 'm', 0.02); b.box(-0.03, 0.03, -0.42, -0.14, -1.17, -1.12, 'm', 0.02); b.box(-0.03, 0.03, -0.08, 0.2, -1.17, -1.12, 'm', 0.02);
       b.box(-0.8, 0.8, -1.25, -0.52, -0.5, -0.46, 'w', 0.01); b.box(-0.78, -0.74, -1.22, -0.55, -1.2, -0.5, 'w', 0.01); b.box(0.74, 0.78, -1.22, -0.55, -1.2, -0.5, 'w', 0.01);
@@ -261,27 +261,27 @@
         add([x0, y0, z0], [x1, y1, z1], s);
       }
     };
-    Q.build(b); { const y = Q.screen.y, z = Q.screen.stand ?? FZ; b.box(-0.15, 0.15, y - 0.09, y + 0.09, z, z + 0.018, 'm'); }
-    // schermo: pannello chiaro con la scritta; visto da dietro (dalla parte dello schermo) resta solo il bordo, per non coprire la seduta
-    const T = Q.screen, sx = T.w / 2, back = cam[1] < -0.02, sc = [[-sx, T.y, T.z - T.h / 2], [sx, T.y, T.z - T.h / 2], [sx, T.y, T.z + T.h / 2], [-sx, T.y, T.z + T.h / 2]].map(p => pr(...p)), mid = pr(0, T.y, T.z), low = pr(0, T.y, T.z - T.h / 2), foot = T.stand ?? FZ;
-    const post = `<line x1="${low[0].toFixed(1)}" y1="${low[1].toFixed(1)}" x2="${pr(0, T.y, foot)[0].toFixed(1)}" y2="${pr(0, T.y, foot)[1].toFixed(1)}" class="scrp"/>`;
+    Q.build(b);
+    // schermo: pannello rettangolare appeso alla parete, con la scritta; visto da dietro (dalla parte dello schermo) resta solo il bordo, per non coprire la seduta
+    const T = Q.screen, sx = T.w / 2, back = cam[1] < -0.02, sc = [[-sx, T.y, T.z - T.h / 2], [sx, T.y, T.z - T.h / 2], [sx, T.y, T.z + T.h / 2], [-sx, T.y, T.z + T.h / 2]].map(p => pr(...p)), mid = pr(0, T.y, T.z);
     const area = Math.abs(cam[1]), lab = tr('schermo').toUpperCase(), fs = T.w * S * area / (lab.length * 1.7), wide = area > 0.42;
     const panel = `<polygon points="${pt(sc)}" class="scrn${back ? ' bk' : ''}"/>`;
-    add([-sx, T.y - 0.03, foot], [sx, T.y + 0.03, T.z + T.h / 2], (back ? '' : post) + panel + (o.mini || back || !wide ? '' : `<text x="${mid[0].toFixed(1)}" y="${(mid[1] + fs * 0.35).toFixed(1)}" class="scrt" style="font-size:${fs.toFixed(1)}px">${lab}</text>`));
+    add([-sx, T.y - 0.03, T.z - T.h / 2], [sx, T.y + 0.03, T.z + T.h / 2], panel + (o.mini || back || !wide ? '' : `<text x="${mid[0].toFixed(1)}" y="${(mid[1] + fs * 0.35).toFixed(1)}" class="scrt" style="font-size:${fs.toFixed(1)}px">${lab}</text>`));
     // ordine: chi sta dalla parte di chi guarda rispetto al piano che separa i due pezzi si disegna dopo
     const N = it.length, after = Array.from({ length: N }, () => []), deg = new Array(N).fill(0), mean = it.map(q => [0, 1, 2].reduce((t, k) => t + cam[k] * (q.lo[k] + q.hi[k]) / 2, 0));
     for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) { let f = 0, no = false; for (let k = 0; k < 3; k++) { if (Math.abs(cam[k]) < 1e-9) continue; let s = 0; if (it[i].hi[k] <= it[j].lo[k] + 0.012) s = cam[k] > 0 ? 1 : -1; else if (it[j].hi[k] <= it[i].lo[k] + 0.012) s = cam[k] > 0 ? -1 : 1; if (!s) continue; if (f && f !== s) no = true; f = s; } if (no) continue; if (!f) f = mean[i] <= mean[j] ? 1 : -1; const [a, c] = f > 0 ? [i, j] : [j, i]; after[a].push(c); deg[c]++; }
     const done = [], left = new Set(it.map((_, i) => i)); while (left.size) { let pick = -1, bm = Infinity; for (const i of left) if (deg[i] <= 0 && mean[i] < bm) { bm = mean[i]; pick = i; } if (pick < 0) for (const i of left) if (mean[i] < bm) { bm = mean[i]; pick = i; } left.delete(pick); done.push(pick); for (const c of after[pick]) deg[c]--; }
     // pavimento con griglia da 25 cm
-    const lo = [0, 1].map(k => Math.min(...it.map(q => q.lo[k]))), hi = [0, 1].map(k => Math.max(...it.map(q => q.hi[k]))), ex = [Math.min(lo[0], -0.7) - 0.25, Math.max(hi[0], 0.7) + 0.25], ey = [lo[1] - 0.3, Math.max(hi[1], 0.35) + 0.45];
-    const fl = [[ex[0], ey[0]], [ex[1], ey[0]], [ex[1], ey[1]], [ex[0], ey[1]]].map(([x, y]) => pr(x, y, FZ)); let grid = ''; const ln = (a, c) => { grid += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}"/>`; };
+    const lo = [0, 1].map(k => Math.min(...it.map(q => q.lo[k]))), hi = [0, 1].map(k => Math.max(...it.map(q => q.hi[k]))), ex = [Math.min(lo[0], -0.7) - 0.25, Math.max(hi[0], 0.7) + 0.25], wy = T.y - 0.04, ey = [wy, Math.max(hi[1], 0.35) + 0.45];
+    const fl = [[ex[0], ey[0]], [ex[1], ey[0]], [ex[1], ey[1]], [ex[0], ey[1]]].map(([x, y]) => pr(x, y, FZ)); let grid = ''; // la parete dello schermo: si vede solo quando la si guarda da dentro la stanza
+    const wt = Math.max(T.z + T.h / 2 + 0.28, 0.5), wl = o.mini || back ? [] : [[ex[0], FZ], [ex[1], FZ], [ex[1], wt], [ex[0], wt]].map(([x, z]) => pr(x, wy, z)), ln = (a, c) => { grid += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}"/>`; };
     if (!o.mini) { for (let x = Math.ceil(ex[0] * 4) / 4; x <= ex[1]; x += 0.25) ln(pr(x, ey[0], FZ), pr(x, ey[1], FZ)); for (let y = Math.ceil(ey[0] * 4) / 4; y <= ey[1]; y += 0.25) ln(pr(ex[0], y, FZ), pr(ex[1], y, FZ)); }
     // inquadratura con proporzioni fisse: il riquadro non cambia forma tra una seduta e l'altra né mentre si gira
     const P2 = pts.map(p => pr(p[0], p[1], p[2])), cor = it.flatMap(q => [0, 1, 2, 3, 4, 5, 6, 7].map(m => pr(m & 1 ? q.hi[0] : q.lo[0], m & 2 ? q.hi[1] : q.lo[1], m & 4 ? q.hi[2] : q.lo[2])));
     const bnd = a => [Math.min(...a.map(p => p[0])), Math.min(...a.map(p => p[1])), Math.max(...a.map(p => p[0])), Math.max(...a.map(p => p[1]))], AR = o.mini ? 1.5 : 1.5;
     const frame = (B, pad) => { let w = B[2] - B[0] + 2 * pad, h = B[3] - B[1] + 2 * pad; if (w / h < AR) w = h * AR; else h = w / AR; return [(B[0] + B[2]) / 2 - w / 2, (B[1] + B[3]) / 2 - h / 2, w, h]; };
-    let V = frame(bnd([...cor, ...(o.mini ? [] : fl), ...P2]), 8), r = 0, L = P2;
-    if (!o.mini) for (let k = 0; k < 3; k++) { r = V[2] * 0.0145; L = spread(P2, r, r * 0.3); V = frame(bnd([...cor, ...fl, ...L.flatMap(p => [[p[0] - r * 1.5, p[1] - r * 1.5], [p[0] + r * 1.5, p[1] + r * 1.5]])]), 8); }
+    let V = frame(bnd([...cor, ...(o.mini ? [] : fl), ...wl, ...P2]), 8), r = 0, L = P2;
+    if (!o.mini) for (let k = 0; k < 3; k++) { r = V[2] * 0.0112; L = spread(P2, r, r * 0.3); V = frame(bnd([...cor, ...fl, ...wl, ...L.flatMap(p => [[p[0] - r * 1.5, p[1] - r * 1.5], [p[0] + r * 1.5, p[1] + r * 1.5]])]), 8); }
     const okSet = o.done || [], nx = o.cur != null && !okSet.includes(o.cur) ? o.cur : -1, cls = i => (okSet.includes(i) ? ' ok' : '') + (i === nx ? ' cur' : '') + (o.sel === i ? ' sel' : '');
     let dots = '';
     if (o.mini) dots = P2.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(V[2] * 0.015).toFixed(1)}" class="mdot"/>`).join('');
@@ -290,11 +290,11 @@
       if (nx >= 0) { const f = pr(pts[nx][0], pts[nx][1], FZ), p = P2[nx]; dots += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${f[0].toFixed(1)}" y2="${f[1].toFixed(1)}" class="stand"/>`; }
       dots += pts.map((_, i) => far(i) ? `<line x1="${P2[i][0].toFixed(1)}" y1="${P2[i][1].toFixed(1)}" x2="${L[i][0].toFixed(1)}" y2="${L[i][1].toFixed(1)}" class="lead"/>` : '').join('');
       dots += pts.map((_, i) => far(i) ? `<circle cx="${P2[i][0].toFixed(1)}" cy="${P2[i][1].toFixed(1)}" r="${(r * 0.3).toFixed(1)}" class="xpt${cls(i)}"/>` : '').join('');
-      dots += pts.map((_, i) => i).sort((a, c) => (a === nx) - (c === nx)).map(i => `<g class="pt${cls(i)}" data-c="pt" data-i="${i}"><title>${i + 1} · ${ptName(pts[i])}</title>${i === nx ? `<circle cx="${L[i][0].toFixed(1)}" cy="${L[i][1].toFixed(1)}" r="${r.toFixed(1)}" class="halo"/>` : ''}<circle cx="${L[i][0].toFixed(1)}" cy="${L[i][1].toFixed(1)}" r="${r.toFixed(1)}" class="num"/><text x="${L[i][0].toFixed(1)}" y="${(L[i][1] + r * 0.44).toFixed(1)}" style="font-size:${(r * 1.24).toFixed(1)}px">${i + 1}</text></g>`).join('');
+      dots += pts.map((_, i) => i).sort((a, c) => (a === nx) - (c === nx)).map(i => `<g class="pt${cls(i)}" data-c="pt" data-i="${i}"><title>${i + 1} · ${ptName(pts[i])}</title>${i === nx ? `<circle cx="${L[i][0].toFixed(1)}" cy="${L[i][1].toFixed(1)}" r="${r.toFixed(1)}" class="halo"/>` : ''}<circle cx="${L[i][0].toFixed(1)}" cy="${L[i][1].toFixed(1)}" r="${r.toFixed(1)}" class="num"/><text x="${L[i][0].toFixed(1)}" y="${(L[i][1] + r * 0.48).toFixed(1)}" style="font-size:${(r * 1.36).toFixed(1)}px">${i + 1}</text></g>`).join('');
     }
     // schermo di taglio o visto da dietro: la scritta sta accanto, sempre leggibile
     let tag = ''; if (!o.mini && (back || !wide)) { const f2 = V[2] * 0.021, tw = lab.length * f2 * 0.72, B = bnd(sc); let X = (B[0] + B[2]) / 2, Y = area < 0.3 && sp > 0.9 ? B[1] - f2 * 0.6 : back ? B[3] + f2 * 1.3 : B[1] - f2 * 0.6; X = Math.max(V[0] + tw / 2 + 4, Math.min(V[0] + V[2] - tw / 2 - 4, X)); Y = Math.max(V[1] + f2 * 1.2, Math.min(V[1] + V[3] - 5, Y)); tag = `<text x="${X.toFixed(1)}" y="${Y.toFixed(1)}" class="scrt out" style="font-size:${f2.toFixed(1)}px">${lab}</text>`; }
-    return `<svg viewBox="${V.map(v => v.toFixed(1)).join(' ')}" class="seat3d ${o.mini ? 'mini' : 'rot'}"${o.mini ? ' aria-hidden="true"' : ` role="img" aria-label="${tr('Vista 3D della seduta: trascina per ruotare')}"`}><polygon points="${pt(fl)}" class="fl3"/><g class="gr3">${grid}</g>${done.map(i => it[i].svg).join('')}${tag}${dots}</svg>`;
+    return `<svg viewBox="${V.map(v => v.toFixed(1)).join(' ')}" class="seat3d ${o.mini ? 'mini' : 'rot'}"${o.mini ? ' aria-hidden="true"' : ` role="img" aria-label="${tr('Vista 3D della seduta: trascina per ruotare')}"`}><polygon points="${pt(fl)}" class="fl3"/>${wl.length ? `<polygon points="${pt(wl)}" class="wl3"/>` : ''}<g class="gr3">${grid}</g>${done.map(i => it[i].svg).join('')}${tag}${dots}</svg>`;
   }
 
   // icone dei diffusori (vista frontale) per il mixer dei volumi
