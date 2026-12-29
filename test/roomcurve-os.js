@@ -112,6 +112,32 @@ with tempfile.TemporaryDirectory() as td:
     assert w.resolve_capture_device('hw:CARD=Custom,DEV=0', ['0d8c:0102'], sound) == 'hw:CARD=Custom,DEV=0'
     assert w.resolve_capture_device('auto', ['0d8c:0102'], sound) == 'hw:CARD=ICUSBAUDIO7D,DEV=0'
     assert w.resolve_capture_device('', ['0d8c:0102'], sound) == 'hw:CARD=ICUSBAUDIO7D,DEV=0'
+
+# When S/PDIF stops producing audio, the watcher retries in-process instead of exiting into a systemd restart loop.
+import subprocess, sys, time
+with tempfile.TemporaryDirectory() as td:
+    bindir = os.path.join(td, 'bin')
+    os.makedirs(bindir)
+    def script(name, body):
+        p = os.path.join(bindir, name)
+        open(p, 'w').write(body)
+        os.chmod(p, 0o755)
+        return p
+    script('amixer', '#!/bin/sh\\nexit 0\\n')
+    attempts = os.path.join(td, 'attempts')
+    script('arecord', '#!/bin/sh\\necho attempt >> "$CAPTURE_LOG"\\nexit 1\\n')
+    env = dict(os.environ)
+    env['PATH'] = bindir + os.pathsep + env.get('PATH', '')
+    env['CAPTURE_DEV'] = 'hw:CARD=Test,DEV=0'
+    env['CAPTURE_LOG'] = attempts
+    watchers = subprocess.Popen([sys.executable, ${JSON.stringify(spdifWatcher)}], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    time.sleep(1.8)
+    assert watchers.poll() is None, 'watcher exited on capture loss instead of retrying'
+    assert len(open(attempts).read().splitlines()) >= 2, 'watcher did not retry capture'
+    watchers.terminate()
+    out, _ = watchers.communicate(timeout=5)
+    assert watchers.returncode == 0, (watchers.returncode, out)
+    assert 'waiting for signal' in out and 'exiting for systemd restart' not in out, out
 print('ok')
 `], { encoding: 'utf8' });
 if (spdifPy.error && spdifPy.error.code === 'ENOENT') {

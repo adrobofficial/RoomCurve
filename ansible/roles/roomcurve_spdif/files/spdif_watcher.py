@@ -47,9 +47,11 @@ SYNC_GAP_BYTES = 6144 * BYTES_PER_FRAME
 PAN_5_1_TO_7_1 = "pan=7.1|FL=FL|FR=FR|FC=FC|LFE=LFE|BL=0*FL|BR=0*FL|SL=SL|SR=SR"
 PAN_STEREO_TO_7_1 = "pan=7.1|FL=FL|FR=FR|FC=0*FL|LFE=0*FL|BL=0*FL|BR=0*FL|SL=0*FL|SR=0*FL"
 
+CAPTURE_RETRY_SECONDS = 1.0
 DECODER_RETRY_SECONDS = 1.0
 SINK_RETRY_SECONDS = 2.0
 SINK_LOG_SECONDS = 30.0
+CAPTURE_LOG_SECONDS = 30.0
 
 # Mixer controls to try before capturing. Some USB Toslink DACs (e.g. CM6206/CM106) need
 # an explicit IEC958 capture source; others expose a single switch or nothing.
@@ -313,6 +315,19 @@ def stop_process(proc: Optional[subprocess.Popen]) -> None:
                 pass
 
 
+def capture_command(device: str) -> list:
+    return [
+        "arecord", "-q",
+        "-D", device,
+        "-f", "S16_LE",
+        "-r", str(SAMPLE_RATE),
+        "-c", "2",
+        "-F", str(CAPTURE_PERIOD_US),
+        "-B", str(CAPTURE_BUFFER_US),
+        "-t", "raw",
+    ]
+
+
 def main() -> int:
     running = True
 
@@ -323,47 +338,104 @@ def main() -> int:
     signal.signal(signal.SIGTERM, handle_sig)
     signal.signal(signal.SIGINT, handle_sig)
 
-    capture_dev = resolve_capture_device()
-    if not capture_dev:
-        log.error(
-            "No S/PDIF capture card found for USB IDs %s; connect the adapter or set CAPTURE_DEV / "
-            "roomcurve_spdif_capture_device (retrying)",
-            ",".join(USB_IDS) or "(empty)",
-        )
-        return 1
-    select_iec958_input(capture_dev)
-    capture_cmd = [
-        "arecord", "-q",
-        "-D", capture_dev,
-        "-f", "S16_LE",
-        "-r", str(SAMPLE_RATE),
-        "-c", "2",
-        "-F", str(CAPTURE_PERIOD_US),
-        "-B", str(CAPTURE_BUFFER_US),
-        "-t", "raw",
-    ]
-    log.info("Capturing S/PDIF input %s at %d Hz", capture_dev, SAMPLE_RATE)
-    capture_proc = subprocess.Popen(capture_cmd, stdout=subprocess.PIPE)
-
-    current_mode: Optional[str] = None
-    detector = ModeDetector()
     # Keep both decoders warm: spawning ffmpeg takes ~0.6 s on a small board,
     # which is enough to make AC-3 start late and pause/play feel sluggish.
     decoders: dict = {"pcm": None, "ac3": None}
     decoder_retry_at = {"pcm": 0.0, "ac3": 0.0}
     next_sink_check = 0.0
     next_sink_log = 0.0
-    exit_code = 0
+    next_capture_at = 0.0
+    next_capture_log = 0.0
+    capture_proc: Optional[subprocess.Popen] = None
+    capture_dev: Optional[str] = None
+    selected_dev: Optional[str] = None
+    capture_announced = False
+    current_mode: Optional[str] = None
+    detector = ModeDetector()
+
+    def stop_decoders() -> None:
+        for mode in ("pcm", "ac3"):
+            if decoders[mode] is not None:
+                stop_process(decoders[mode])
+                decoders[mode] = None
+            decoder_retry_at[mode] = 0.0
 
     try:
         while running:
+            if capture_proc is None:
+                now = time.monotonic()
+                if now < next_capture_at:
+                    time.sleep(min(0.2, next_capture_at - now))
+                    continue
+                capture_dev = resolve_capture_device()
+                if not capture_dev:
+                    selected_dev = None
+                    if now >= next_capture_log:
+                        log.warning(
+                            "No S/PDIF capture card found for USB IDs %s; connect the adapter or set CAPTURE_DEV / "
+                            "roomcurve_spdif_capture_device (waiting)",
+                            ",".join(USB_IDS) or "(empty)",
+                        )
+                        next_capture_log = now + CAPTURE_LOG_SECONDS
+                    next_capture_at = now + CAPTURE_RETRY_SECONDS
+                    continue
+                if capture_dev != selected_dev:
+                    select_iec958_input(capture_dev)
+                    selected_dev = capture_dev
+                try:
+                    capture_proc = subprocess.Popen(
+                        capture_command(capture_dev),
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.DEVNULL,
+                    )
+                except OSError as exc:
+                    log.warning("Could not start S/PDIF capture on %s: %s; retrying", capture_dev, exc)
+                    capture_proc = None
+                    next_capture_at = time.monotonic() + CAPTURE_RETRY_SECONDS
+                    continue
+                detector = ModeDetector()
+                current_mode = None
+                capture_announced = False
+
             if capture_proc.stdout is None:
-                break
-            chunk = capture_proc.stdout.read(CHUNK_BYTES)
+                stop_process(capture_proc)
+                capture_proc = None
+                continue
+            try:
+                chunk = capture_proc.stdout.read(CHUNK_BYTES)
+            except Exception as exc:
+                log.warning("S/PDIF capture read failed: %s; retrying", exc)
+                chunk = b""
             if not chunk or len(chunk) < CHUNK_BYTES:
-                log.error("ALSA capture ended unexpectedly; exiting for systemd restart")
-                exit_code = 1
-                break
+                # USB S/PDIF cards report an I/O error while the source is
+                # stopped or switching formats. Stay in this process: stop the
+                # decoders, reset detection, and reopen capture when it returns.
+                now = time.monotonic()
+                if now >= next_capture_log:
+                    log.warning(
+                        "S/PDIF input stopped or unavailable on %s; waiting for signal",
+                        capture_dev or "capture device",
+                    )
+                    next_capture_log = now + CAPTURE_LOG_SECONDS
+                try:
+                    if capture_proc.stdout:
+                        capture_proc.stdout.close()
+                except Exception:
+                    pass
+                stop_process(capture_proc)
+                capture_proc = None
+                stop_decoders()
+                detector = ModeDetector()
+                current_mode = None
+                capture_announced = False
+                next_capture_at = now + CAPTURE_RETRY_SECONDS
+                next_sink_check = 0.0
+                continue
+
+            if not capture_announced:
+                log.info("Capturing S/PDIF input %s at %d Hz", capture_dev, SAMPLE_RATE)
+                capture_announced = True
+                next_capture_log = 0.0
 
             detected, hold = detector.feed(chunk)
             if hold:
@@ -408,11 +480,16 @@ def main() -> int:
                     decoders[current_mode] = None
                     decoder_retry_at[current_mode] = time.monotonic() + DECODER_RETRY_SECONDS
     finally:
-        for proc in decoders.values():
-            stop_process(proc)
-        stop_process(capture_proc)
+        stop_decoders()
+        if capture_proc is not None:
+            try:
+                if capture_proc.stdout:
+                    capture_proc.stdout.close()
+            except Exception:
+                pass
+            stop_process(capture_proc)
 
-    return exit_code
+    return 0
 
 
 if __name__ == "__main__":
