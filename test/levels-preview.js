@@ -14,7 +14,7 @@ assert(part.includes('async function playPreview'));
    let entered=0,restored=0,busy=false,levelTest=null,unlock;
    const A={D:{mute:false},AC:ac,audio(){},wch:(_,ch)=>ch,
     stopAll(){entered++},measureEnd(){restored++},toast(msg){throw Error(msg)}};
-   const macOn=()=>false,camOff=()=>false,paintVol=()=>{},outGain=()=>.1,measOut=()=>merger;
+   const provaDi=()=>A.stopAll(),macOn=()=>false,camOff=()=>false,paintVol=()=>{},outGain=()=>.1,measOut=()=>merger;
    let openMics=async()=>{};
    const api=eval(src+'\n;({playPreview,pausePreview,stopLevel,startLevel})');
    const check=(value,label)=>{if(!value)throw Error(label)};
@@ -23,7 +23,7 @@ assert(part.includes('async function playPreview'));
    const pending=api.playPreview(0);api.pausePreview();unlock();await pending;
    check(!entered&&!levelTest,'late microphone request');
    openMics=async()=>{};
-   A.D.mute=true;await api.playPreview(0);check(!entered,'mute');A.D.mute=false;
+   A.E={inProva:true,muteWas:false};A.D.mute=true;await api.playPreview(0);check(!entered,'mute');A.D.mute=false;A.E={};
    await api.playPreview(0);
    const first=ac.suspend(.1), second=ac.suspend(.25), third=ac.suspend(3.5);
    const render=ac.startRendering();

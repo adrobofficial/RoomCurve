@@ -56,12 +56,12 @@
     root.document.addEventListener('toggle', e => { if (e.target.id === 'testPanel') vista(); }, true);
     root.document.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('#pcBox [data-pc]'); if (!b) return; const a = A(), P = dati(), q = b.dataset.pc, k = +b.dataset.k;
-      if (q === 'rumore' || q === 'voce') { P.voce = q === 'voce'; const su = a.testCh(); a.save(); if (su >= 0) a.test(su, !!a.testCyc()); }
+      if (q === 'rumore' || q === 'voce') { P.voce = q === 'voce'; const su = a.testCh(); a.save(); if (su >= 0) a.test(su, true, 1); }
       else if (q === 'azzera') { P.r = {}; muto = null; a.save(); }
       else if (q === 'uscite') { root.RCWz.go('out'); setTimeout(() => { const d = $('#asioMapMore'); if (d) { d.open = true; d.scrollIntoView({ block: 'center' }); } }, 400); return; }
       else if (q === 'scambia') { const x = esito(P.r, a.chList()).L[+b.dataset.i]; if (x) { a.swapOut(x.a, x.b); delete P.r[x.a]; delete P.r[x.b]; a.save(); a.toast(T('Uscite scambiate: riprova le due casse', 'Outputs swapped: try the two speakers again', 'Ausgänge getauscht: Prüfe die zwei Lautsprecher noch einmal')); } }
       else { P.r[k] = { v: q, t: Date.now() }; P.data = new Date().toISOString(); a.save(); // risposta data: si passa alla cassa dopo
-        if (q !== 'altra' && a.testCh() === k && !a.testCyc()) { const L = a.chList(), n = L.slice(L.indexOf(k) + 1).find(x => !P.r[x]); if (n != null) a.test(n); else a.stopTest(); } }
+        if (q !== 'altra' && a.testCh() === k && !a.testCyc()) { const L = a.chList(), n = L.slice(L.indexOf(k) + 1).find(x => !P.r[x]); if (n != null) a.test(n, true, 1); else a.stopTest(); } }
       disegna();
     });
     root.document.addEventListener('change', e => { const s = e.target; if (!s.dataset || s.dataset.pcda == null) return; const P = dati(), k = +s.dataset.pcda; P.r[k] = { v: 'altra', da: s.value === '' ? null : +s.value, t: Date.now() }; P.data = new Date().toISOString(); A().save(); disegna(); });

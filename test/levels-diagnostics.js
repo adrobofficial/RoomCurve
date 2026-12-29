@@ -17,8 +17,8 @@ assert.doesNotMatch(read(0,-30,-28,false), /picco/);
 const paint = src.slice(src.indexOf('function paintLevelDiagnostic('),src.indexOf('function paintMeters('));
 for (const ui of ['expert']) {
  const added = [], els = {'#cMsg':{after:e=>{added.push(e);els['#levelDiagnostic']=e}}};
- const run = new Function('$','isEx','levelTest','A','outDb','levelDiagnostic','document','window', paint+';paintLevelDiagnostic()');
- run(q=>els[q], ()=>ui==='expert', {ch:3}, {E:{running:true,measuring:true,st:{outputMap:map},m:{portPeaks:peaks}},viaVirt:()=>true,camMode:()=>false,engineVolume:()=>({vol:-6,mute:false})}, ()=>-20, read, {createElement:()=>({})}, {RC_LANG:'it'});
+ const run = new Function('$','isEx','levelTest','A','outDb','levelDiagnostic','document','window','provaSu', paint+';paintLevelDiagnostic()');
+ run(q=>els[q], ()=>ui==='expert', {ch:3}, {E:{running:true,measuring:true,st:{outputMap:map},m:{portPeaks:peaks}},viaVirt:()=>true,camMode:()=>false,engineVolume:()=>({vol:-6,mute:false})}, ()=>-20, read, {createElement:()=>({})}, {RC_LANG:'it'}, ()=>0);
  assert.equal(added.length, ui==='expert'?1:0, ui);
 }
 console.log('Levels diagnostics PASS');

@@ -1199,7 +1199,7 @@ require('./stanza.js')(ok);
   ok(['wall', 'bar', 'screen'].every(k => C3.roomTarget({ spk: k }, C3.targetPts('music'), 1).pts.every(p => isFinite(p.db))) && ['lib', 'open'].every(k => C3.roomTarget({ furn: k }, C3.targetPts('music'), 1).pts.every(p => isFinite(p.db))), 'curva per la stanza con i nuovi tipi: sempre valida');
   const UI3 = require('fs').readFileSync(require('path').join(__dirname, '../app/calui.js'), 'utf8'), REW3 = require('fs').readFileSync(require('path').join(__dirname, '../app/rew.js'), 'utf8');
   ok(/\['fil','Curva'\],\['esp','Salva'\]/.test(UI3) && !/\['fir','FIR'\]/.test(UI3), 'niente passo FIR nella procedura: fase mista di serie, altre scelte solo in Esperto');
-  ok(/if\(!c\.firStep\)\{c\.firStep=1;c\.mode='fir'\}/.test(UI3) && /\['fir','FIR a fase minima','Consigliata'/.test(UI3), 'FIR a fase minima già scelta (consigliata dalla 3.22.2)');
+  ok(/if\(!c\.firStep\)\{c\.firStep=1;c\.mode='fir'\}/.test(UI3) && /\['fir','FIR fase minima','consigliata'/.test(UI3), 'FIR a fase minima già scelta (consigliata dalla 3.22.2)');
   ok(/D\.dsp\.on=true;D\.dsp\.firOff=false/.test(UI3), 'dopo Salva e attiva la correzione si accende da sola');
   ok(/FIR_RATES = \[44100, 48000, 88200, 96000, 176400, 192000\]/.test(REW3), 'export FIR pronti a 44,1/48/88,2/96/176,4/192 kHz');
 }
@@ -1221,7 +1221,7 @@ require('./stanza.js')(ok);
   const REW4 = rd('rew.js'), UI4 = rd('calui.js'), APP4 = rd('app.js'), DSPUI = rd('dspui.js');
   ok(/FIR corti - short\//.test(REW4) && /LEGGIMI - README\.txt/.test(REW4), 'export: cartella FIR corti con LEGGIMI quando si scelgono i taps');
   ok(/data-v="exptaps"/.test(UI4) && /1023/.test(UI4), 'scelta dei taps nell\'export (anche 1023)');
-  ok(!/Usa solo l'EQ parametrica/.test(DSPUI) && /Per cambiare tipo di correzione vai in Ascolta › Vedi i dettagli › Correzione/.test(DSPUI), 'DSP: tolto «Usa solo l\'EQ parametrica», mostra quale correzione è attiva');
+  ok(!/Usa solo l'EQ parametrica/.test(DSPUI) && /Per cambiare tipo di correzione vai in Calibrazione › Ascolta › Tipo di correzione/.test(DSPUI), 'DSP: tolto «Usa solo l\'EQ parametrica», mostra quale correzione è attiva');
   ok(/isFakeOut/.test(UI4) && /CABLE\|VB-Audio/.test(UI4), 'Impianto: CABLE e schede virtuali segnate come uscita non vera');
   ok(/class="slotnm"/.test(UI4) && /textarea/.test(UI4), 'nome dello slot intero e rinominabile');
   ok(/data-a="hasmic"|data-a=hasmic|'hasmic':c.hasMic/.test(UI4), 'Impianto: scelta «hai il microfono? sì/no»');
@@ -1346,7 +1346,7 @@ require('./stanza.js')(ok);
         ok(/run\?\(hc&&on\?'Audio attivo con correzione':'Audio attivo senza correzione'\):'Audio fermo'/.test(AJ3), 'stato a sinistra: «Audio attivo senza correzione» finché non c\'è una calibrazione accesa');
         ok(/<small class="wzpnote">Correzione non ancora fatta<\/small>/.test(AJ3) && !/<button class="wzpbtn" disabled/.test(AJ3) && (AJ3.match(/data-a="eng-start"/g) || []).length === 1, 'senza calibrazione: «Correzione non ancora fatta», una volta sola; Avvia/Ferma l\'audio in un posto solo');
         ok(/function startCorr\(\)\{if\(hasCorr\(\)&&!D\.dsp\.on\)\{D\.dsp\.on=true;/.test(AJ3) && /case'eng-start':E\.running\?stopEngine\(\):startCorr\(\);/.test(AJ3), 'avvio a mano con calibrazione: si sente la correzione');
-        ok(/async function measure\(pi\)\{let auto=-1;\r?\n if\(busy\|\|camOff\(\)\)return;busy=true;misPt=pi;cancel=false;stopLevel\(\);A\.stopAll\(\);render\(\);/.test(CU), 'misura: si ridisegna subito, così compare «Annulla la misura»');
+        ok(/async function measure\(pi\)\{let auto=-1;\r?\n if\(busy\|\|camOff\(\)\)return;busy=true;misPt=pi;cancel=false;stopLevel\(\);provaDi\(\);render\(\);/.test(CU), 'misura: si ridisegna subito, così compare «Annulla la misura»');
       }
       { // 3.16.12: salvare in qualsiasi slot anche da Curve e filtri; livello solo con la correzione, a passi di 0,1 dB
         const AJ4 = require('fs').readFileSync(require('path').join(__dirname, '../app/app.js'), 'utf8');
@@ -1402,7 +1402,7 @@ const DU = require('fs').readFileSync(require('path').join(__dirname, '../app/ds
         const AJ3 = require('fs').readFileSync(require('path').join(__dirname, '../app/app.js'), 'utf8'), CM = require('../app/calmath.js');
         ok(/apW\.push\(res\)/.test(AJ3) && /const W=apW;apW=\[\]/.test(AJ3) && /W\.forEach\(f=>f\(\)\)/.test(AJ3), 'applyDSP: due comandi ravvicinati, tutte le attese si concludono (una misura non resta bloccata)');
         const vf = CU.slice(CU.indexOf('async function verify(){'), CU.indexOf('// dati di un canale in un punto'));
-        ok(/const V0=A\.outVol\(\)/.test(vf) && !/A\.D\.vol\|\|0\)-\(cal/.test(vf) && (vf.match(/c\.level-V0-/g) || []).length === 1 && /c\.level-vb0-/.test(CU), 'verifica: si toglie il volume vero di ogni passata (pareggio Prima/Dopo, slot, margine), non solo quello dell\'utente');
+        ok(/const V0=verTot\(\)/.test(vf) && !/A\.D\.vol\|\|0\)-\(cal/.test(vf) && (vf.match(/x-V0-\(cal/g) || []).length === 1 && /x-vb0-\(cal/.test(CU) && /verTot=\(\)=>verG\(\)\+A\.engineVolume\(\)\.vol/.test(CU), 'verifica: si toglie il volume vero di ogni passata (pareggio Prima/Dopo, slot, margine), non solo quello dell\'utente');
         ok(/A\.E\.plain=on;A\.E\.testSig=on/.test(CU) && (vf.match(/await verPure\(false\)/g) || []).length === 1 && /await verPure\(true\)/.test(vf), 'verifica: senza toni, bilanciamento, Notte e All Channels; alla fine tornano');
         ok(/ch\[k\]=\{arr:\(o\.onset\+RG\.ch\[i\]\.off\)\/fs/.test(vf) && /function verTimes\(\)/.test(CU), 'verifica: arrivi misurati con tutte le casse insieme');
         // import da REW: stessa fase relativa delle misure di RoomCurve

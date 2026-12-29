@@ -184,9 +184,9 @@ function spkWarn(){const b=$('#spkWarn');if(!b||!D)return;const p=curPreset(),no
 // ha lo stesso volume di prima, senza perdere niente; chi sta più in alto si ferma lì. Le calibrazioni salvate prima sottraggono il margine, com'erano
 // I ritocchi in meno (pareggio fra banchi, Livello, StanzaEQ) si tolgono dopo il volume massimo: prima, col volume a 0 dB, non facevano niente. Quelli in più non passano mai quel massimo
 // regolazioni del suono (StanzaEQ, di Mauro Ottonello): livelli con e senza correzione, mai durante una misura e mai sopra il volume massimo di sicurezza
-const stzTrim=()=>E.measuring||E.plain?0:window.RCStanza.trim(D.stz,!!D.dsp.on,D.vol,vmax());
+const stzTrim=()=>E.measuring||E.prova||E.plain?0:window.RCStanza.trim(D.stz,!!D.dsp.on,D.vol,vmax());
 // quanto possono alzare gli effetti accesi: anche questo è un volume massimo, così non serve nessun limitatore che schiacci la musica
-const stzTop=()=>E.measuring||E.plain||!D.dsp.on||!stzWin()?0:window.RCStanza.margin(D.stz);
+const stzTop=()=>E.measuring||E.prova||E.plain||!D.dsp.on||!stzWin()?0:window.RCStanza.margin(D.stz);
 const outVol=()=>{const t=stzTrim(),x=stzTop(),old=soundPreset().tetto!==true,r=slotTrim()+toneLvl(),v=D.vol,o=D.vol+abOff()+slotTrim()+toneLvl()-HR-spkHR();if(old&&!x)return t?o+t:o;
  const h=HR+x+(!old&&D.dsp.layout[0]==='2'?3.0103:0);if(old)return Math.min(o+t,-h);return(v>0?v-h:Math.min(v+Math.max(r,0)+Math.max(t,0),-h))+Math.min(r,0)+Math.min(t,0)+abOff()-spkHR()};
 function goDsp(){location.hash='#dsp'}
@@ -200,11 +200,34 @@ const lipMs=()=>clamp(Math.round(+D.lip||0),0,500);
 let lipT=null;
 function setLip(v){D.lip=clamp(Math.round(+v||0),0,500);save();renderLip();clearTimeout(lipT);lipT=setTimeout(()=>applyDSP(),200)}
 function renderLip(){const e=$('#lipIn'),z=$('#lipZero');if(e&&document.activeElement!==e&&e.value!==String(lipMs()))e.value=lipMs();if(z)z.hidden=!lipMs()}
+/* volume delle prove. Misura (rumore rosa e sweep), «Regola il volume», prova delle casse e verifica escono al volume delle prove scelto in Livelli, e basta: niente volume massimo
+   del banco o della scena, riserva, pareggi, volume o muto dell'ascolto (Mauro Ottonello: rifacendo la calibrazione il rumore di misura usciva basso, perché restavano quelli della
+   calibrazione di prima). Restano le protezioni: il tetto del segnale di prova, il volume massimo scelto in Opzioni e la correzione della cassa. Le impostazioni non si toccano mai:
+   finita o annullata la prova tutto torna com'era da solo, anche se il programma si chiude a metà.
+   E.testDb = livello più alto fra le casse. Il motore sta 6 dB sopra la prova e il segnale entra 6 dB più piano: se intanto suona altro audio, non può uscire a volume pieno */
+const PROVA_SU=6;
+const optCap=()=>{const v=D&&(D.volMaxDa==='scena'?D.volMaxOpz:D.volMax);return v!=null&&Number.isFinite(+v)?clamp(+v,-40,12):12};
+const inProva=()=>!!D&&((E.measuring&&viaVirt())||!!E.prova||!!E.verPure);
+const provaTop=()=>E.testDb==null?Math.min(0,D.vol,optCap()):Math.min(0,E.testDb+PROVA_SU);   // senza livello scelto (Analizzatore): il volume dell'ascolto, senza i limiti della calibrazione
+function provaIn(db){if(!E.inProva){E.inProva=true;E.muteWas=!!D.mute;E.volWas=D.vol;const m=E.running&&!E.testSig&&Date.now()-(E.provaFine||0)>2000&&E.m&&E.m.inp;if(m&&Math.max(...m)>.01)toast('C\'è altro audio acceso: mettilo in pausa durante la misura')}E.testDb=Number.isFinite(db)?Math.min(0,optCap(),db):null}
+function provaOut(){if(!inProva()&&E.inProva){E.inProva=false;E.testDb=null;E.provaFine=Date.now()}}
+let volOra=null;
 function engineVolume(){
- const bypass=E.measuring&&viaVirt();
- return {vol:bypass?Math.min(0,vmax(),D.vol,outVol()+spkHR())-spkHR():RAMP?outVol()+RAMP:outVol(),
-         mute:D.mute||(E.measuring&&!bypass)};
+ if(inProva()){
+  if(!D.mute)E.muteWas=false;   // il muto di prima non conta, quello premuto durante la prova sì. Lo stesso per il volume: abbassarlo abbassa anche la prova, alzarlo no
+  const giu=E.volWas==null?0:Math.min(0,D.vol-E.volWas),top=provaTop();
+  // verifica: passa anche dalla correzione, quindi il segnale più quello che la correzione alza non supera mai 0 dB
+  const v=E.verPure&&E.testDb!=null?Math.min(top,top-E.testDb-HR):top;
+  return {vol:v+giu-spkHR(),mute:!!D.mute&&!E.muteWas};
+ }
+ return {vol:RAMP?outVol()+RAMP:outVol(),mute:D.mute||E.measuring};
 }
+// cambio di volume e correzione insieme: chi sale aspetta che la correzione sia già cambiata, chi scende scende subito. Mai un colpo
+async function cambiaProva(){const {vol,mute}=engineVolume();if(mute||volOra!=null&&vol<=volOra)applyVol();else renderStatus();await applyDSP();applyVol()}
+function renderProva(){const e=$('#misInfo');if(!e)return;const on=!!E.running&&(E.measuring||E.prova||E.verPure);if(e.hidden!==!on)e.hidden=!on;if(!on)return;
+ const db=E.testDb==null?null:Math.round(E.testDb*10)/10,n=db==null?'':' · volume prove '+String(db).replace('-','−').replace('.',window.RC_LANG==='en'?'.':',')+' dB',
+  t=(E.verPure?(D.dsp.on?'Verifica con la correzione':'Verifica senza correzione'):E.prova?'Correzione spenta per la prova':'Correzione spenta per la misura')+n;
+ if(e.__t!==t){e.__t=t;e.innerHTML=`<b>${t}</b><small>Alla fine tornano banco, correzione, volume e muto di prima.</small>`}}
 // frequenza a cui sono stati calcolati i FIR di un banco (le calibrazioni vecchie non la salvavano: si prende quella delle misure)
 // Prima, per i banchi senza questo dato si guardavano le misure in memoria: cambiavano quando si apriva Calibra o si rimisurava
 // (anche a un'altra frequenza), e i filtri del banco venivano adattati di colpo da una frequenza sbagliata. Ora il dato si fissa
@@ -233,7 +256,7 @@ async function compile(){
   const layer=window.RCSpeakerEQ.apply(p,D.speakerEq,chList(),fs,E);
   if(D.dsp.on)p=layer.preset;HR+=layer.margin;
  }
- return window.RCStanza.apply(DSP.engineConfig(p,{spkB64,art:true,layout:D.dsp.layout,fs,dspOn:D.dsp.on,lip:E.measuring?0:lipMs(),...engineVolume(),firB64:fir?fir.map(a=>a?b64f(a):null):null,bypass:E.measuring&&viaVirt(),measuring:(E.measuring&&viaVirt())||!!E.verPure,   // il motore tiene fermo l'orologio (ClockReg in Engine.cs): gli arrivi delle casse restano veri
+ return window.RCStanza.apply(DSP.engineConfig(p,{spkB64,art:true,layout:D.dsp.layout,fs,dspOn:D.dsp.on,lip:E.measuring||inProva()?0:lipMs(),...engineVolume(),firB64:fir?fir.map(a=>a?b64f(a):null):null,bypass:(E.measuring&&viaVirt())||!!E.prova,measuring:(E.measuring&&viaVirt())||!!E.verPure,   // il motore tiene fermo l'orologio (ClockReg in Engine.cs): gli arrivi delle casse restano veri
   
   // misura di un sub in più: il segnale LFE va solo a lui, sull'uscita scelta in Calibra
   bypassSub:E.measSub||0,subOut:E.measSub&&D.calib.subs&&D.calib.subs.out?[[D.calib.subs.out[E.measSub-8],E.measSub]]:undefined}),E.plain?null:D.stz,{fs,windows:stzWin(),b64:b64f})}
@@ -325,7 +348,7 @@ X.on('volume-key',key=>{
 function showVolume(){
  if(D.volumeOsd===true&&E.running&&!E.measuring)X.showVolume?.(D.vol,!!D.mute,vmax());
 }
-function applyVol(){if(D.vol>vmax())D.vol=vmax();const lk=JSON.stringify(loudGains());if(lk!==loudKey){const first=!loudKey;loudKey=lk;if(!first){clearTimeout(loudT);loudT=setTimeout(()=>applyDSP(),300)}}const {vol,mute}=engineVolume();ENG({cmd:'volume',db:vol,mute});renderStatus()}
+function applyVol(){if(D.vol>vmax())D.vol=vmax();const lk=JSON.stringify(loudGains());if(lk!==loudKey){const first=!loudKey;loudKey=lk;if(!first){clearTimeout(loudT);loudT=setTimeout(()=>applyDSP(),300)}}const {vol,mute}=engineVolume();volOra=mute?null:vol;ENG({cmd:'volume',db:vol,mute});renderStatus()}
 
 /* ---------- Web Audio: solo per prove e misure ---------- */
 let AC=null,TC=null,TN=null,TB=null,tCh=-1,cyc=null,tSeq=0;
@@ -337,14 +360,17 @@ async function sinkCtx(ctx,name){const id=await sinkFor(name);if(id&&ctx.setSink
 function audio(){if(AC){AC.resume().catch(()=>{});return}
  try{AC=new AudioContext({latencyHint:'playback'});sinkCtx(AC,measSink())}catch(e){AC=null;toast('Audio del browser non disponibile')}}
 // La calibrazione misura gli altoparlanti senza correzione: durante la misura il motore resta muto
-function stopAll(){stopTest();E.measuring=true;applyVol();if(viaVirt())return applyDSP()}
-function measureEnd(){E.measuring=false;applyVol();if(viaVirt())applyDSP()}
+// db = livello più alto delle prove; senza, vale il volume dell'ascolto (Analizzatore)
+function stopAll(db){stopTest();provaIn(db);const gia=E.measuring;E.measuring=true;if(!viaVirt()){applyVol();return}if(gia){applyVol();return applyDSP()}return cambiaProva()}
+function measureEnd(){E.measuring=false;provaOut();applyVol();if(viaVirt())applyDSP()}
 function noiseBuf(ctx){const n=ctx.sampleRate*4,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,s=0;
  for(let i=0;i<n;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;const p=b0+b1+b2+b3+b4+b5+b6+w*.5362;b6=w*.115926;d[i]=p;s+=p*p}
  const k=Math.pow(10,-20/20)/Math.sqrt(s/n);for(let i=0;i<n;i++)d[i]*=k;return b}
-function stopTest(keepCyc){tSeq++;if(TN){try{TN.stop()}catch(e){}TN.disconnect();TN=null}if(!keepCyc&&E.testSig){E.testSig=false;applyDSP()}tCh=-1;if(!keepCyc){clearInterval(cyc);cyc=null}renderTest()}
-async function test(ch,keepCyc){stopTest(keepCyc);const my=tSeq;if(!E.testSig){E.testSig=true;applyDSP()}
+function stopTest(keepCyc){tSeq++;if(TN){try{TN.stop()}catch(e){}TN.disconnect();TN=null}if(!keepCyc&&E.testSig){E.testSig=false;if(E.prova){E.prova=false;provaOut();applyVol()}applyDSP()}tCh=-1;if(!keepCyc){clearInterval(cyc);cyc=null}renderTest()}
+// cassa = prova delle casse: senza correzione e al volume delle prove. Senza, il rumore passa dal DSP come un film (volume di riferimento)
+async function test(ch,keepCyc,cassa){stopTest(keepCyc);const my=tSeq;
  if(!E.running){toast('Prima avvia l\'audio (passo Collega)');return}
+ cassa=!!cassa&&!!window.__calProva;if(!E.testSig){E.testSig=true;if(cassa){provaIn(window.__calProva());E.prova=true;await cambiaProva();if(my!==tSeq)return}else applyDSP()}
  // la prova suona sulla scheda virtuale: passa dal DSP come un film
  if(!TC){TC=new AudioContext({latencyHint:'playback'});const ok=await sinkCtx(TC,D.eng.inName);if(!ok)toast('Non trovo la scheda virtuale nel browser: la prova esce sulla predefinita di Windows')}
  TC.resume().catch(()=>{});
@@ -353,7 +379,8 @@ async function test(ch,keepCyc){stopTest(keepCyc);const my=tSeq;if(!E.testSig){E
  const M=TC.createChannelMerger(n);M.connect(TC.destination);
  TB=TB&&TB.sampleRate===TC.sampleRate?TB:noiseBuf(TC);TN=TC.createBufferSource();TN.buffer=vb||TB;TN.loop=true;let x=TN;
  if(ch===3){const f=TC.createBiquadFilter();f.type='lowpass';f.frequency.value=120;TN.connect(f);x=f}
- x.connect(M,0,wch(TC,ch));TN.onended=()=>{try{M.disconnect()}catch(e){}};TN.start();tCh=ch;renderTest()}
+ let y=x;if(cassa){y=TC.createGain();y.gain.value=Math.pow(10,Math.min(5,window.__calProva(ch)+14-provaTop())/20);x.connect(y)}   // il rumore qui è a −20 dBFS, quello dei Livelli a −6: 14 dB in più per avere la stessa forza
+ y.connect(M,0,wch(TC,ch));TN.onended=()=>{try{M.disconnect()}catch(e){}};TN.start();tCh=ch;renderTest()}
 function renderTest(){window.RCProva&&window.RCProva.disegna()}   // tabella, risposte e spiegazione: prova-casse.js
 // due uscite ASIO scambiate dalla prova delle casse
 function swapOut(a,b){const m=asioMapNow().slice(),x=m[a];m[a]=m[b];m[b]=x;D.eng.asioMap=m;save();renderAsioMap();if(E.running)startEngine()}
@@ -681,7 +708,7 @@ function renderShell(){syncPreview();const sv=savedSlots(),cal=sv.length>0,xp=D.
   +(spkSet()?'<small class="wzpnote">Correzione della cassa accesa</small>':'');
  const put=(id,h)=>{const e=$(id);if(e&&e.__h!==h){e.__h=h;e.innerHTML=h}};const pr=!!(sn&&sn.solo);put('#shState',st);{const ss=$('#shState');if(ss)ss.hidden=pr}/* prima si sceglie l'impianto: fino ad allora niente «Avvia l'audio» */// a sinistra solo le pagine, in Semplice e in Esperto. Calibrazione e curva di ascolto si scelgono nella barra in alto di Volume, Analizzatore e DSP
  put('#volCurve',TRIAL?'':targetPicker(fp));{const e=$('#volCurve');e.hidden=!e.firstChild}window.RCStrada&&window.RCStrada.render();window.RCSchede&&window.RCSchede.apply()}
-function renderStatus(){if(!D)return;syncSlotKeys();syncVolumeKeys();renderAuto();renderShell();spkWarn();remotePush();queueMicrotask(()=>document.querySelectorAll('.top .info dd').forEach(d=>{if(d.id!=='iIn'&&d.id!=='iOut'&&d.title!==d.textContent)d.title=d.textContent}));if(location.hash==='#guida')renderChecklist();const p=curPreset(),r=E.running;
+function renderStatus(){if(!D)return;renderProva();syncSlotKeys();syncVolumeKeys();renderAuto();renderShell();spkWarn();remotePush();queueMicrotask(()=>document.querySelectorAll('.top .info dd').forEach(d=>{if(d.id!=='iIn'&&d.id!=='iOut'&&d.title!==d.textContent)d.title=d.textContent}));if(location.hash==='#guida')renderChecklist();const p=curPreset(),r=E.running;
  $('#iEng').textContent=!E.ready?'non pronto':r?'attivo':'fermo';
  {const s=r&&E.st||{},a=s.input?s.input.name:'—',o=s.output?s.output.name:'—';$('#iIn').textContent=shortDev(a);$('#iIn').title=a;$('#iOut').textContent=shortDev(o);$('#iOut').title=o}
  const pn=(PROFILES.find(x=>x[0]===D.profile)||PROFILES[0])[1];
@@ -700,7 +727,7 @@ function renderStatus(){if(!D)return;syncSlotKeys();syncVolumeKeys();renderAuto(
  document.body.classList.toggle('simple',D.ui!=='expert');if(curView()==='motore')inputFold();
  renderSum();window.RCCruscotto&&window.RCCruscotto.aggiorna();window.RCFascia&&window.RCFascia.aggiorna();renderScene();renderLip();window.RCProva&&window.RCProva.disegna();renderGuide();renderTones();renderVlc();window.__refBox&&window.__refBox();
  $('#onair').className='led'+(r?(D.dsp.on?' ok':''):'');
- const hc=hasCorr();$('#pSt').textContent=r?(E.measuring?'Misura in corso':hc&&D.dsp.on?'Audio attivo con correzione':'Audio attivo senza correzione'):'Audio fermo';
+ const hc=hasCorr();$('#pSt').textContent=r?(E.measuring||E.prova||E.verPure?E.verPure&&D.dsp.on?'Verifica in corso':'Correzione spenta per la misura':hc&&D.dsp.on?'Audio attivo con correzione':'Audio attivo senza correzione'):'Audio fermo';
  $('#pSub').textContent=r?(D.mute?'Muto':'Tutto l\'audio del PC passa dal DSP'):hc?'Avvialo per sentire la correzione':'Avvialo per sentire e per misurare';
  const fd=faderTxt();$('#bigVol').innerHTML=fd?`${fd}<small>${(D.vol>0?'+':'')+D.vol.toFixed(1)} dB</small>`:(D.vol>0?'+':'')+D.vol.toFixed(1)+' dB';$('#bigVol').classList.toggle('fdr',!!fd);
  $('#bMute').classList.toggle('on',D.mute);$('#bMute').textContent=D.mute?'Muto attivo':'Muto';
@@ -987,7 +1014,8 @@ async function richiama(s){
  const cambia=x.inId&&!cam&&x.inId!==D.eng.in,nuovo=cambia&&((E.devs||[]).find(d=>d.id===x.inId)||(E.devs||[]).find(d=>d.name===x.inName));
  if(cambia&&!nuovo)note=volumeText('L\'ingresso della scena non è collegato: resta quello di prima.','The scene\'s input is not connected: the previous one stays.','Der Eingang der Szene ist nicht angeschlossen: Der bisherige bleibt.');
  const piano=(x.mute===false&&era)||!!nuovo;if(piano)RAMP=-24;
- if(Number.isFinite(x.volMax))D.volMax=x.volMax;if(Number.isFinite(x.lip))D.lip=x.lip;
+ if(Number.isFinite(x.volMax)){if(D.volMaxDa!=='scena')D.volMaxOpz=D.volMax??null;D.volMax=x.volMax;D.volMaxDa='scena'}   // si ricorda quello scelto in Opzioni: le prove seguono solo quello
+ if(Number.isFinite(x.lip))D.lip=x.lip;
  setPreset(a.slot,'macro',true,a.settings);
  if(typeof x.mute==='boolean')D.mute=x.mute;D.vol=Math.min(vol0,vmax());syncListen();save();applyVol();
  if(x.curve){const p=curPreset();if((p.slotCurve?.key||'saved')!==x.curve){if(slotTargetAvailable(p))await selectSlotTarget(p,x.curve);else note=volumeText('La curva di ascolto non si può cambiare in questo banco.','The listening curve cannot be changed in this bank.','Die Hörkurve lässt sich auf diesem Platz nicht ändern.')}}
@@ -1092,9 +1120,9 @@ document.addEventListener('click',window.RCLavoro.su('a',async e=>{const b=e.tar
   case'g-end':D.guide.on=false;save();location.hash='sinottico';toast('Calibrazione finita. Prova «Audio senza correzione» a sinistra e scegli il profilo d\'ascolto');break;
   case'fix':{const v=b.dataset.v;if(v==='mode-shared'||v==='mode-excl'){D.eng.mode=v==='mode-shared'?'shared':'exclusive';D.eng.modeSet=true;E.err='';save();renderDevs();startEngine()}
    else if(v==='cpl')X.openSoundCpl();else if(v==='dev-ref'){E.err='';ENG({cmd:'devices'})}else if(v==='cal-mic')window.RCWz.goTo('mic');else if(v==='go-out')window.RCWz.goTo('out');else if(v==='restart'){E.err='';ENG({cmd:'devices'});setTimeout(()=>startEngine(),600)}else if(v==='rem-port'){D.remote={...(D.remote||{}),port:((D.remote&&D.remote.port)||8780)+1};save();remoteApply()}else if(v.startsWith('url:'))X.openUrl(v.slice(4));break}
-  case'tch':{const i=+b.dataset.i;if(i===tCh)stopTest();else test(i);break}
+  case'tch':{const i=+b.dataset.i;if(i===tCh)stopTest();else{clearInterval(cyc);cyc=null;if(!E.prova)stopTest();test(i,true,1)}break}
   case'tstop':stopTest();break;
-  case'tcyc':if(cyc){stopTest()}else{let i=0;const L=chList();test(L[0],true);cyc=setInterval(()=>{i=(i+1)%L.length;test(L[i],true)},2500);renderTest()}break;
+  case'tcyc':if(cyc){stopTest()}else{let i=0;const L=chList();if(!E.prova)stopTest();test(L[0],true,1);cyc=setInterval(()=>{i=(i+1)%L.length;test(L[i],true,1)},2500);renderTest()}break;
   case'url':X.openUrl(b.dataset.u);break;
   case'go-motore':location.hash='motore';break;
   case'cpl':X.openSoundCpl();break;
@@ -1154,7 +1182,7 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset&&t.dataset.stz){const k=t.dataset.stz;D.stz={...(D.stz||{}),[k]:+t.value};const o=t.nextElementSibling;if(o)o.textContent=window.RCStanza.text(k,+t.value);save();applyDSP();applyVol();return}
  if(t.dataset&&t.dataset.tone){const f=D.profile||'film';D.tone[f][t.dataset.tone]=+t.value;const o=t.nextElementSibling;if(o)o.textContent=(+t.value>0?'+':'')+(+t.value).toFixed(1)+' dB';save();applyDSP()}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.id==='sVolMax'){D.volMax=clamp(t.value===''?12:+t.value,-40,12);save();applyVol();toast('Volume massimo: '+D.volMax+' dB');return}
+ if(t.id==='sVolMax'){D.volMax=clamp(t.value===''?12:+t.value,-40,12);delete D.volMaxDa;delete D.volMaxOpz;save();applyVol();toast('Volume massimo: '+D.volMax+' dB');return}
  if(t.id==='sPreview'){D.targetPreview=t.checked;save();syncPreview(true);return}
  if(t.id==='sAbMatch'){D.abMatch=t.checked;save();applyVol();applyDSP();return}
  if(t.id==='slotSel'){setPreset(t.value,'barra in alto');renderStatus();return}
@@ -1237,7 +1265,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(k==='m'||k==='M')cl('[data-a="mute"]');else if(k==='b'||k==='B')cl('#bAB');else if(k==='+'||k==='=')cl('[data-a="v-up"]');else if(k==='-'||k==='_')cl('[data-a="v-dn"]');
  else if(k==='s'||k==='S')cl('.swapb');else if(k==='1'||k==='2'||k==='3')cl(`.top [data-a="prof"][data-v="${['film','music','night'][+k-1]}"]`)});
 
-window.__app={renderScene,asioMapNow,shortDev,swapOut,testCh:()=>tCh,testCyc:()=>!!cyc,calNm,bankNm,goDsp,guideTxt,setTrial,get trial(){return TRIAL},plainPreset,loadFirOf,autoCheck,tryAuto,get SPK(){return SPK},spkOn,spkSet,spkKey,spkHR,spkFirs,spkWarn,saveSpk,setSpk,hasCorr,startCorr,camPick,get CAMDEV(){return CAMDEV},get HR(){return HR},news,startEngine,renderDevs,savedSlots,slotTrim,outVol,explain,errHtml,guideOn,test,stopTest,profiled,applyVol,camMode,viaVirt,get PLAT(){return PLAT},wch,chList,LAYOUTS,get AC(){return AC},get D(){return D},get E(){return E},sinkCtx,save,listenSnapshot,syncListen,restoreListen,bassCoordOf,syncBassCoord,restoreBassCoord,calChoiceOf,syncCalChoice,restoreCalChoice,ev,toast,esc,$,$$,uid,clamp,LBL,audio,applyDSP,curPreset,setPreset,saveFir,loadFir,FIRS,X,
+window.__app={provaIn,provaOut,provaTop,optCap,cambiaProva,renderScene,asioMapNow,shortDev,swapOut,testCh:()=>tCh,testCyc:()=>!!cyc,calNm,bankNm,goDsp,guideTxt,setTrial,get trial(){return TRIAL},plainPreset,loadFirOf,autoCheck,tryAuto,get SPK(){return SPK},spkOn,spkSet,spkKey,spkHR,spkFirs,spkWarn,saveSpk,setSpk,hasCorr,startCorr,camPick,get CAMDEV(){return CAMDEV},get HR(){return HR},news,startEngine,renderDevs,savedSlots,slotTrim,outVol,explain,errHtml,guideOn,test,stopTest,profiled,applyVol,camMode,viaVirt,get PLAT(){return PLAT},wch,chList,LAYOUTS,get AC(){return AC},get D(){return D},get E(){return E},sinkCtx,save,listenSnapshot,syncListen,restoreListen,bassCoordOf,syncBassCoord,restoreBassCoord,calChoiceOf,syncCalChoice,restoreCalChoice,ev,toast,esc,$,$$,uid,clamp,LBL,audio,applyDSP,curPreset,setPreset,saveFir,loadFir,FIRS,X,
  engineVolume,stopAll,measureEnd,renderStatus,renderTest,buildMeters:()=>{}};
 
 {const tp=$('.top'),vm=$('#v-sinottico');if(tp&&vm){tp.classList.add('listen');vm.prepend(tp)}}

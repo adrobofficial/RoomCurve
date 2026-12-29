@@ -99,6 +99,8 @@ html:not(.light)[data-arg] :is(input,select,textarea){--bg:#131924}html.light[da
 /* finestra bassa: Prima e Dopo su una riga, così le scelte sotto si vedono senza scorrere */
 @media(min-width:1101px) and (max-height:870px){.resg .resab .resb{flex-direction:row;gap:12px;padding:3px 8px!important}.cornice .resg .resab .resb b{font-size:26px!important}.resl .resn{margin:4px 2px!important}.resl .tipo{margin-top:6px}}
 .tipo.mini{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 10px;padding:8px 14px;background:var(--p);border:1px solid var(--ln2,var(--ln))}.tipo.mini .tipl{display:flex;flex-wrap:wrap;margin:0;width:max-content;max-width:100%}.tipo.mini .wzline{flex:1 1 320px;margin:0}
+/* mentre si misura o si prova: la correzione è spenta, e con che volume escono le prove */
+.misinfo{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin:0 0 10px;padding:8px 14px;background:var(--sel,#1b4a56);color:#fff;border:1px solid var(--selb,#2f7384)}.misinfo[hidden]{display:none}.misinfo b{font-size:15px;font-weight:600}.misinfo small{font-size:13px;opacity:.9}
 .mbx{color:#f2c14e}body.light .mbx,html.light .mbx{color:#7a4f00}
 #cMsg.grave{color:var(--red);font-weight:600;font-size:16px;line-height:1.4}
 /* novità lunghe: il titolo restava sotto la barra in alto */
