@@ -3,6 +3,28 @@
 All releases in one place, newest first. Full notes (English and Italian) are on the
 [Releases page](https://github.com/orlandinialle12/RoomCurve/releases).
 
+## 3.23.1 — in preparazione / in preparation
+
+**Italiano**
+
+- **Il tipo di correzione è sempre in vista** (segnalato da Mauro Ottonello). Al passo Ascolta, prima di Salva, scegli Equalizzatore, FIR fase minima (consigliata) o FIR fase mista: sotto ognuno una frase dice cosa fa, quando usarlo e quanto ritardo aggiunge. Subito sotto ci sono curva, aumento massimo 6, 9 o 12 dB, bassi e profilo. Cambiando una scelta, grafico, voto, bassi e volume massimo si rifanno subito sulle stesse misure. Anche «Vai lì» dell'Aiuto porta qui.
+- **Rifare una calibrazione: il rumore di misura esce al volume giusto** (segnalato da Mauro Ottonello). Dopo una calibrazione il segnale usciva più basso, anche di 6, 9 o 12 dB, perché restava il volume massimo di quella di prima, pure con la correzione spenta. Ora rumore rosa, sweep, «Regola il volume», prova delle casse e verifica escono al volume delle prove, e una scritta lo dice. Finita o annullata la misura tornano banco, correzione, volume, muto e ritardo di prima. La prima volta il volume delle prove parte dalla forza che avevi: se è basso, premi «Regola il volume».
+- **Importare un file .txt di filtri non blocca più il programma** (segnalato da Mauro Ottonello, correzione di Stefano Barucchi). Il riquadro compare con i suoi pulsanti e la lista nel DSP si aggiorna subito.
+- **Inglese e tedesco completi**. «Incroci» e altre scritte erano rimaste in italiano, e in tedesco alcune erano in inglese.
+- **Piccole correzioni**. In «Livelli, ritardi e consigli» sono andate via cinque schede che lì non facevano niente. «Regola il volume» funziona anche dopo una misura annullata.
+- **Calibrazioni salvate**: filtri, livelli e ritardi restano identici se non tocchi niente. Non serve rifare la misura.
+- **Provata al computer**: prove automatiche e simulazioni. Con casse, schede e microfoni veri è ancora da provare: dicci come va da te.
+
+**English**
+
+- **The correction type is always in view** (reported by Mauro Ottonello). In the Listen step, before Save, choose Equaliser, Minimum-phase FIR (recommended) or Mixed-phase FIR: below each one a sentence says what it does, when to use it and how much delay it adds. Right below are curve, maximum boost of 6, 9 or 12 dB, bass and profile. When you change a choice, graph, score, bass and maximum volume are worked out again at once on the same measurements. “Go there” in Help leads here too.
+- **Calibrating again: the measurement noise plays at the right volume** (reported by Mauro Ottonello). After a calibration the signal came out quieter, even by 6, 9 or 12 dB, because the maximum volume of the previous one was still applied, even with the correction off. Now pink noise, sweep, “Set the volume”, speaker test and check play at the test volume, and a line says so. When the measurement ends or is cancelled, the previous bank, correction, volume, mute and delay come back. The first time, the test volume starts from the strength you had: if it is low, press “Set the volume”.
+- **Importing a .txt filter file no longer freezes the program** (reported by Mauro Ottonello, fixed by Stefano Barucchi). The box appears with its buttons and the list in the DSP updates at once.
+- **English and German complete**. “Crossovers” and other texts were still in Italian, and some German texts were in English.
+- **Small fixes**. Five tabs that did nothing are gone from “Levels, delays and advice”. “Set the volume” works after a cancelled measurement too.
+- **Saved calibrations**: filters, levels and delays stay identical if you do not touch anything. There is no need to measure again.
+- **Tested on the computer**: automatic tests and simulations. It is still to be tried with real speakers, sound cards and microphones: tell us how it goes at your place.
+
 ## 3.23.0 — 2026-12-29
 
 **Italiano**

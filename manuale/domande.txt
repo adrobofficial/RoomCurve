@@ -173,9 +173,9 @@ it: Che cos'è il voto della stanza?; il voto è basso; come leggo il punteggio;
 en: What is the room rating?; the score is low; how do I read the score; my room has a low rating
 de: Was ist die Raumnote?; die Note ist niedrig; wie lese ich die Bewertung
 > Di serie RoomCurve usa il FIR
-it: Quale tipo di correzione scelgo?; fase mista o fase minima; che filtri usa
-en: Which type of correction should I choose?; mixed phase or minimum phase; which filters does it use
-de: Welche Art der Korrektur soll ich wählen?; Mischphase oder Minimalphase; welche Filter nutzt es
+it: Quale tipo di correzione scelgo?; fase mista o fase minima; che filtri usa; dove scelgo il FIR; non trovo la selezione FIR; dove si cambia il tipo di correzione; passare da equalizzatore a FIR
+en: Which type of correction should I choose?; mixed phase or minimum phase; which filters does it use; where do I choose the FIR; I cannot find the FIR selection; where do I change the correction type; switch from equalizer to FIR
+de: Welche Art der Korrektur soll ich wählen?; Mischphase oder Minimalphase; welche Filter nutzt es; wo wähle ich FIR; ich finde die FIR-Auswahl nicht; wo ändere ich die Art der Korrektur; vom Equalizer zu FIR wechseln
 > FIR a fase minima
 it: Quale correzione per i giochi, senza ritardo?; meno latenza per giocare
 en: Which correction for games, without delay?; less latency for gaming
@@ -561,3 +561,7 @@ de: Wie benutze ich den Grundriss?; Grundriss von oben; Lautsprecher auf der Zei
 it: Come controllo che ogni cassa sia al posto giusto?; prova delle casse; cavi scambiati; una cassa collegata all'uscita sbagliata; la voce dice sinistra ma suona a destra; una cassa alla volta
 en: How do I check that each speaker is in the right place?; speaker test; swapped cables; left and right are reversed; a speaker connected to the wrong output; the voice says left but it plays on the right; one speaker at a time
 de: Wie prüfe ich, ob jeder Lautsprecher richtig angeschlossen ist?; Lautsprechertest; vertauschte Kabel; links und rechts vertauscht; ein Lautsprecher am falschen Ausgang; die Stimme sagt links, aber es spielt rechts; ein Lautsprecher nach dem anderen; Kanal aus
+> Rifare una calibrazione
+it: Devo spegnere la correzione prima di rifare la calibrazione?; il rumore di misura è basso; rifacendo la calibrazione il rumore esce piano; il segnale di prova è basso dopo una calibrazione; misurare di nuovo con una calibrazione attiva
+en: Do I have to turn the correction off before calibrating again?; the measurement noise is quiet; calibrating again the noise is low; the test signal is low after a calibration; measure again with a calibration active
+de: Muss ich die Korrektur ausschalten, bevor ich neu kalibriere?; das Messrauschen ist leise; beim neuen Kalibrieren ist das Rauschen leise; das Testsignal ist nach einer Kalibrierung zu leise; neu messen mit aktiver Kalibrierung

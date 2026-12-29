@@ -88,6 +88,7 @@ jobs:
           node test/ui-passi.js
           node test/ui-veloce.js
           node test/ui-canale.js
+          node test/ui-ascolta.js
           node test/ui-lingue.js
           node test/ui-importa.js
           node test/ui-prove.js
