@@ -18,7 +18,7 @@ $('#nav').innerHTML=`<div class="shbrand"><div class="wzlogo"><img src="icon.png
 
 /* ---------- dati ---------- */
 const DEF={stz:null,slotKeys:false,volumeOsd:false,vol:0,balance:0,lip:0,volMax:6,abMatch:true,loud:false,loudRef:0,remote:{on:false,key:'',port:8780},mute:false,auto:true,ui:'',profile:'film',autoProf:true,tone:null,guide:{on:true},eng:{kind:'',in:'',out:'',inName:'',outName:'',mode:'exclusive',asio:''},
- cam:{path:'',backend:'',capture:'',playback:'',inCh:8,outCh:8,rate:48000,inOrder:'wav',outOrder:'wav',port:1234,chunk:1024,makeDefault:true},
+ cam:{path:'',backend:'',capture:'',playback:'',inCh:8,outCh:8,rate:48000,inOrder:'wav',outOrder:'wav',port:1234,chunk:1024,makeDefault:true,bridge:false},
  dsp:{on:true,layout:'5.1',cur:'',presets:[]},proc:{type:'none'},
  calib:{target:'music',custom:[{f:20,db:3},{f:200,db:0},{f:2000,db:0},{f:20000,db:-4}],fmin:20,fmax:20000,maxBoost:3,mode:'peq',subOffset:10,positions:5,mic:null,firstWeight:2}};
 function merge(d){d=d||{};const o={...DEF,...d};for(const k of ['eng','cam','dsp','calib','guide'])o[k]={...DEF[k],...(d[k]||{})};o.proc={type:'none'};
@@ -480,6 +480,7 @@ function renderCam(){const b=$('#camBox');if(!b||!camMode())return;const c=D.cam
   <details class="inmore" id="camMore"${xpo||more?' open':''}><summary>Canali, frequenza e programma CamillaDSP</summary><div class="row" style="margin:6px 0 0"><label class="chk" style="margin:0;white-space:nowrap">Canali ingresso <select id="cInCh">${[2,6,8].map(n=>`<option${n==(c.inCh||8)?' selected':''}>${n}</option>`).join('')}</select></label><label class="chk" style="margin:0;white-space:nowrap">Canali uscita <select id="cOutCh">${[2,6,8].map(n=>`<option${n==c.outCh?' selected':''}>${n}</option>`).join('')}</select></label>
   <label class="chk" style="margin:0;white-space:nowrap">Frequenza <select id="cRate">${[44100,48000,96000].map(n=>`<option value="${n}"${n==c.rate?' selected':''}>${n/1000} kHz</option>`).join('')}</select></label>
   <label class="chk" style="margin:0;white-space:nowrap">Ordine canali <select id="cOrd"${c.backend==='Pulse'?' disabled title="Con PulseAudio e PipeWire l\'ordine è automatico"':''}><option value="wav"${c.outOrder==='wav'?' selected':''}>standard (L R C LFE …)</option><option value="alsa"${c.outOrder==='alsa'?' selected':''}>ALSA hw (L R Ls Rs C LFE)</option></select></label></div>
+  <label class="chk adv" style="margin:6px 0 0"><input type="checkbox" id="cBridge"${c.bridge?' checked':''}> <span>Ingresso Toslink: blocchi da 1024 (meno ritardo, possibili interruzioni)</span></label>
   <label class="lbl" for="cPath">Programma camilladsp (versione 4, consigliata 4.1.3)</label>
   <div class="row" style="margin:0"><input id="cPath" value="${esc(c.path)}" placeholder="cercato da solo (PATH, cartella home…)" style="flex:1;min-width:200px"><button data-a="cam-pick">Scegli…</button><button data-a="url" data-u="https://github.com/HEnquist/camilladsp/releases/tag/v4.1.3">Scarica</button></div>
   <div class="row" style="margin:6px 0 0"><button data-a="cam-yml">Esporta per CamillaDSP (.yml)</button></div></details>
@@ -1163,6 +1164,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='eProfSlot'){D.profSlotOn=t.checked;D.profSlot=D.profSlot||{};if(t.checked)D.profSlot[D.profile||'film']=D.dsp.cur;save();renderTones();toast(t.checked?'Ora ogni profilo ricorda il suo banco':'Profili e slot non più legati');return}
  if(t.id==='eAutoProf'){D.autoProf=t.checked;AP.kind='';save();toast(t.checked?'Profilo automatico acceso':'Profilo automatico spento');return}
  if(t.id==='eKind'){if(E.running)stopEngine();D.eng.kind=t.value;E.running=false;E.ready=false;E.autoTried=true;if(camMode())camDefaults();save();renderEngKind();ENG({cmd:'devices'});renderStatus();return}
+ if(t.id==='cBridge'){D.cam.bridge=t.checked;save();renderCam();if(E.running)startEngine();return}
  if(/^c(Be|Cap|Play|InCh|OutCh|Rate|Ord|Path)$/.test(t.id)){const c=D.cam;
   if(t.id==='cBe'){c.backend=t.value;const P=window.CinemaCamilla.PRESETS,pr=t.value==='Alsa'?P['linux-alsa']:t.value==='CoreAudio'?P.mac:t.value==='Wasapi'?P.win:P.linux;c.capture=pr.capture.device;c.playback='';c.inOrder=pr.inOrder;c.outOrder=pr.outOrder;CAMDEV=null}
   else if(t.id==='cCap'){c.capture=t.value;const d=(CAMDEV&&CAMDEV.capture||[]).find(x=>x.id===t.value);if(d&&d.ch)c.inCh=d.ch>=8?8:d.ch>=6?6:2}else if(t.id==='cPlay'){c.playback=t.value;const d=(CAMDEV&&CAMDEV.playback||[]).find(x=>x.id===t.value);if(d&&d.ch)c.outCh=d.ch>=8?8:d.ch>=6?6:2}
