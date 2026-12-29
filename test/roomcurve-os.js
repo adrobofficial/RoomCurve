@@ -12,6 +12,8 @@ const read = (...p) => fs.readFileSync(path.join(root, ...p), 'utf8');
 const spdifWatcher = path.join(root, 'ansible/roles/roomcurve_spdif/files/spdif_watcher.py');
 const spdifPy = spawnSync('python3', ['-c', `
 import importlib.util
+import os
+import tempfile
 spec = importlib.util.spec_from_file_location('w', ${JSON.stringify(spdifWatcher)})
 w = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(w)
@@ -84,6 +86,29 @@ assert '-device roomcurve' in pcm_s
 assert not hasattr(w, 'switch_camilladsp_config')
 assert w.parse_capture_controls('A=B; C = D ; bad') == [('A', 'B'), ('C', 'D')]
 assert any('IEC958' in k or 'IEC958' in v for k, v in w.DEFAULT_CAPTURE_CONTROLS)
+
+# Auto-detection finds the capture card by USB vid:pid and keeps explicit overrides.
+with tempfile.TemporaryDirectory() as td:
+    sound = os.path.join(td, 'sound')
+    usb_dev = os.path.join(td, 'devices', 'usb1', '1-1.2')
+    usb_if = os.path.join(usb_dev, '1-1.2:1.0')
+    os.makedirs(sound)
+    os.makedirs(usb_if)
+    os.makedirs(os.path.join(sound, 'card0'))
+    open(os.path.join(sound, 'card0', 'id'), 'w').write('Codec')
+    open(os.path.join(sound, 'card0', 'device'), 'w').close()
+    open(os.path.join(sound, 'pcmC0D0c'), 'w').close()
+    os.makedirs(os.path.join(sound, 'card1'))
+    open(os.path.join(sound, 'card1', 'id'), 'w').write('ICUSBAUDIO7D')
+    os.symlink(usb_if, os.path.join(sound, 'card1', 'device'))
+    open(os.path.join(sound, 'pcmC1D0c'), 'w').close()
+    open(os.path.join(usb_dev, 'idVendor'), 'w').write('0d8c\\n')
+    open(os.path.join(usb_dev, 'idProduct'), 'w').write('0102\\n')
+    assert w.detect_capture_device(['0d8c:0102'], sound) == 'hw:CARD=ICUSBAUDIO7D,DEV=0'
+    assert w.detect_capture_device(['ffff:ffff'], sound) is None
+    assert w.resolve_capture_device('hw:CARD=Custom,DEV=0', ['0d8c:0102'], sound) == 'hw:CARD=Custom,DEV=0'
+    assert w.resolve_capture_device('auto', ['0d8c:0102'], sound) == 'hw:CARD=ICUSBAUDIO7D,DEV=0'
+    assert w.resolve_capture_device('', ['0d8c:0102'], sound) == 'hw:CARD=ICUSBAUDIO7D,DEV=0'
 print('ok')
 `], { encoding: 'utf8' });
 if (spdifPy.error && spdifPy.error.code === 'ENOENT') {
@@ -100,7 +125,11 @@ assert.match(spdifTasks, /spdif_watcher\.py/);
 assert.doesNotMatch(spdifTasks, /CamillaDSP|SetConfigFilePath/, 'S/PDIF bridge does not drive CamillaDSP directly');
 assert.match(read('ansible', 'roles', 'roomcurve_spdif', 'defaults', 'main.yml'), /roomcurve_spdif_extra_usb_ids/);
 assert.match(read('ansible', 'roles', 'roomcurve_spdif', 'defaults', 'main.yml'), /roomcurve_spdif_capture_controls/);
-assert.match(read('ansible', 'roles', 'roomcurve_spdif', 'templates', 'roomcurve-spdif-watcher.service.j2'), /SPDIF_CAPTURE_CONTROLS/);
+assert.match(read('ansible', 'roles', 'roomcurve_spdif', 'defaults', 'main.yml'), /roomcurve_spdif_capture_device:\s*"?auto"?/);
+assert.match(read('ansible', 'group_vars', 'all.yml.example'), /roomcurve_spdif_capture_device:\s*"?auto"?/);
+const spdifUnit = read('ansible', 'roles', 'roomcurve_spdif', 'templates', 'roomcurve-spdif-watcher.service.j2');
+assert.match(spdifUnit, /SPDIF_CAPTURE_CONTROLS/);
+assert.match(spdifUnit, /SPDIF_USB_IDS/);
 
 const site = read('ansible', 'site.yml');
 const receiversPlay = read('ansible', 'receivers.yml');

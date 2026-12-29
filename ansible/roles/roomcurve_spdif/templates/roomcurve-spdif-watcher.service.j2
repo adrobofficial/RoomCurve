@@ -1,3 +1,4 @@
+{% set spdif_usb_ids = [roomcurve_spdif_usb_vendor_id ~ ':' ~ roomcurve_spdif_usb_product_id] + (roomcurve_spdif_extra_usb_ids | default([])) %}
 [Unit]
 Description=RoomCurve USB Toslink DAC input bridge
 Wants=pipewire-pulse.socket
@@ -6,6 +7,7 @@ After=pipewire-pulse.socket roomcurve-server.service
 [Service]
 Type=simple
 Environment="CAPTURE_DEV={{ roomcurve_spdif_capture_device }}"
+Environment="SPDIF_USB_IDS={{ spdif_usb_ids | join(',') }}"
 Environment="SPDIF_SINK={{ roomcurve_spdif_sink }}"
 Environment="PULSE_SINK={{ roomcurve_spdif_sink }}"
 Environment="SPDIF_SAMPLE_RATE={{ roomcurve_spdif_sample_rate | int }}"

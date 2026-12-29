@@ -19,7 +19,12 @@ from typing import Optional
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 log = logging.getLogger("roomcurve-spdif")
 
-CAPTURE_DEV = os.getenv("CAPTURE_DEV", "hw:CARD=Device,DEV=0")
+CAPTURE_DEV = os.getenv("CAPTURE_DEV", "auto").strip()
+USB_IDS = [
+    item.strip().lower()
+    for item in os.getenv("SPDIF_USB_IDS", "0d8c:0102").split(",")
+    if item.strip()
+]
 SINK = os.getenv("SPDIF_SINK", os.getenv("PULSE_SINK", "roomcurve"))
 SAMPLE_RATE = int(os.getenv("SPDIF_SAMPLE_RATE", "48000"))
 CHUNK_FRAMES = int(os.getenv("SPDIF_CHUNK_FRAMES", "1024"))
@@ -109,7 +114,72 @@ class ModeDetector:
         return self.mode, hold
 
 
-def select_iec958_input() -> None:
+def _usb_id_for_card(card_device: str) -> Optional[str]:
+    """Return the USB vid:pid of an ALSA card, or None for non-USB cards."""
+    path = os.path.realpath(card_device)
+    while path and path != os.path.dirname(path):
+        vid_path = os.path.join(path, "idVendor")
+        pid_path = os.path.join(path, "idProduct")
+        try:
+            with open(vid_path, encoding="utf-8") as f:
+                vid = f.read().strip().lower()
+            with open(pid_path, encoding="utf-8") as f:
+                pid = f.read().strip().lower()
+            if vid and pid:
+                return f"{vid}:{pid}"
+        except OSError:
+            pass
+        path = os.path.dirname(path)
+    return None
+
+
+def detect_capture_device(usb_ids=None, sound_root: str = "/sys/class/sound") -> Optional[str]:
+    """Find the ALSA capture card matching one of the configured USB IDs."""
+    wanted = {item.strip().lower() for item in (USB_IDS if usb_ids is None else usb_ids) if item.strip()}
+    if not wanted:
+        return None
+    try:
+        entries = os.listdir(sound_root)
+    except OSError:
+        return None
+
+    capture_devices: dict = {}
+    for name in entries:
+        match = re.fullmatch(r"pcmC(\d+)D(\d+)c", name)
+        if match:
+            card_no = int(match.group(1))
+            dev_no = int(match.group(2))
+            capture_devices.setdefault(card_no, []).append(dev_no)
+
+    for card_no in sorted(capture_devices):
+        card_dir = os.path.join(sound_root, f"card{card_no}")
+        try:
+            with open(os.path.join(card_dir, "id"), encoding="utf-8") as f:
+                card_id = f.read().strip()
+        except OSError:
+            continue
+        if not card_id:
+            continue
+        usb_id = _usb_id_for_card(os.path.join(card_dir, "device"))
+        if usb_id in wanted:
+            dev_no = min(capture_devices[card_no])
+            return f"hw:CARD={card_id},DEV={dev_no}"
+    return None
+
+
+def resolve_capture_device(
+    configured: Optional[str] = None,
+    usb_ids=None,
+    sound_root: str = "/sys/class/sound",
+) -> Optional[str]:
+    """Return the explicit CAPTURE_DEV, or auto-detect the configured USB card."""
+    value = (CAPTURE_DEV if configured is None else configured).strip()
+    if value and value.lower() != "auto":
+        return value
+    return detect_capture_device(usb_ids, sound_root)
+
+
+def select_iec958_input(device: str = "") -> None:
     """Select the card's S/PDIF capture input before recording.
 
     Some USB Toslink DACs (CM6206/CM106-class) default the capture source to the analog microphone, so
@@ -117,11 +187,12 @@ def select_iec958_input() -> None:
     Other S/PDIF cards may use another control name or none: override
     SPDIF_CAPTURE_CONTROLS (name=value;name=value) and ignore mixer errors.
     """
-    m = re.search(r"CARD=([^,]+)", CAPTURE_DEV)
+    device = device or CAPTURE_DEV
+    m = re.search(r"CARD=([^,]+)", device)
     if m:
         card = m.group(1)
     else:
-        n = re.match(r"^(?:hw|plughw|iec958|default):(\d+)(?:,|$)", CAPTURE_DEV)
+        n = re.match(r"^(?:hw|plughw|iec958|default):(\d+)(?:,|$)", device)
         if not n:
             return
         card = n.group(1)
@@ -240,10 +311,18 @@ def main() -> int:
     signal.signal(signal.SIGTERM, handle_sig)
     signal.signal(signal.SIGINT, handle_sig)
 
-    select_iec958_input()
+    capture_dev = resolve_capture_device()
+    if not capture_dev:
+        log.error(
+            "No S/PDIF capture card found for USB IDs %s; connect the adapter or set CAPTURE_DEV / "
+            "roomcurve_spdif_capture_device (retrying)",
+            ",".join(USB_IDS) or "(empty)",
+        )
+        return 1
+    select_iec958_input(capture_dev)
     capture_cmd = [
         "arecord", "-q",
-        "-D", CAPTURE_DEV,
+        "-D", capture_dev,
         "-f", "S16_LE",
         "-r", str(SAMPLE_RATE),
         "-c", "2",
@@ -251,7 +330,7 @@ def main() -> int:
         "-B", "1000000",
         "-t", "raw",
     ]
-    log.info("Capturing S/PDIF input %s at %d Hz", CAPTURE_DEV, SAMPLE_RATE)
+    log.info("Capturing S/PDIF input %s at %d Hz", capture_dev, SAMPLE_RATE)
     capture_proc = subprocess.Popen(capture_cmd, stdout=subprocess.PIPE)
 
     current_mode: Optional[str] = None

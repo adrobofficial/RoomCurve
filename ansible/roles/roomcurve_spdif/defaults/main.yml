@@ -12,9 +12,12 @@ roomcurve_spdif_packages:
   - udev
 
 # USB Toslink DAC capture device (CM6202/CM6206/CM106-class or another card
-# exposing raw IEC61937 capture). Check `arecord -l` on the target and override
-# this in group_vars if the ALSA card id is not "Device".
-roomcurve_spdif_capture_device: "hw:CARD=Device,DEV=0"
+# exposing raw IEC61937 capture). "auto" finds the ALSA capture card whose USB
+# vendor/product ID matches roomcurve_spdif_usb_vendor_id/product_id (or
+# roomcurve_spdif_extra_usb_ids). To override, find the card id with
+# `arecord -l` and set an explicit ALSA name such as
+# "hw:CARD=ICUSBAUDIO7D,DEV=0".
+roomcurve_spdif_capture_device: "auto"
 roomcurve_spdif_sink: roomcurve
 roomcurve_spdif_sample_rate: 48000
 roomcurve_spdif_chunk_frames: 1024
