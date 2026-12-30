@@ -114,9 +114,17 @@
     - g_ipod_gadget.ko
   when: not ansible_check_mode
   notify:
-    - Rebuild module dependencies
     - Reload iPod gadget modules
     - Restart RoomCurve iPod output
+
+# Run depmod unconditionally (not only when a .ko file changed): the module
+# index may be stale from an earlier failed run or a kernel package update,
+# and ExecStartPre's modprobe cannot find the modules without it.
+- name: Rebuild the kernel module dependency index
+  ansible.builtin.command:
+    cmd: depmod -a
+  changed_when: false
+  when: not ansible_check_mode
 
 - name: Copy the .ko files next to the daemon (for insmod fallback)
   ansible.builtin.copy:
@@ -158,15 +166,18 @@
   changed_when: false
   when: not ansible_check_mode
 
+# Flush the reload/restart handlers before starting: on a fresh install the
+# service must not be started until the new modules are installed and depmod
+# has indexed them, and an existing service must unload the old modules first.
+- name: Apply pending iPod output changes
+  ansible.builtin.meta: flush_handlers
+
 - name: Enable and start the iPod output
   ansible.builtin.systemd_service:
     name: roomcurve-ipod.service
     enabled: true
     state: started
   when: not ansible_check_mode
-
-- name: Apply pending iPod output changes
-  ansible.builtin.meta: flush_handlers
 
 - name: Check the iPod output service
   ansible.builtin.command:
