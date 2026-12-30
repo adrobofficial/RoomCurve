@@ -583,10 +583,10 @@ function fmtMs(t){return(t>=0?'in ritardo di ':'in anticipo di ')+Math.abs(t).to
 // controlli automatici dalle misure: centrale, surround e posteriori rispetto alle frontali, e subwoofer. Una riga per cassa, in parole semplici:
 // [cassa, com'è, cosa fare, stato]. Un solo «Salta» per tutto il controllo (phSkip B e C insieme; i vecchi «Salta» di una cassa sola restano validi)
 function ctlRows(){const c=C(),ks=chans(),ph=c.phSkip||{},fr=R&&R.front||[],ms=v=>Math.abs(v).toFixed(Math.abs(v)<1?2:1).replace('.',',')+' ms',lrOpp=!!R&&(R.pol||[]).some(q=>q.k===0&&q.k2===1),L=[],nm=k=>NAMES[k].replace(/ \(.*\)/,''),gir=R&&R.girate||[],lrSure=!!R&&(R.pol||[]).some(q=>q.k===0&&q.k2===1&&q.sure),
-  DUBBIA='dalle misure non si capisce se è collegata al contrario.',DOPO=M&&(M.positions||[]).filter(Boolean).length<3?'Servono almeno 3 punti per dirlo.':'Controlla una volta i fili + e −.',
-  giraB=(k,t)=>` <button class="sm" data-c="polfix" data-k="${k}">${t}</button>`,rimettiS='Se sistemi i fili + e −, premi «Rimetti com\'era» e rimisura il punto 1.',rimettiD='Con il controllo nuovo non è sicuro che fosse collegata al contrario. Premi «Rimetti com\'era», salva e riascolta.',dub=k=>(R.dubbie||[]).includes(k),rimetti=k=>dub(k)?rimettiD:rimettiS;
+  DUBBIA='dalle misure non si capisce se è collegata al contrario.',POCHI=!!M&&(M.positions||[]).filter(Boolean).length<3,DOPO=POCHI?'Servono almeno 3 punti per dirlo.':'Controlla una volta i fili + e −.',
+  giraB=(k,t)=>` <button class="sm" data-c="polfix" data-k="${k}">${t}</button>`,rimettiS='Se sistemi i fili + e −, premi «Rimetti com\'era» e rimisura il punto 1.',rimettiD=POCHI?'Servono almeno 3 punti per dirlo.':'Con il controllo nuovo non è sicuro che fosse collegata al contrario. Controlla i fili + e −: se sono giusti, premi «Rimetti com\'era», salva e riascolta.',dub=k=>(R.dubbie||[]).includes(k),rimetti=k=>dub(k)?rimettiD:rimettiS;
  if(ks.includes(0)&&ks.includes(1)&&R){const q=(R.coppie||[]).find(x=>x.tipo==='lr'),g=gir.find(k=>k<2);
-  if(g!=null)L.push(['Sinistra e destra',`<span>${dub(g)?'RoomCurve ne gira una':'una era collegata al contrario'}</span>: <b data-no-i18n>${A.LBL[g]}</b> ${dub(g)?'':'<span>la gira RoomCurve.</span>'}`,`<span>${rimetti(g)}</span>`+giraB(g,'Rimetti com\'era'),dub(g)?'bad':'ok']);
+  if(g!=null)L.push(['Sinistra e destra',`<span>${dub(g)?'RoomCurve ne gira una':'una era collegata al contrario'}</span>: <b data-no-i18n>${A.LBL[g]}</b> ${dub(g)?'':'<span>la gira RoomCurve.</span>'}`,`<span>${rimetti(g)}</span>`+giraB(g,'Rimetti com\'era'),dub(g)?'att':'ok']);
   else if(lrOpp&&!lrSure)L.push(['Sinistra e destra',DUBBIA,DOPO,'att']);
   else if(lrOpp)L.push(['Sinistra e destra','una sembra collegata al contrario dell\'altra.','<span>Meglio sistemare i fili: spegni l\'amplificatore e controlla + e −, poi rimisura il punto 1. Se non puoi, la gira RoomCurve.</span>'+giraB(1,'Girala con RoomCurve'),'bad']);
   else if(q)L.push(['Sinistra e destra',q.st==='ok'?'arrivano insieme e allo stesso volume.':'non sono ancora uguali: guarda i numeri qui sotto.',q.st==='ok'?'Non devi fare niente.':'Rimisura il punto 1 con il microfono proprio al centro.',q.st==='ok'?'ok':'att'])}
@@ -595,7 +595,7 @@ function ctlRows(){const c=C(),ks=chans(),ph=c.phSkip||{},fr=R&&R.front||[],ms=v
    :lrOpp&&!lrSure&&!gir.includes(k)?[DUBBIA,DOPO,'att']
    :lrOpp&&!gir.includes(k)?['non posso confrontarla: le due frontali sembrano collegate una al contrario dell\'altra.','Controlla prima i fili + e − delle due frontali, poi rimisura il punto 1.','bad']
    :!q||!q.n?['non sono riuscito a controllarla: la misura non è abbastanza chiara.','Se vuoi il controllo, rimisura il punto 1 in silenzio.','att']
-   :gir.includes(k)?[dub(k)?'RoomCurve la sta girando.':'era collegata al contrario: la gira RoomCurve.',`<span>${rimetti(k)}</span>`+giraB(k,'Rimetti com\'era'),dub(k)?'bad':'ok']
+   :gir.includes(k)?[dub(k)?'RoomCurve la sta girando.':'era collegata al contrario: la gira RoomCurve.',`<span>${rimetti(k)}</span>`+giraB(k,'Rimetti com\'era'),dub(k)?'att':'ok']
    :q.inv&&!q.sure?[DUBBIA,DOPO,'att']
    :q.inv?['i fili sembrano girati rispetto alle frontali.','<span>Meglio sistemare i fili: spegni l\'amplificatore e controlla + e −, poi rimisura il punto 1. Se non puoi, la gira RoomCurve.</span>'+giraB(k,'Girala con RoomCurve'),'bad']
    :k===2&&q.apply?[`l'ho messo a tempo con le frontali (${ms(q.delta)}).`,'Non devi fare niente.','ok']
