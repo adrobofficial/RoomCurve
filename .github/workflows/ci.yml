@@ -18,6 +18,7 @@ jobs:
       - name: Formule e traduzione per CamillaDSP
         run: |
           node test/run.js
+          node test/slot-score-sync.js
           node test/speakerfir.js
           node test/clock.js
           node test/headless.js

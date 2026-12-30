@@ -655,14 +655,30 @@ function plainPreset(p){const q=JSON.parse(JSON.stringify(p)),b=q.slotCurve;if(!
 const loadFirOf=async p=>{if(!(p.slotCurve&&p.slotCurve.fir))return loadFir(p.id);const k=p.slotCurve.key;p.slotCurve.key='saved';const r=loadFir(p.id);p.slotCurve.key=k;return r};
 // all'avvio: se il file dei filtri di una curva non c'è più si torna alla curva salvata, mai livelli di una curva con i filtri di un'altra
 async function slotFirFix(){for(const p of D.dsp.presets){const b=p.slotCurve;if(!b||!b.fir||b.key==='saved'||await loadFir(p.id))continue;Object.assign(p,plainPreset(p));delete p.slotCurve;save()}}
+// The score and verification belong to the selected target, not just the bank.
+function slotVerificationMatches(p,m){
+ if(!m)return false;
+ const b=p.slotCurve,key=b?.key||'saved';
+ // Before target tagging, only a bank with no target history is unambiguous.
+ return (m.targetKey??(b?null:'saved'))===key;
+}
+function slotReport(p){
+ const b=p.slotCurve,c=p.calib;
+ if(!c)return c;
+ const key=b?.key||'saved',valid=!b||b.date===c.date;
+ return {...c,target:key==='saved'?c.target:key,summary:key==='saved'?c.summary:valid?b.summaries?.[key]:null,
+  measured:valid&&slotVerificationMatches(p,c.measured)?c.measured:null};
+}
 const CURVE_REST=['bassSup','subs','subOwn','bassMimo'];
 const next0=p=>Object.fromEntries(p.calibOrig.ch.slice(0,8).map((x,k)=>[k,x]).filter(a=>a[1]));   // canali come usciti dalla calibrazione: servono a riconoscere i ritocchi a mano
 async function selectSlotTarget(p,key){
- if(!slotTargets.includes(key)||!slotTargetAvailable(p)||key===(p.slotCurve?.key||'saved'))return;
+ if(!slotTargets.includes(key)||!slotTargetAvailable(p))return;
  const date=p.calib.date,layout=D.dsp.layout;
  const bank=p.slotCurve||{date,layout,key:'saved',originalLevel:p.calib.eqLevel,variants:{}};
- let next=bank.variants[key];const LV=window.RCLavoro;
- if(!next){
+ const same=key===bank.key,missing=key!=='saved'&&bank.date===date&&bank.layout===layout&&!bank.summaries?.[key];
+ if(same&&!missing)return;
+ let next=bank.variants[key],legacySummary=null;const LV=window.RCLavoro;
+ if(!next||missing){
   targetPending={p,key};renderShell();LV.mostra({k:'on',t:'Sto calcolando la curva'});
   try{
    // Give Chromium a paint between frames before the synchronous calculation.
@@ -670,16 +686,18 @@ async function selectSlotTarget(p,key){
    if(curPreset()!==p||p.calib?.date!==date||D.dsp.layout!==layout||E.measuring||E.testSig)return;
    const data=JSON.parse(await X.loadBlob('cal-'+p.id+'.json'));
    if(curPreset()!==p||p.calib?.date!==date||D.dsp.layout!==layout||E.measuring||E.testSig)return;
-   if(data?.date===date&&data.M?.layout===layout&&data.c&&key!=='saved'){const r=window.__slotCurveCalc(data,key,p,bank.orig=bank.orig||(p.calibOrig&&p.calibOrig.ch?Object.fromEntries(Object.keys(next0(p)).map(k=>[k,{delay:+p.calibOrig.ch[k].delay||0,inv:!!p.calibOrig.ch[k].inv}])):null));if(r){bank.orig=r.orig||bank.orig;r.v.sd=bank.orig;if(p.useFir){const id=p.id+'~'+key;FIRS[id]=r.fir;await X.saveBlob('fir-'+id+'.json',JSON.stringify(r.fir.map(a=>a?b64f(a):null)))}next=r.v}}
+   if(data?.date===date&&data.M?.layout===layout&&data.c&&key!=='saved'){const r=window.__slotCurveCalc(data,key,p,bank.orig||(p.calibOrig&&p.calibOrig.ch?Object.fromEntries(Object.keys(next0(p)).map(k=>[k,{delay:+p.calibOrig.ch[k].delay||0,inv:!!p.calibOrig.ch[k].inv}])):null));if(r){if(next||same){legacySummary=r.v.summary}else{bank.orig=r.orig||bank.orig;r.v.sd=bank.orig;if(p.useFir){const id=p.id+'~'+key;FIRS[id]=r.fir;await X.saveBlob('fir-'+id+'.json',JSON.stringify(r.fir.map(a=>a?b64f(a):null)))}next=r.v}}}
   }catch(e){ev('err',String(e))}
   finally{targetPending=null;renderShell();LV.mostra(null)}
  }
- if(curPreset()!==p||date!==p.calib?.date||!slotTargetAvailable(p))return;
+ if(curPreset()!==p||date!==p.calib?.date||layout!==D.dsp.layout||!slotTargetAvailable(p))return;
+ if(same){if(legacySummary){(bank.summaries??={})[key]=legacySummary;save();renderStatus()}return}
  if(!next||bank.date!==date||(key!=='saved'&&bank.layout!==D.dsp.layout)||!Number.isFinite(next.eqLevel)||
     !next.ch||!Object.keys(next.ch).length||Object.entries(next.ch).some(([k,x])=>!p.ch[k]||!Number.isFinite(x.gain)||!Array.isArray(x.peq))){
   toast(volumeText('Curva non disponibile','Target unavailable for this calibration','Zielkurve nicht verfügbar'));return;
  }
  // Keep manual edits with their target. Saved always returns to the initial choice.
+ if(!p.slotCurve&&p.calib.measured&&!p.calib.measured.targetKey)p.calib.measured.targetKey='saved';
  const ch={};
  // l'allineamento del sub dipende dalla curva: ritardi, polarità e casse d'aiuto vanno con lei (soprattutto con i bassi coordinati). Un ritardo ritoccato a mano nella curva salvata vale anche per le altre
  for(const k of Object.keys(next.ch))ch[k]={gain:p.ch[k].gain,peq:p.ch[k].peq,delay:p.ch[k].delay,inv:p.ch[k].inv};
@@ -689,6 +707,7 @@ async function selectSlotTarget(p,key){
  if(key!=='saved'&&next.sd&&sv){for(const [k,x] of Object.entries(next.ch)){const a=next.sd[k],b=sv[k];if(!a||!b)continue;const d=(+b.delay||0)-a.delay;if(Math.abs(d)>=.005)x.delay=Math.max(0,Math.round((x.delay+d)*1000)/1000);if(!!b.inv!==a.inv)x.inv=!x.inv}
   bank.sd=Object.fromEntries(Object.entries(sv).map(([k,x])=>[k,{delay:+x.delay||0,inv:!!x.inv}]))}else delete bank.sd;
  for(const [k,x] of Object.entries(next.ch))Object.assign(p.ch[k],x);if(next.rest)Object.assign(p,next.rest);
+ if(next.summary||legacySummary)(bank.summaries??={})[key]=next.summary||legacySummary;
  delete bank.variants[key];bank.key=key;if(p.useFir)bank.fir=true;p.slotCurve=bank;p.calib.eqLevel=next.eqLevel;
  save();renderStatus();
  if(curView()==='dsp')window.__renderDsp?.();
@@ -919,7 +938,7 @@ const GART=[
  `<svg viewBox="0 0 120 60"><rect x="38" y="26" width="44" height="22" rx="5"/><g class="pts"><circle cx="60" cy="18" r="4" class="hl"/><circle cx="44" cy="18" r="4"/><circle cx="76" cy="18" r="4"/><circle cx="60" cy="8" r="4"/><circle cx="36" cy="10" r="4"/><circle cx="84" cy="10" r="4"/></g></svg>`,
  `<svg viewBox="0 0 120 60"><path d="M6 40 Q18 10 30 34 T54 26 T78 40 T102 22 T116 32" class="dash"/><path d="M6 30H116" class="hl2"/><text x="60" y="56">prima → dopo</text></svg>`];
 // in Correzione solo un distintivo con il voto: i dettagli sono in Salva
-function renderSum(){const b=$('#sumMain');if(!b)return;const p=curPreset(),s=p.calib&&p.calib.summary,m=p.calib&&p.calib.measured&&!p.calib.measured.sim?p.calib.measured:null;
+function renderSum(){const b=$('#sumMain');if(!b)return;const p=curPreset(),report=slotReport(p),s=report?.summary,m=report?.measured&&!report.measured.sim?report.measured:null;
  const h=s?`<a class="scorebadge" href="#calibrazione" data-a="sum-open"><b>${m?m.score:s.scoreAfter}</b><span><span class="votn" data-no-i18n>${(window.RC_tr||(z=>z))('Calibrazione')} «${esc(calNm(p.name))}»</span>Voto della stanza${m?' (misurato)':''}<small>da ${m&&m.before!=null?m.before:s.scoreBefore} a ${m?m.score:s.scoreAfter} su 100 · dettagli</small></span></a>`:'';if(b.__h!==h){b.__h=h;b.innerHTML=h}}
 /* ---------- guida passo passo: dalla scheda audio al risultato ---------- */
 const GUIDE=[['eng','Scheda audio','Scegli la scheda audio collegata all\'impianto e premi <b>Avvia l\'audio</b>: l\'audio passa da RoomCurve, serve anche per misurare (la correzione arriva dopo la calibrazione). RoomCurve sceglie da solo il collegamento migliore.'],
@@ -1200,7 +1219,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(/^c(Be|Cap|Play|InCh|OutCh|Rate|Ord|Chunk|Path)$/.test(t.id)){const c=D.cam;
   if(t.id==='cBe'){c.backend=t.value;const P=window.CinemaCamilla.PRESETS,pr=t.value==='Alsa'?P['linux-alsa']:t.value==='CoreAudio'?P.mac:t.value==='Wasapi'?P.win:P.linux;c.capture=pr.capture.device;c.playback='';c.inOrder=pr.inOrder;c.outOrder=pr.outOrder;CAMDEV=null}
   else if(t.id==='cCap'){c.capture=t.value;const d=(CAMDEV&&CAMDEV.capture||[]).find(x=>x.id===t.value);if(d&&d.ch)c.inCh=d.ch>=8?8:d.ch>=6?6:2}else if(t.id==='cPlay'){c.playback=t.value;const d=(CAMDEV&&CAMDEV.playback||[]).find(x=>x.id===t.value);if(d&&d.ch)c.outCh=d.ch>=8?8:d.ch>=6?6:2}
-  else if(t.id==='cInCh')c.inCh=+t.value;else if(t.id==='cOutCh')c.outCh=+t.value;else if(t.id==='cRate')c.rate=+t.value;else if(t.id==='cOrd')c.outOrder=t.value;else if(t.id==='cChunk')c.bridge=+t.value===1024else if(t.id==='cPath')c.path=t.value.trim();
+  else if(t.id==='cInCh')c.inCh=+t.value;else if(t.id==='cOutCh')c.outCh=+t.value;else if(t.id==='cRate')c.rate=+t.value;else if(t.id==='cOrd')c.outOrder=t.value;else if(t.id==='cChunk')c.bridge=+t.value===1024;else if(t.id==='cPath')c.path=t.value.trim();
   camDefaults();save();renderCam();if(t.id==='cBe'||t.id==='cPath')ENG({cmd:'devices'});if(E.running)startEngine();return}
  if(t.dataset&&t.dataset.asioMap!=null){const k=+t.dataset.asioMap,v=+t.value,map=asioMapNow().slice();
    if(v>=0&&map.some((o,j)=>j!==k&&o===v)){toast('Quell\'uscita è già usata da un\'altra cassa: scegli un\'uscita libera');renderAsioMap();return}
@@ -1271,7 +1290,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(k==='m'||k==='M')cl('[data-a="mute"]');else if(k==='b'||k==='B')cl('#bAB');else if(k==='+'||k==='=')cl('[data-a="v-up"]');else if(k==='-'||k==='_')cl('[data-a="v-dn"]');
  else if(k==='s'||k==='S')cl('.swapb');else if(k==='1'||k==='2'||k==='3')cl(`.top [data-a="prof"][data-v="${['film','music','night'][+k-1]}"]`)});
 
-window.__app={provaIn,provaOut,provaTop,optCap,cambiaProva,renderScene,asioMapNow,shortDev,swapOut,testCh:()=>tCh,testCyc:()=>!!cyc,calNm,bankNm,goDsp,guideTxt,setTrial,get trial(){return TRIAL},plainPreset,loadFirOf,autoCheck,tryAuto,get SPK(){return SPK},spkOn,spkSet,spkKey,spkHR,spkFirs,spkWarn,saveSpk,setSpk,hasCorr,startCorr,camPick,get CAMDEV(){return CAMDEV},get HR(){return HR},news,startEngine,renderDevs,savedSlots,slotTrim,outVol,explain,errHtml,guideOn,test,stopTest,profiled,applyVol,camMode,viaVirt,get PLAT(){return PLAT},wch,chList,LAYOUTS,get AC(){return AC},get D(){return D},get E(){return E},sinkCtx,save,listenSnapshot,syncListen,restoreListen,bassCoordOf,syncBassCoord,restoreBassCoord,calChoiceOf,syncCalChoice,restoreCalChoice,ev,toast,esc,$,$$,uid,clamp,LBL,audio,applyDSP,curPreset,setPreset,saveFir,loadFir,FIRS,X,
+window.__app={slotReport,slotVerificationMatches,provaIn,provaOut,provaTop,optCap,cambiaProva,renderScene,asioMapNow,shortDev,swapOut,testCh:()=>tCh,testCyc:()=>!!cyc,calNm,bankNm,goDsp,guideTxt,setTrial,get trial(){return TRIAL},plainPreset,loadFirOf,autoCheck,tryAuto,get SPK(){return SPK},spkOn,spkSet,spkKey,spkHR,spkFirs,spkWarn,saveSpk,setSpk,hasCorr,startCorr,camPick,get CAMDEV(){return CAMDEV},get HR(){return HR},news,startEngine,renderDevs,savedSlots,slotTrim,outVol,explain,errHtml,guideOn,test,stopTest,profiled,applyVol,camMode,viaVirt,get PLAT(){return PLAT},wch,chList,LAYOUTS,get AC(){return AC},get D(){return D},get E(){return E},sinkCtx,save,listenSnapshot,syncListen,restoreListen,bassCoordOf,syncBassCoord,restoreBassCoord,calChoiceOf,syncCalChoice,restoreCalChoice,ev,toast,esc,$,$$,uid,clamp,LBL,audio,applyDSP,curPreset,setPreset,saveFir,loadFir,FIRS,X,
  engineVolume,stopAll,measureEnd,renderStatus,renderTest,buildMeters:()=>{}};
 
 {const tp=$('.top'),vm=$('#v-sinottico');if(tp&&vm){tp.classList.add('listen');vm.prepend(tp)}}

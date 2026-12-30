@@ -27,6 +27,21 @@ const DEV = [{ id: 'v', name: 'CABLE Input (VB-Audio Virtual Cable)', ch: 8, rat
     V.g = window.RCVerifica.giudizio({ grid: window.CinemaCal.GRID, ch, prima: 60, dopo: 74 }); M.verify = V; M.date = p.calib.meas || M.date; p.calib.measured = { score: 74, before: 60, date: V.date, ...(window.RCVerifica.finto(mic) ? { sim: 1 } : {}) }; window.__calGo('esp'); window.__espVai(2); await new Promise(r => setTimeout(r, 600)); const d = await window.__rapporto(); const x = V.g.ch[0]; return { t: document.querySelector('#verPan').innerText.replace(/−/g, '-'), cal: x.cal.toFixed(1).replace('.', ','), sen: x.mis.toFixed(1).replace('.', ','), k: x.mis / x.cal, mis: d.voto.mis, av: d.avvisi }; }, mic);
   { const v = await ver('Umik-1 Gain: 18dB'); ok(/Calcolata/.test(v.t) && /Misurata/.test(v.t) && v.t.includes(v.cal + ' dB · ') && v.t.includes(v.sen + ' dB') && Math.abs(v.k - .9) < .03 && /Umik-1/.test(v.t) && /Amplificatore HDMI/.test(v.t) && /41 dB/.test(v.t) && !/simulat/i.test(v.t), 'verifica vera: calcolato e misurato uno accanto all\'altro, con microfono, uscita e rumore: ' + [v.cal, v.sen, v.k].join(' ') + ' ' + v.t.replace(/\s+/g, ' ').slice(0, 500)); ok(v.mis && !v.mis.sim && v.mis.a === 74, 'nel rapporto: verificato con il microfono'); }
   { const v = await ver('CABLE Output (VB-Audio Virtual Cable)'); ok(/Prova simulata/.test(v.t) && !/Voto misurato/.test(v.t) && !/correzione vera è arrivata/.test(v.t), 'da un cavo virtuale: scrive «Prova simulata»'); ok(v.mis.sim && v.av.some(a => /simulata/.test(a)), 'e il rapporto non la conta come verifica'); }
+  // The PDF's selected target and measurement must agree, including the graph overlay.
+  const targetReport=await pg.evaluate(async()=>{
+    const A=window.__app,p=A.curPreset(),M=window.__calM();
+    const v=JSON.parse(window.__blobs['cal-'+p.id+'.json']);
+    const expected=window.__slotCurveCalc(v,'harman',p).full.calib.summary;
+    p.slotCurve={date:p.calib.date,layout:A.D.dsp.layout,key:'harman',variants:{},summaries:{harman:expected}};
+    p.calib.measured={score:72,before:45,date:M.verify.date,targetKey:'harman'};M.verify.targetKey='harman';M.verify.mic='UMIK-1';
+    const warm=await window.__rapporto();
+    p.slotCurve.key='saved';
+    const saved=await window.__rapporto();
+    delete p.slotCurve;delete p.calib.measured;
+    return {expected,warm,saved};
+  });
+  ok(targetReport.warm.voto.b===targetReport.expected.scoreBefore&&targetReport.warm.voto.a===targetReport.expected.scoreAfter&&targetReport.warm.voto.mis.a===72,'PDF: Warm uses its own prediction and measurement');
+  ok(!targetReport.saved.voto.mis&&!targetReport.saved.verifica&&targetReport.saved.grafici.every(g=>!g.v),'PDF: Saved hides Warm verification, including graph overlay');
   // la linguetta «Sotto» compare solo quando c'è altro da vedere, e ci porta
   await pg.setViewportSize({ width: 1300, height: 640 }); await esp(3); await pg.waitForTimeout(600); { const a = await pg.evaluate(() => { const s = document.querySelector('#sotto'), y = scrollY; return [s && !s.hidden, document.documentElement.scrollHeight - innerHeight, y]; }); ok(a[0] === (a[1] >= 60), 'finestra piccola: la linguetta dice che la pagina continua: ' + a.join()); if (a[0]) { await pg.click('#sotto'); await pg.waitForTimeout(200); ok(await pg.evaluate(() => scrollY) > a[2], 'e premendola si scende'); } }
   ok(!errs.length, 'nessun errore: ' + errs[0]); await br.close(); srv.close(); console.log(`Rapporto e verifica nella finestra: ${n - fail}/${n} prove superate`); process.exit(fail ? 1 : 0);

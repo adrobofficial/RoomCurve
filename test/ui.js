@@ -217,6 +217,22 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       return {same:!!baseline&&JSON.stringify(baseline)===JSON.stringify(variant),snapshot:saved===JSON.stringify(data),wizard:wizardUnchanged&&before===JSON.stringify([c,window.__calM()])};
     });
     for(const [k,v] of Object.entries(isolation))ok(v,'target snapshot isolation: '+k);
+    const scores=await pg.evaluate(()=>{
+      const p=window.__app.curPreset(), data=JSON.parse(window.__blobs['cal-'+p.id+'.json']);
+      const expected={saved:p.calib.summary};
+      for(const k of ['flat','music','harman','home'])expected[k]=window.__slotCurveCalc(data,k,p).full.calib.summary;
+      return expected;
+    });
+    const checkScore=async(page,key)=>{
+      const {scoreBefore,scoreAfter}=scores[key];
+      // The dashboard is rendered asynchronously after the badge and DSP configuration.
+      await page.waitForFunction(({before,after})=>document.querySelector('#sumMain b')?.textContent===String(after)&&
+        document.querySelector('#crBk .crsu .tc')?.textContent===before+' → '+after,
+        {before:scoreBefore,after:scoreAfter},{timeout:15000}).catch(()=>{});
+      const [badge,card]=await page.evaluate(()=>[document.querySelector('#sumMain b')?.textContent,document.querySelector('#crBk .crsu .tc')?.textContent]);
+      ok(badge===String(scoreAfter)&&card===scoreBefore+' → '+scoreAfter,
+         key+' expected '+scoreBefore+' → '+scoreAfter+', badge '+badge+', card '+card);
+    };
     // Observe an animation frame before the first synchronous calculation.
     await pg.evaluate(()=>{
       let visible=false;
@@ -225,17 +241,52 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
       const run=window.__slotCurveCalc;
       window.__slotCurveCalc=(...args)=>{window.__targetFrameDone=true;window.__targetPainted=visible;window.__slotCurveCalc=run;return run(...args)};
     });
-    const original=await snapshot(), outputs=new Set();
+    const original=await snapshot(), outputs=new Set(), targetConfigs={};
+    const configCount=()=>pg.evaluate(()=>window.__cmds.filter(x=>x.cmd==='config').length);
     for(const k of ['flat','music','harman','home','saved']){
+      const n=await configCount();
       await pg.locator('[data-a="slot-target"][data-v="'+k+'"]').click({timeout:20000});
       await pg.waitForFunction(k=>window.__app.curPreset().slotCurve?.key===k,k,{timeout:25000});
+      await pg.waitForFunction(n=>window.__cmds.filter(x=>x.cmd==='config').length>n,n,{timeout:15000});
       await settle(pg);
+      await checkScore(pg,k);
       const config=await lastCfg(pg);
-      if(k!=='saved')outputs.add(JSON.stringify(config.Ch));
+      if(k!=='saved'){targetConfigs[k]=JSON.stringify(config.Ch);outputs.add(targetConfigs[k]);}
     }
     ok(await pg.evaluate(()=>window.__targetPainted),'first-use calculating button is disabled and appears before compute');
     ok(outputs.size===4,'quattro curve diverse arrivano al motore');
     ok(original===await snapshot(),'la curva salvata ripristina filtri e livelli senza cambiare le misure');
+    // Legacy caches must recover missing predictions without replacing filters.
+    const cfgCount=await configCount();
+    await pg.evaluate(()=>{const p=window.__app.curPreset();delete p.slotCurve.summaries.harman;});
+    await pg.locator('[data-a="slot-target"][data-v="harman"]').evaluate(b=>b.click());
+    await pg.waitForFunction(()=>{const a=window.__app,p=a.curPreset();return p.slotCurve?.key==='harman'&&a.slotReport(p).summary?.scoreAfter!=null},null,{timeout:25000});
+    await pg.waitForFunction(n=>window.__cmds.filter(x=>x.cmd==='config').length>n,cfgCount,{timeout:15000});
+    await checkScore(pg,'harman');
+    await pg.waitForFunction(expected=>{const configs=window.__cmds.filter(x=>x.cmd==='config');return configs.length&&JSON.stringify(configs.at(-1).cfg.Ch)===expected},targetConfigs.harman,{timeout:15000}).catch(()=>{});
+    const legacy=JSON.stringify((await lastCfg(pg)).Ch);
+    ok(legacy===targetConfigs.harman,'legacy cached target backfills score without replacing its existing DSP');
+    const filters=()=>pg.evaluate(()=>{const p=window.__app.curPreset();return JSON.stringify([p.ch,p.calib.eqLevel,p.bassSup,p.subs,p.subOwn,p.bassMimo,window.__blobs['fir-'+p.id+'~harman.json']])});
+    const legacyFilters=await filters();
+    await pg.evaluate(()=>{const p=window.__app.curPreset();delete p.slotCurve.summaries.harman;window.__app.renderStatus();});
+    await pg.locator('[data-a="slot-target"][data-v="harman"]').evaluate(b=>b.click());
+    await pg.waitForFunction(()=>{const a=window.__app,p=a.curPreset();return p.slotCurve?.key==='harman'&&a.slotReport(p).summary?.scoreAfter!=null},null,{timeout:25000});
+    await checkScore(pg,'harman');
+    ok(legacy===JSON.stringify((await lastCfg(pg)).Ch)&&legacyFilters===await filters(),'reselecting a legacy active target backfills score without changing DSP');
+    // The badge never displays simulated verification and never borrows another target's measurement.
+    const measured=await pg.evaluate(async()=>{
+      const a=window.__app,p=a.curPreset(),date=new Date().toISOString();
+      p.calib.measured={score:88,before:30,date,targetKey:'harman'};a.renderStatus();
+      const warm=a.slotReport(p).measured?.score, badge=document.querySelector('#sumMain b')?.textContent;
+      p.calib.measured.sim=1;a.renderStatus();const sim=document.querySelector('#sumMain b')?.textContent;
+      p.calib.measured.targetKey='saved';delete p.calib.measured.sim;a.renderStatus();
+      const hidden=a.slotReport(p).measured===null;delete p.calib.measured;a.renderStatus();
+      return {warm,badge,sim,hidden};
+    });
+    ok(measured.warm===88&&measured.badge==='88'&&measured.sim===String(scores.harman.scoreAfter)&&measured.hidden,'verification matches target and simulated mic is hidden');
+    await pg.locator('[data-a="slot-target"][data-v="saved"]').evaluate(b=>b.click());
+    await pg.waitForFunction(()=>window.__app.curPreset().slotCurve?.key==='saved');
+    await settle(pg);
     // Give two valid slots their own measurements and independent targets.
     const ids=await pg.evaluate(()=>{
       const a=window.__app,p=a.curPreset(),d=a.D,clone=JSON.parse(JSON.stringify(p));
@@ -267,7 +318,9 @@ const { fakeMeasurements, serve } = require('./ui-comune.js');   // motore e sis
     try{
       await reopened.pg.evaluate(()=>window.__app.applyDSP());await settle(reopened.pg);
       ok(await reopened.pg.locator('[data-a="slot-target"][data-v="harman"]').getAttribute('aria-pressed')==='true'&&warm===JSON.stringify((await lastCfg(reopened.pg)).Ch),'restart restores Warm selection and engine filters from serialized config');
+      await checkScore(reopened.pg,'harman');
       await use(reopened.pg,ids[1]);
+      await checkScore(reopened.pg,'home');
       ok(await reopened.pg.locator('[data-a="slot-target"][data-v="home"]').getAttribute('aria-pressed')==='true'&&cinema===JSON.stringify((await lastCfg(reopened.pg)).Ch),'restart restores Cinema selection and engine filters from serialized config');
       await reopened.pg.locator('[data-a="slot-target"][data-v="flat"]').evaluate(b=>b.click());
       await reopened.pg.waitForFunction(()=>window.__app.curPreset().slotCurve?.key==='flat',null,{timeout:20000});
