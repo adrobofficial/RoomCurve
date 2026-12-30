@@ -826,12 +826,14 @@ const T=[
 ["Ricalcola i bassi", "Recalculate the bass", "Bass neu berechnen"],
 ["dalle misure non si capisce se è collegata al contrario.", "the measurements do not show whether it is wired the wrong way round.", "die Messungen zeigen nicht, ob er verpolt angeschlossen ist."],
 ["Di solito è la stanza, non i fili. Non devi fare niente.", "It is usually the room, not the wires. You do not have to do anything.", "Meist liegt es am Raum, nicht an den Kabeln. Du musst nichts tun."],
-["Con il controllo nuovo non è sicuro che lo fosse. Premi «Rimetti com'era», salva e riascolta.", "With the new check it is not certain that it was. Press \"Put it back\", save and listen again.", "Mit der neuen Prüfung ist das nicht sicher. Drücke „Zurücksetzen“, speichere und höre erneut."],
+["Con il controllo nuovo non è sicuro che fosse collegata al contrario. Premi «Rimetti com'era», salva e riascolta.", "With the new check it is not certain that it was wired the wrong way round. Press \"Put it back\", save and listen again.", "Mit der neuen Prüfung ist nicht sicher, dass er verpolt war. Drücke „Zurücksetzen“, speichere und höre erneut."],
 ["Differenza dei bassi tra i posti:", "Bass difference between the seats:", "Bassunterschied zwischen den Plätzen:"],
 ["Rimbombo dei bassi:", "Bass boom:", "Dröhnen im Bass:"],
 ["I bassi coordinati lavorano solo sotto l'incrocio: medi e alti restano gli stessi. Se i bassi suonano più forti, medi e alti possono sembrare più bassi: confronta i due banchi allo stesso volume.", "Coordinated bass only works below the crossover: mids and highs stay the same. If the bass is louder, mids and highs can seem lower: compare the two banks at the same volume.", "Der abgestimmte Bass arbeitet nur unterhalb des Übergangs: Mitten und Höhen bleiben gleich. Ist der Bass lauter, können Mitten und Höhen leiser wirken: Vergleiche beide Plätze bei gleicher Lautstärke."],
 ["Qui accorciano il rimbombo, ma non rendono i posti più uguali: tienili solo se all'ascolto li preferisci.", "Here it shortens the boom but does not make the seats more alike: keep it only if you prefer the sound.", "Hier verkürzt er das Dröhnen, macht die Plätze aber nicht gleichmäßiger: Behalte ihn nur, wenn er dir beim Hören besser gefällt."],
-["È misurato solo al punto 1. Il voto qui sopra è la media di tutti i punti: i due numeri non si confrontano tra loro.", "This is measured only at point 1. The score above is the average of all the points: do not compare the two numbers with each other.", "Das ist nur an Punkt 1 gemessen. Die Note oben ist der Mittelwert aller Punkte: Die beiden Zahlen sind nicht miteinander vergleichbar."]
+["È misurato solo al punto 1. Il voto qui sopra è la media di tutti i punti: i due numeri non si confrontano tra loro.", "This is measured only at point 1. The score above is the average of all the points: do not compare the two numbers with each other.", "Das ist nur an Punkt 1 gemessen. Die Note oben ist der Mittelwert aller Punkte: Die beiden Zahlen sind nicht miteinander vergleichbar."],
+["RoomCurve ne gira una", "RoomCurve is flipping one", "RoomCurve dreht einen um"],
+["RoomCurve la sta girando.", "RoomCurve is flipping it.", "RoomCurve dreht ihn um."]
 ];
 const E=window.RC_I18N_EN_EXTRA=window.RC_I18N_EN_EXTRA||{},G=window.RC_I18N_DE=window.RC_I18N_DE||{};
 for(const [i,e,d] of T){E[i]=e;G[i]=d}
