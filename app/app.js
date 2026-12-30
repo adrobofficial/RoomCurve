@@ -130,7 +130,7 @@ function renderStz(){const b=$('#stzBox');if(!b||!D)return;const S=window.RCStan
  const row=([k,l,mn,mx,st,,w])=>w&&!win?'':`<label class="tone"><span>${l}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${s[k]}" data-stz="${k}" aria-label="${l}"><output class="tc">${S.text(k,s[k])}</output><small class="stzd">${S.DICE[k]}</small></label>`;
  const h=S.CTRL.map(row).join('')+`${win?'':'<small class="note tonenote">Bassi, spazialità, voce e fase ci sono solo con il motore di Windows.</small>'}<button class="sm" data-a="stz-reset" style="grid-column:1/-1;grid-row:auto;justify-self:start;height:auto">Azzera</button>`;
  if(b.__h!==h&&!b.contains(document.activeElement)){b.__h=h;b.innerHTML=h}
- const n=$('#stzRegN'),on=S.CTRL.filter(([k,,,,,d,w])=>s[k]!==d&&(!w||win)).map(([k,l])=>`<span class="on"><span>${l}</span> ${S.text(k,s[k])}</span>`).join(''),nh=on||'<span>Livelli, bassi, spazialità, voce, fase e tempi</span>';
+ const n=$('#stzRegN'),on=S.CTRL.filter(([k,,,,,d,w])=>s[k]!==d&&(!w||win)).map(([k,l])=>`<span class="on"><span>${l}</span> ${S.text(k,s[k])}</span>`).join(''),nh=on?'<span class="rgd">Regolati da te:</span>'+on:'<span>Livelli, bassi, spazialità, voce, fase e tempi</span>';
  if(n&&n.__h!==nh){n.__h=nh;n.innerHTML=nh}}
 // sotto il volume di riferimento (0 dB = quello della calibrazione): bassi +0,35 dB e alti +0,08 dB per ogni dB in meno, al massimo +10 e +3 dB
 function loudGains(){if(!D||!D.loud)return{b:0,t:0};const a=Math.max(0,(+D.loudRef||0)-D.vol);return{b:Math.round(Math.min(10,a*0.35)*2)/2,t:Math.round(Math.min(3,a*0.08)*2)/2}}
@@ -1080,6 +1080,8 @@ document.addEventListener('click',window.RCLavoro.su('a',async e=>{const b=e.tar
  switch(a){
   case'spk-on':await setSpk(true);break;
   case'spk-off':await setSpk(false);break;
+  case'spk-misura':await window.RCSpkUi.misura();break;
+  case'spk-applica':await window.RCSpkUi.applica();window.__calGo&&window.__calGo('vol');break;
   case'spk-page':location.hash='#cassa';break;
   case'spk-meas':if(E.measuring){toast('Aspetta la fine della misura');break}location.hash='#calibrazione';setTimeout(()=>window.__calGo&&window.__calGo('mis'),60);break;
   case'slot-target':await selectSlotTarget(p,b.dataset.v);break;
