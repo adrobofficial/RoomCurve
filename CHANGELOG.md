@@ -3,6 +3,22 @@
 All releases in one place, newest first. Full notes (English and Italian) are on the
 [Releases page](https://github.com/orlandinialle12/RoomCurve/releases).
 
+## 3.25.0 — 2026-12-30
+
+**Italiano**
+
+- **Confronto degli incroci** (**cheekit56**), facoltativo. In Ascolta, con i dettagli aperti, pannello «Bassi», premi «Confronta»: RoomCurve rifà tutto il calcolo con altri incroci tra casse e subwoofer e mostra punteggio, volume che si perde e risultato di ogni gruppo di casse. Non suona niente e non cambia niente finché non premi «Applica», e si torna indietro con un pulsante. Si ferma da solo dopo 90 secondi e tiene il meglio trovato.
+- **Decide l'ascolto**: il confronto è una stima dalle tue misure. Il guadagno spesso è piccolo, e RoomCurve lo scrive. Con incroci alti si può sentire da dove arriva il subwoofer. Chi l'ha provato su casse vere ha preferito tenere il suo incrocio.
+- **RoomCurve OS: l'uscita iPod si installa anche da zero** (**Jordan Koehn**). Su una macchina nuova l'installazione si fermava con un errore.
+- **Le calibrazioni salvate restano identiche**: non serve rifare la misura.
+
+**English**
+
+- **Crossover comparison** (**cheekit56**), optional. In Listen, with the details open, “Bass” panel, press “Compare”: RoomCurve redoes the whole calculation with other crossovers between speakers and subwoofer and shows score, volume lost and the result for each group of speakers. It plays nothing and changes nothing until you press “Apply”, and one button takes you back. It stops by itself after 90 seconds and keeps the best result found.
+- **Listening decides**: the comparison is an estimate from your measurements. The gain is often small, and RoomCurve says so. With high crossovers you may hear where the subwoofer is. The person who tried it on real speakers preferred to keep his own crossover.
+- **RoomCurve OS: the iPod output also installs from scratch** (**Jordan Koehn**). On a new machine the installation stopped with an error.
+- **Saved calibrations stay identical**: there is no need to measure again.
+
 ## 3.24.1 — 2026-12-30
 
 **Italiano**
