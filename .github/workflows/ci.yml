@@ -102,6 +102,8 @@ jobs:
           node test/coppie.js
           node test/ui-coppie.js
           node test/ui-browser.js
+          node test/ui-xover.js
+          node test/ui-xover-details.js
   docker:
     runs-on: ubuntu-latest
     steps:
