@@ -924,6 +924,7 @@
      uguali tra i posti, senza buchi, e con un rimbombo più corto (decadimento misurato sulle risposte all'impulso).
      pos:   [{w, sub:{re,im,ir,arr}, it:{k:{re,im,ir,arr}}}]  (stesso punto, stesso riferimento di tempo)
      opts:  {fs, xover, items:[{k, hp (0 = nessun passa-alto), gmax}], decay: true} */
+  const FORTE = 0.1;   // provato su stanze finte da 0 a 0,5: con 0,1 la curva e i posti restano come con 0 e i sub insieme suonano quasi 2 dB più forte
   function bassSupport(pos, opts) {
     const fs = opts.fs || 48000, xo = opts.xover || 80;
     const items = (opts.items || (opts.chans || []).map(k => ({ k, hp: opts.hp || 40, gmax: 0 }))).filter(x => pos.every(p => (p.it || p.sup)[x.k]));
@@ -933,6 +934,9 @@
     const LP = F.map(f => lr4H('lowpass', xo, f, fs));
     const HPof = hp => { const c = DSP.biquadCoefs('highpass', hp, DSP.BW_DB, 0, fs); return F.map(f => DSP.biquadH(c, f, fs)); };
     const mul = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c];
+    // 3.24.0 (misure nuove, opts.piatta): la curva dei bassi si giudica senza il taglio dell'incrocio, e conta quanto il sub suona davvero a quella frequenza. Prima il taglio
+    // sembrava un calo da riempire: vinceva la somma che toglieva bassi profondi, spesso con un sub girato
+    const giu = LP.map(([a, b]) => opts.piatta ? 10 * Math.log10(a * a + b * b + 1e-12) : 0), pes = LP.map(([a, b]) => opts.piatta ? a * a + b * b : 1), pesT = pes.reduce((a, b) => a + b, 0);
     const P = pos.map(p => { const it = p.it || p.sup; return { w: p.w || 1, s: idx.map((i, j) => mul([p.sub.re[i], p.sub.im[i]], LP[j])),
       k: Object.fromEntries(items.map(x => { const H = x.hp ? HPof(x.hp) : null; return [x.k, idx.map((i, j) => { let v = mul([it[x.k].re[i], it[x.k].im[i]], LP[j]); return H ? mul(v, H[j]) : v; })]; })) }; });
     const W = P.reduce((t, p) => t + p.w, 0);
@@ -962,10 +966,12 @@
         }
         const mean = s1 / W, sd = Math.sqrt(Math.max(0, s2 / W - mean * mean)); curve.push(mean); tot += mean; sdSum += sd;
       }
-      const mc = tot / F.length, sdSeats = sdSum / F.length, sdFreq = Math.sqrt(curve.reduce((t, v) => t + (v - mc) ** 2, 0) / F.length);
+      const mc = tot / F.length, sdSeats = sdSum / F.length, mp = opts.piatta ? curve.reduce((t, v, j) => t + pes[j] * (v - giu[j]), 0) / pesT : mc, sdFreq = Math.sqrt(curve.reduce((t, v, j) => t + pes[j] * (v - giu[j] - mp) ** 2, 0) / pesT);
       const ed = decay(set);
       // il livello lo sistema poi l'EQ: contano bassi uguali tra i posti, senza buchi, e un rimbombo corto
-      return { s: -(1.2 * sdSeats + 0.8 * sdFreq + (useT ? 0.015 * ed : 0)), level: mc, sdSeats, sdFreq, edt: ed };
+      // misure nuove: conta un po' anche quanto suonano forte insieme (a parità di sub più alzato), così non si sceglie una somma dove si cancellano
+      const forte = opts.piatta ? FORTE * (mp - 20 * Math.log10(Math.max(1, ...Object.keys(set).filter(k => k !== 'own' && set[k]).map(k => Math.abs(set[k].g))))) : 0;
+      return { s: forte - (1.2 * sdSeats + 0.8 * sdFreq + (useT ? 0.015 * ed : 0)), level: mc, sdSeats, sdFreq, edt: ed };
     }
     const base = score({});
     // i sub in più partono accesi (stesso livello, nessun ritardo): poi si cercano i valori migliori
@@ -1210,12 +1216,15 @@
     const XnOf = (k, n) => [Xc[k][0][n], Xc[k][1][n]];
     const okGain = k => { for (let n = 1; n <= nMax; n++) if (Math.hypot(Xc[k][0][n], Xc[k][1][n]) > gLim[k] * gTol) return false; return true; };
     // 5) confronto prima/dopo sullo stesso modello: posti, irregolarità (25-160 Hz) e rimbombo
+    // come in bassSupport: con opts.piatta la curva si giudica senza il taglio (messo due volte in prep) e pesata per ottave e per quanto il sub suona davvero
+    const pesoDi = f => { const [a, b] = DSP.biquadH(lp, f, fs), g = (a * a + b * b) ** 2; return { db: 10 * Math.log10(g + 1e-12), w: g / f }; };
     const statOf = Xf => {
-      const sb = bins.filter(n => fOf(n) >= 25 && fOf(n) <= Math.min(160, xo * 1.5)); let sd = 0; const cur = [];
+      const sb = bins.filter(n => fOf(n) >= 25 && fOf(n) <= Math.min(160, xo * 1.5)); let sd = 0; const cur = [], sds = [];
       const ys = pos.map(() => null);
-      for (const n of sb) { let s1 = 0, s2 = 0; pos.forEach((p, s) => { let v = [D[s].S[0][n], D[s].S[1][n]]; for (let k = 0; k < K; k++) { const u = mul([D[s].H[k][0][n], D[s].H[k][1][n]], Xf(k, n)); v = [v[0] + u[0], v[1] + u[1]]; } const db = 10 * Math.log10(v[0] ** 2 + v[1] ** 2 + 1e-30); s1 += W[s] * db; s2 += W[s] * db * db; }); const m = s1 / Wt; cur.push(m); sd += Math.sqrt(Math.max(0, s2 / Wt - m * m)); }
+      for (const n of sb) { let s1 = 0, s2 = 0; pos.forEach((p, s) => { let v = [D[s].S[0][n], D[s].S[1][n]]; for (let k = 0; k < K; k++) { const u = mul([D[s].H[k][0][n], D[s].H[k][1][n]], Xf(k, n)); v = [v[0] + u[0], v[1] + u[1]]; } const db = 10 * Math.log10(v[0] ** 2 + v[1] ** 2 + 1e-30); s1 += W[s] * db; s2 += W[s] * db * db; }); const m = s1 / Wt, d = Math.sqrt(Math.max(0, s2 / Wt - m * m)); cur.push(m); sds.push(d); sd += d; }
       // curva media smussata a 1/6 d'ottava prima di misurarne l'irregolarità (come si sente)
       const sm = cur.map((v, j) => { const f = fOf(sb[j]); let t = 0, c = 0; sb.forEach((n, q) => { const g = fOf(n); if (g >= f / 1.06 && g <= f * 1.06) { t += cur[q]; c++; } }); return t / c; });
+      if (opts.piatta) { const q = sb.map(n => pesoDi(fOf(n))), T = q.reduce((a, x) => a + x.w, 0), m = sm.reduce((t, v, j) => t + q[j].w * (v - q[j].db), 0) / T; return { sdSeats: sds.reduce((t, v, j) => t + q[j].w * v, 0) / T, sdFreq: Math.sqrt(sm.reduce((t, v, j) => t + q[j].w * (v - q[j].db - m) ** 2, 0) / T) }; }
       const mc = sm.reduce((a, b) => a + b, 0) / sm.length;
       return { sdSeats: sd / sb.length, sdFreq: Math.sqrt(sm.reduce((t, v) => t + (v - mc) ** 2, 0) / sm.length) };
     };
