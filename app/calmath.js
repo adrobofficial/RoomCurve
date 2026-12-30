@@ -1142,7 +1142,8 @@
     if (has(0) && has(1) && arr(0) != null && arr(1) != null) { const t = arr(0) - arr(1) + (o.lrd || 0); add('lr', 0, 1, [t, t + ch[0].delay - ch[1].delay], db(0, 1), (o.pol || []).some(q => q.k === 0 && q.k2 === 1), 0.1); }
     if (has(0) && has(1) && arr(0) != null && arr(1) != null) for (const k of [2, 4, 5, 6, 7]) { if (!has(k) || arr(k) == null) continue;
       const q = front.find(x => x.k === k), d = q && q.n ? q.delta : 0, t = arr(k) - (arr(0) + arr(1)) / 2 - d, f = (ch[0].delay + ch[1].delay) / 2, dB = [0, 1].map(i => { const [a, b] = [db(k, 0)[i], db(k, 1)[i]]; return a == null || b == null ? null : (a + b) / 2; });
-      add(k === 2 ? 'c' : 'sur', k, 0, [t, t + ch[k].delay - f], dB, q && q.inv, k === 2 ? 0.25 : 1, !!(q && q.n)); }
+      // sinistra e destra opposte tra loro: la loro media si annulla e sulle altre non si può dire niente
+      const op = out.some(x => x.tipo === 'lr' && x.inv); add(k === 2 ? 'c' : 'sur', k, 0, [t, t + ch[k].delay - f], dB, !op && q && q.inv, k === 2 ? 0.25 : 1, !op && !!(q && q.n)); }
     // sub: somma con ogni cassa attorno al suo incrocio, su tutti i punti
     if (has(3)) for (const k of [0, 1, 2, 4, 5, 6, 7]) { if (!has(k)) continue; const x = xo(k); if (typeof x !== 'number') continue; let s0 = 0, s1 = 0, n = 0;
       const idx = GRID.map((f, i) => f >= x / 1.42 && f <= x * 1.42 ? i : -1).filter(i => i >= 0), H = idx.map(i => [lr4H('highpass', x, GRID[i], fs), lr4H('lowpass', x, GRID[i], fs)]);
