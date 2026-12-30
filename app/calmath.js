@@ -312,6 +312,25 @@
   }
 
   /* ---------- deconvoluzione: registrazione / sweep -> risposta all'impulso ---------- */
+  // il sub suona solo in basso: il suo segnale/rumore si misura sotto 200 Hz, se no il fruscio di tutta la banda lo fa sembrare debole.
+  // L'arrivo si cerca nel primo secondo e mezzo: più in là c'è solo rumore. Il rumore si legge 1,1–1,4 s dopo l'arrivo:
+  // prima, in una stanza che rimbomba a lungo, c'è ancora la coda del sub
+  function snrBassi(ir, fs) {
+    const N = pow2(ir.length), re = new Float64Array(N), im = new Float64Array(N); re.set(ir); fft(re, im);
+    for (let k = 0; k < N; k++) if ((k <= N / 2 ? k : N - k) * fs / N > 200) { re[k] = 0; im[k] = 0; }
+    fft(re, im, true); let p = 0; for (let i = 1; i < Math.min(N, fs * 1.5); i++) if (Math.abs(re[i]) > Math.abs(re[p])) p = i;
+    let e = 0, n = 0; for (let i = p + Math.round(fs * 1.1); i < p + Math.round(fs * 1.4); i++) { e += re[i % N] ** 2; n++; }
+    return 20 * Math.log10(Math.abs(re[p]) / Math.sqrt(e / n + 1e-30));
+  }
+  // da dove parte la curva di una cassa, 2 ms prima dell'arrivo. Per il sub l'arrivo letto col rumore può essere in ritardo di molti ms
+  // e tagliare l'inizio: si parte con le casse, o prima se il sub arriva prima (al massimo 20 ms). Nella verifica il pezzo salvato
+  // parte da qui, mentre «arr» resta l'arrivo letto
+  function inizioCurva(onsets, k, fs) {
+    const casse = Object.keys(onsets).filter(c => +c !== 3 && +c < 8).map(c => onsets[c]);
+    let da = onsets[k];
+    if ((k === 3 || k >= 8) && casse.length) { const m = Math.min(...casse); da = Math.min(m, Math.max(onsets[k], m - Math.round(fs * 0.02))); }
+    return Math.max(0, da - Math.round(fs * 0.002));
+  }
   function deconvolve(rec, sweep, fs, f1 = 18, f2 = 21000) {
     const N = pow2(rec.length + sweep.length);
     const rr = new Float64Array(N), ri = new Float64Array(N), sr = new Float64Array(N), si = new Float64Array(N);
@@ -344,11 +363,9 @@
   /* Sub: a volte arriva prima piano e poi forte. onset() guarda al massimo 10 ms prima del punto più forte: se quello forte arriva più tardi, il primo arrivo
      resta fuori e il ritardo può sbagliare di 7-15 ms (segnalazione 31, cheekit56). Qui si cerca lo stesso 20% più indietro, ben sopra il rumore, e si dice solo di
      quanti ms prima c'è già suono (0 = nessun dubbio). È un avviso: arrivi, ritardi e filtri non lo usano */
-  // sub: il fruscio degli acuti, che un sub non fa, spostava l'arrivo anche di 20 ms. Si guarda sotto i 300 Hz, filtrando avanti e indietro: nessun ritardo aggiunto
-  function sottoTrecento(ir, fs) { const l = DSP.biquadCoefs('lowpass', 300, DSP.BW_DB, 0, fs); return Float32Array.from(passa(l, passa(l, ir).reverse()).reverse()); }
-  const onsetSub = (ir, fs) => onset(sottoTrecento(ir, fs), fs);
   function lateOnset(ir, fs, snr) {
-    ir = sottoTrecento(ir, fs);
+    // solo sotto i 300 Hz, filtrando avanti e indietro (nessun ritardo aggiunto): il fruscio degli acuti, che un sub non fa, sembrava un arrivo
+    const l = DSP.biquadCoefs('lowpass', 300, DSP.BW_DB, 0, fs); ir = Float32Array.from(passa(l, passa(l, ir).reverse()).reverse());
     const { k, m } = peakIndex(ir); if (!(m > 0)) return 0;
     const used = onset(ir, fs).onset, th = m * Math.max(0.2, 4 * Math.pow(10, -(snr ?? 60) / 20));
     let o = used; for (let i = used; i >= Math.max(0, k - Math.round(fs * 0.05)); i--) if (Math.abs(ir[i]) > th) o = i;
@@ -1162,7 +1179,6 @@
      6 punti su 10 e con 3 punti misurati. Una parete vicina, o casse di modello diverso, girano una banda sola: prima bastava, e su misure vere di una stanza piccola
      l'avviso era falso in 87 casi su 378 (con questa regola in nessuno). Non cambia nessun filtro: decide solo se dirlo */
   const passa = (c, x) => { let z1 = 0, z2 = 0; const y = new Float64Array(x.length); for (let i = 0; i < x.length; i++) { const v = x[i], q = c[0] * v + z1; z1 = c[1] * v - c[4] * q + z2; z2 = c[2] * v - c[5] * q; y[i] = q; } return y; };
-  function banda(x, fs, lo, hi) { const h = DSP.biquadCoefs('highpass', lo, DSP.BW_DB, 0, fs), l = DSP.biquadCoefs('lowpass', hi, DSP.BW_DB, 0, fs); return passa(l, passa(l, passa(h, x))); }
   function giraSicura(positions, k, rif, fs) {
     const B = [[200, 600], [600, 1800]];
     const seg = (e, lo, hi) => { const ir = irDec(e.ir), o = onset(ir, fs).onset, a = Math.max(0, o - Math.round(fs * 0.001)), y = passa(DSP.biquadCoefs('lowpass', hi, DSP.BW_DB, 0, fs), passa(DSP.biquadCoefs('highpass', lo, DSP.BW_DB, 0, fs), Float64Array.from(ir.subarray(0, o + Math.round(fs * 0.05))))); return y.subarray(a, a + Math.round(fs * Math.max(4, 1500 / lo) / 1000)); };
@@ -1874,7 +1890,7 @@
     return { d: Math.max(...v.map(Math.abs)) * 343, ms: Math.round(m * 1e4) / 10, common: n > 1 && v.every(x => Math.abs(x - m) * 343 <= PT_FAR) };
   }
 
-  const api = { coppie, banda, onsetSub, giraSicura, NOISE_F, noiseBands, noiseSig, noiseCheck, muti, livCassa, autoLo, tettoAlto, fermo, phaseGain, cohNew, cohAdd, cohBands, SAFE_MAX, lateOnset, pointShift, PT_FAR, safeCap, bandPower, frontPhase, lrPhase, lrCands, shortFir, consistentAvg, towardTarget, linearFir, linTaps, linearDesign, RT_BANDS, octaveBand, decayTimes, rt60, rtPack, roomTarget, SPK, FURN, ROOM_DEF, levelRise, preRingDb, loudDiff, kWeightDb, naturalCurve, smoothDb, makePink, artPerChannel, smoothHF, averageW, mainBoostAt, HF, fdwDelta, fdwTime, waterfall, roomModes, irDec, bassIRs, edtIR, xoScore, polarityCheck, bandSeg, segCorr, mimoRefine, speakerAngles, placementAdvice, roomAdvice, faderOf, dbOfFader, splOf, refLevel, checkConn, summary, bassSupport, withSupport, fft, pow2, GRID, makeSweep, deconvolve, onset, peakIndex, response, smooth, average, bandMean, parseCal, interpLog, TARGETS, targetPts, target, autoPEQ, designFIR, alignSub, alignSubMulti, spread, irEnc, irDec, convolve, stepResp, designMixed, delayFir };
+  const api = { coppie, giraSicura, NOISE_F, noiseBands, noiseSig, noiseCheck, muti, livCassa, autoLo, tettoAlto, fermo, phaseGain, cohNew, cohAdd, cohBands, SAFE_MAX, lateOnset, pointShift, PT_FAR, safeCap, bandPower, frontPhase, lrPhase, lrCands, shortFir, consistentAvg, towardTarget, linearFir, linTaps, linearDesign, RT_BANDS, octaveBand, decayTimes, rt60, rtPack, roomTarget, SPK, FURN, ROOM_DEF, levelRise, preRingDb, loudDiff, kWeightDb, naturalCurve, smoothDb, makePink, artPerChannel, smoothHF, averageW, mainBoostAt, HF, fdwDelta, fdwTime, waterfall, roomModes, irDec, bassIRs, edtIR, xoScore, polarityCheck, bandSeg, segCorr, mimoRefine, speakerAngles, placementAdvice, roomAdvice, faderOf, dbOfFader, splOf, refLevel, checkConn, summary, bassSupport, withSupport, fft, pow2, GRID, makeSweep, snrBassi, inizioCurva, deconvolve, onset, peakIndex, response, smooth, average, bandMean, parseCal, interpLog, TARGETS, targetPts, target, autoPEQ, designFIR, alignSub, alignSubMulti, spread, irEnc, irDec, convolve, stepResp, designMixed, delayFir };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CinemaCal = api;
 })(typeof window !== 'undefined' ? window : globalThis);
