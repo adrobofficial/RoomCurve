@@ -56,13 +56,17 @@
     let step = 1, y = null, last = 0; for (let it = 0; it < 4; it++) { y = resample(rec, sf + SETTLE * P * step, step, USE * P); last = lag(spec(y, 0, P), spec(y, P, P), S); if (Math.abs(last) < 0.001) break; step *= 1 + last / P; if (Math.abs(step - 1) > 0.002) return { bad: 'orologio', ppm: Math.round((step - 1) * 1e6) }; }
     const A = spec(y, 0, P), B = spec(y, P, P), len = Math.floor(P / n), s0 = Math.max(0, L0 - Math.round(fs * 0.1)), out = [];
     let sg = 0, no = 0;
+    /* Quanto si sente il sub: solo nelle sue frequenze (25–200 Hz). Sulla banda intera il rumore di medi e alti, che lui non suona, lo faceva sembrare circa 40 dB più debole delle
+       casse: «segnale debole» o punto buttato con una curva giusta entro 0,5 dB, e alzarlo non bastava. La risposta salvata non cambia */
+    const inBanda = k => { const z = T => { const re = new Float64Array(P), im = new Float64Array(P); for (let q = Math.max(1, Math.ceil(25 * P / fs)); q <= 200 * P / fs; q++) { if (q % n !== k) continue; const xr = S.sr[k][q], xi = S.si[k][q], p = xr * xr + xi * xi; const r = T(q); const hr = (r[0] * xr + r[1] * xi) / p, hi2 = (r[1] * xr - r[0] * xi) / p; re[q] = hr; im[q] = hi2; re[P - q] = hr; im[P - q] = -hi2; } fft(re, im, true); return re; };
+      const s = z(q => [(A.re[q] + B.re[q]) / 2, (A.im[q] + B.im[q]) / 2]), d = z(q => [(A.re[q] - B.re[q]) / 2, (A.im[q] - B.im[q]) / 2]); let pk = 0, e = 0; for (let i = 0; i < len; i++) { pk = Math.max(pk, Math.abs(s[(s0 + i) % P])); e += d[(s0 + i) % P] ** 2; } return 20 * Math.log10(pk / Math.sqrt(e / len + 1e-30)); };
     for (let k = 0; k < n; k++) {
       const R = [new Float64Array(P), new Float64Array(P)], N2 = [new Float64Array(P), new Float64Array(P)];
       for (let q = lo; q <= hi; q++) { if (q % n !== k) continue; const xr = S.sr[k][q], xi = S.si[k][q], p = xr * xr + xi * xi, f = q * fs / P, w = n * Math.min(1, Math.max(0, Math.log2(f / F1) * 6), Math.max(0, Math.log2(hi * fs / P / f) * 24));
         for (const [T, r, m] of [[R, (A.re[q] + B.re[q]) / 2, (A.im[q] + B.im[q]) / 2], [N2, (A.re[q] - B.re[q]) / 2, (A.im[q] - B.im[q]) / 2]]) { const hr = (r * xr + m * xi) / p * w, hi2 = (m * xr - r * xi) / p * w; T[0][q] = hr; T[1][q] = hi2; T[0][P - q] = hr; T[1][P - q] = -hi2; } }
       fft(R[0], R[1], true); fft(N2[0], N2[1], true); const ir = new Float32Array(len); let pk = 0, e = 0; for (let i = 0; i < len; i++) { ir[i] = R[0][(s0 + i) % P]; pk = Math.max(pk, Math.abs(ir[i])); e += N2[0][(s0 + i) % P] ** 2; }
       const fo = Math.round(len * 0.08); for (let i = 0; i < fo; i++) ir[len - 1 - i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / fo);
-      out.push({ ir, off: s0, snr: 20 * Math.log10(pk / Math.sqrt(e / len + 1e-30)) }); sg += pk; no += Math.sqrt(e / len);
+      out.push({ ir, off: s0, snr: 20 * Math.log10(pk / Math.sqrt(e / len + 1e-30)), ...(S.sub && S.sub.includes(k) ? { snrSub: inBanda(k) } : {}) }); sg += pk; no += Math.sqrt(e / len);
     }
     return { ch: out, ppm: Math.round((step - 1) * 1e7) / 10, left: last };
   }

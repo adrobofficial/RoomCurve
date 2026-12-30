@@ -425,7 +425,7 @@ async function verifyBass(){
   if(!ok)throw new Error('non trovo la scheda virtuale ('+(A.D.eng.inName||'CABLE Input')+')');
   const n=TC.destination.channelCount;try{TC.destination.channelInterpretation='discrete'}catch(e){}
   const mer=TC.createChannelMerger(n);mer.connect(TC.destination);await TC.resume();
-  const rg=righeSig(fs,1),sb=rgBufs(TC,rg)[0];
+  const rg=righeSig(fs,1),sb=rgBufs(TC,rg)[0];rg.sub=[0];
   await verPure(true);const vb0=verTot();
   const recs=recordAll();await sleep(400);
   const off=AC.currentTime-TC.currentTime,t0=TC.currentTime+0.4,src=TC.createBufferSource(),g=TC.createGain();src.buffer=sb;g.gain.value=Math.pow(10,verG()/20);src.connect(g);g.connect(mer,0,A.wch(TC,3));src.start(t0);
@@ -468,7 +468,7 @@ async function verify(){
    while(AC.currentTime<end){if(cancel)break;msg=`Verifica (${what}): tutte le casse suonano insieme…`;paintFil();await sleep(150)}
    const outs=await Promise.all(recs.map(r=>r.stop()));if(cancel)return null;
    const {data,first}=outs[0],ch={};
-   const RG=RCRighe.measure(data,Math.round(st*fs)-first,rg);if(!RG.ch)throw rgBad(RG);
+   rg.sub=chs.map((k,i)=>k===3?i:-1).filter(i=>i>=0);const RG=RCRighe.measure(data,Math.round(st*fs)-first,rg);if(!RG.ch)throw rgBad(RG);
    for(const [i,k] of chs.entries()){const ir=RG.ch[i].ir,o=CAL.onset(ir,fs),snr=Math.min(99,rgS(RG.ch[i]));
     const res=CAL.response(ir,fs,Math.max(0,o.onset-Math.round(fs*0.002)));
     // risposta all'impulso (400 ms, stessa scala della curva) per «Esporta per REW (prima e dopo)»
@@ -581,17 +581,21 @@ async function nullTest(){const c=C();if(busy||nBusy||camOff())return;nBusy=busy
 function fmtMs(t){return(t>=0?'in ritardo di ':'in anticipo di ')+Math.abs(t).toFixed(3).replace('.',',')+' ms'}
 // controlli automatici dalle misure: centrale, surround e posteriori rispetto alle frontali, e subwoofer. Una riga per cassa, in parole semplici:
 // [cassa, com'è, cosa fare, stato]. Un solo «Salta» per tutto il controllo (phSkip B e C insieme; i vecchi «Salta» di una cassa sola restano validi)
-function ctlRows(){const c=C(),ks=chans(),ph=c.phSkip||{},fr=R&&R.front||[],ms=v=>Math.abs(v).toFixed(Math.abs(v)<1?2:1).replace('.',',')+' ms',lrOpp=!!R&&(R.pol||[]).some(q=>q.k===0&&q.k2===1),L=[],nm=k=>NAMES[k].replace(/ \(.*\)/,''),gir=R&&R.girate||[],
-  giraB=(k,t)=>` <button class="sm" data-c="polfix" data-k="${k}">${t}</button>`,rimetti='Se sistemi i fili + e −, premi «Rimetti com\'era» e rimisura il punto 1.';
+function ctlRows(){const c=C(),ks=chans(),ph=c.phSkip||{},fr=R&&R.front||[],ms=v=>Math.abs(v).toFixed(Math.abs(v)<1?2:1).replace('.',',')+' ms',lrOpp=!!R&&(R.pol||[]).some(q=>q.k===0&&q.k2===1),L=[],nm=k=>NAMES[k].replace(/ \(.*\)/,''),gir=R&&R.girate||[],lrSure=!!R&&(R.pol||[]).some(q=>q.k===0&&q.k2===1&&q.sure),
+  DUBBIA='dalle misure non si capisce se è collegata al contrario.',NIENTE='Di solito è la stanza, non i fili. Non devi fare niente.',
+  giraB=(k,t)=>` <button class="sm" data-c="polfix" data-k="${k}">${t}</button>`,rimettiS='Se sistemi i fili + e −, premi «Rimetti com\'era» e rimisura il punto 1.',rimettiD='Con il controllo nuovo non è sicuro che lo fosse. Premi «Rimetti com\'era», salva e riascolta.',dub=k=>(R.dubbie||[]).includes(k),rimetti=k=>dub(k)?rimettiD:rimettiS;
  if(ks.includes(0)&&ks.includes(1)&&R){const q=(R.coppie||[]).find(x=>x.tipo==='lr'),g=gir.find(k=>k<2);
-  if(g!=null)L.push(['Sinistra e destra',`<span>una era collegata al contrario</span>: <b data-no-i18n>${A.LBL[g]}</b> <span>la gira RoomCurve.</span>`,`<span>${rimetti}</span>`+giraB(g,'Rimetti com\'era'),'ok']);
+  if(g!=null)L.push(['Sinistra e destra',`<span>una era collegata al contrario</span>: <b data-no-i18n>${A.LBL[g]}</b> <span>la gira RoomCurve.</span>`,`<span>${rimetti(g)}</span>`+giraB(g,'Rimetti com\'era'),dub(g)?'bad':'ok']);
+  else if(lrOpp&&!lrSure)L.push(['Sinistra e destra',DUBBIA,NIENTE,'ok']);
   else if(lrOpp)L.push(['Sinistra e destra','una sembra collegata al contrario dell\'altra.','<span>Meglio sistemare i fili: spegni l\'amplificatore e controlla + e −, poi rimisura il punto 1. Se non puoi, la gira RoomCurve.</span>'+giraB(1,'Girala con RoomCurve'),'bad']);
   else if(q)L.push(['Sinistra e destra',q.st==='ok'?'arrivano insieme e allo stesso volume.':'non sono ancora uguali: guarda i numeri qui sotto.',q.st==='ok'?'Non devi fare niente.':'Rimisura il punto 1 con il microfono proprio al centro.',q.st==='ok'?'ok':'att'])}
  for(const k of ks.filter(k=>k===2||(k>=4&&k<8))){const q=fr.find(x=>x.k===k);
   L.push([nm(k),...(ph.B||ph[k]?['controllo saltato.','','no']:!R?['si controlla da solo dopo le misure.','','att']
-   :lrOpp?['non posso confrontarla: le due frontali sembrano collegate una al contrario dell\'altra.','Controlla prima i fili + e − delle due frontali, poi rimisura il punto 1.','bad']
+   :lrOpp&&!lrSure&&!gir.includes(k)?[DUBBIA,NIENTE,'ok']
+   :lrOpp&&!gir.includes(k)?['non posso confrontarla: le due frontali sembrano collegate una al contrario dell\'altra.','Controlla prima i fili + e − delle due frontali, poi rimisura il punto 1.','bad']
    :!q||!q.n?['non sono riuscito a controllarla: la misura non è abbastanza chiara.','Se vuoi il controllo, rimisura il punto 1 in silenzio.','att']
-   :gir.includes(k)?['era collegata al contrario: la gira RoomCurve.',`<span>${rimetti}</span>`+giraB(k,'Rimetti com\'era'),'ok']
+   :gir.includes(k)?['era collegata al contrario: la gira RoomCurve.',`<span>${rimetti(k)}</span>`+giraB(k,'Rimetti com\'era'),dub(k)?'bad':'ok']
+   :q.inv&&!q.sure?[DUBBIA,NIENTE,'ok']
    :q.inv?['i fili sembrano girati rispetto alle frontali.','<span>Meglio sistemare i fili: spegni l\'amplificatore e controlla + e −, poi rimisura il punto 1. Se non puoi, la gira RoomCurve.</span>'+giraB(k,'Girala con RoomCurve'),'bad']
    :k===2&&q.apply?[`l'ho messo a tempo con le frontali (${ms(q.delta)}).`,'Non devi fare niente.','ok']
    :k!==2&&q.far?[`il suono arriva ${ms(q.delta)} ${q.delta>0?'prima':'dopo'} di quanto mi aspettavo.`,'Controlla che l\'amplificatore non aggiunga un ritardo a questa cassa. Se è a posto, lascia così.','bad']
@@ -609,7 +613,7 @@ function coppieHtml(){const L=R&&R.coppie||[];if(!L.length)return'';const n=(v,d
  ${as?`<p class="note keep"><b>${T0('Sub tra loro')}</b> (${as.subs.length+1}): <span>differenza dei bassi tra un posto e l'altro</span> <b data-no-i18n>${n(as.before.sdSeats,1,'dB').replace('+','')} → ${n(as.after.sdSeats,1,'dB').replace('+','')}</b></p>`:''}</div>`}
 const T0=x=>TR(x);
 // misure fatte prima della 3.24.0 con più sub: il calcolo resta quello di allora finché non lo si chiede (il banco salvato non cambia finché non si salva)
-const subNuovo=()=>R&&M&&!M.sb&&R.art&&((R.art.subs||[]).length||(R.art.sup||[]).length)?`<div class="spkbox wait subn"><b class="spkt">I bassi si possono sommare meglio</b><p>Queste misure sono di prima della 3.24.0. Il calcolo nuovo fa lavorare insieme i subwoofer senza togliere bassi profondi. Non serve rimisurare, e il banco salvato non cambia finché non premi Salva.</p><div class="row"><button class="big" data-c="subnuovo">Ricalcola i bassi</button></div></div>`:'';
+const subNuovo=()=>R&&M&&!M.sb&&R.art&&(R.art.subs||[]).length?`<div class="spkbox wait subn"><b class="spkt">I bassi si possono sommare meglio</b><p>Queste misure sono di prima della 3.24.0. Il calcolo nuovo fa lavorare insieme i subwoofer senza togliere bassi profondi. Non serve rimisurare, e il banco salvato non cambia finché non premi Salva.</p><div class="row"><button class="big" data-c="subnuovo">Ricalcola i bassi</button></div></div>`:'';
 // una cassa collegata male non deve restare nascosta sotto «Vedi i dettagli»
 const ctlMale=()=>R&&ctlRows().some(x=>x[3]==='bad')?zeroBox():'';
 function layerBC(){const ph=C().phSkip||{},L=ctlRows();if(!L.length)return'';const sk=Object.keys(ph).some(k=>ph[k]);
@@ -700,7 +704,7 @@ async function clockHold(){if(A.viaVirt()){await A.applyDSP();await sleep(700)}}
 let rgSig=new Map();function righeSig(fs,n,P){const k=[fs,n,P||0].join();if(!rgSig.has(k)){if(rgSig.size>3)rgSig.clear();rgSig.set(k,P?RCRighe.make(fs,n,P):RCRighe.make(fs,n))}return rgSig.get(k)}
 // i suoni di una misura, pronti prima di partire: il calcolo non deve rubare tempo alla partenza
 const rgBufs=(AC,rg,tail)=>Array.from({length:rg.n},(_,i)=>{const y=RCRighe.render(rg,i,tail),b=AC.createBuffer(1,y.length,rg.fs);b.getChannelData(0).set(y);return b});
-const rgS=x=>x.snr-10;   // stessa soglia di sempre per «il microfono non sente»
+const rgS=x=>(x.snrSub??x.snr)-10;   // stessa soglia di sempre per «il microfono non sente»
 const rgBad=r=>{RCDiaMis.registra({motivo:r.bad,salto:r.n,ppm:r.ppm});return new Error(r.bad==='orologio'?'il tempo tra microfono e scheda non è stabile: rimisura il punto':'la registrazione si è interrotta: rimisura il punto')};
 // registro della misura (diamis.js): scheda, buffer, frequenze, buchi e motivo di un punto scartato
 const diaApri=cosa=>{const m=mics[0],c=C();RCDiaMis.apri({cosa,segnale:swOn()?'sweep':'rumore rosa',livello:A.E.testDb,impianto:A.D.dsp.layout,motoreTipo:macOn()?'mac':A.camMode()?'camilla':A.viaVirt()?'windows':'diretto'},macOn()?null:A.AC,A.E,A.D,{nome:c.mics[0]&&c.mics[0].label,traccia:m&&m.stream&&m.stream.getAudioTracks?m.stream.getAudioTracks()[0]:null})};
@@ -823,8 +827,11 @@ async function measure(pi){let auto=-1;
   if(!M||M.fs!==fs||M.layout!==A.D.dsp.layout||M.arr!==arrKey()||spkNew)M={v:2,fs,layout:A.D.dsp.layout,arr:arrKey(),positions:[]};if(pi===0){M.lp=1;newBase()}   // misura nuova: ritardo L/R dalla fase del suono diretto (vedi lrFix)
   // ingresso con più canali: quale porta il microfono? Se destra e sinistra sono separate è il suono del PC e non si salva niente
   // righe alterne: una sola analisi per registrazione, dà la risposta di tutte le casse
+  if(rg&&!SW)rg.sub=chs.map((k,i)=>k===3?i:-1).filter(i=>i>=0);
   const swA=(d,first)=>({ppm:0,ch:chs.map((k,i)=>{const sf=Math.round(starts[i]*fs)-first,a=Math.max(0,sf-Math.round(PRE*fs)),b=Math.min(d.length,sf+Math.round((SWEEP_T+GAP)*fs)),ir=CAL.deconvolve(d.subarray(a,b),sweep,fs),o=CAL.onset(ir,fs);
-    let n=0,c=0;for(let j=Math.min(ir.length-1,o.peak+Math.round(fs*0.6));j<Math.min(ir.length,o.peak+Math.round(fs*0.9));j++){n+=ir[j]*ir[j];c++}return{ir,off:a-sf,snr:20*Math.log10(o.amp/Math.sqrt(n/Math.max(1,c)+1e-30))+10}})});
+    const sente=(x,pk)=>{let n=0,c=0;for(let j=Math.min(x.length-1,o.peak+Math.round(fs*0.6));j<Math.min(x.length,o.peak+Math.round(fs*0.9));j++){n+=x[j]*x[j];c++}return 20*Math.log10(pk/Math.sqrt(n/Math.max(1,c)+1e-30))+10},snr=sente(ir,o.amp);
+    // il sub si giudica solo nelle sue frequenze, come nel rumore rosa (RCRighe.analyze)
+    if(k===3){const x=CAL.banda(ir,fs,25,200);let pk=0;for(let j=0;j<o.peak+Math.round(fs*0.3)&&j<x.length;j++)pk=Math.max(pk,Math.abs(x[j]));return{ir,off:a-sf,snr,snrSub:sente(x,pk)}}return{ir,off:a-sf,snr}})});
   const rgC=new Map(),rgA=(d,first)=>{if(!rgC.has(d))rgC.set(d,SW?swA(d,first):RCRighe.analyze(d,Math.round(t0*fs)-first,rg));return rgC.get(d)},rgOff=[];
   const hears=d=>(r=>r.ch?chs.filter((k,i)=>rgS(r.ch[i])>=MIN_SNR):[])(rgA(d,outs[0].first)),
    lv=d=>{const a=Math.round(starts[0]*fs)-outs[0].first,b=Math.round(tRef*fs)-outs[0].first;let e=0,n=0;for(let j=Math.max(0,a);j<Math.min(d.length,b);j+=7){e+=d[j]*d[j];n++}return 10*Math.log10(e/Math.max(1,n)+1e-20)};
@@ -868,7 +875,7 @@ async function measure(pi){let auto=-1;
    const outs2=await finishPointCapture(recs2,'P'+(pi+1)+' sub '+k,t1*fs,(t1+rg2.secs)*fs,true);
    activeCapture=null;if(cancel)break;
    outs2.forEach(({data,first},mi)=>{const p=pi+mi,pos=M.positions[p];if(!pos||p>=pts.length)return;
-    const RG=RCRighe.measure(data,Math.round(t1*fs)-first,rg2);if(!RG.ch)throw rgBad(RG);const x=RG.ch[two?1:0],ir=x.ir,o=CAL.onset(ir,fs),snr=rgS(x);
+    rg2.sub=[two?1:0];const RG=RCRighe.measure(data,Math.round(t1*fs)-first,rg2);if(!RG.ch)throw rgBad(RG);const x=RG.ch[two?1:0],ir=x.ir,o=CAL.onset(ir,fs),snr=rgS(x);
     if(snr<MIN_SNR){warn.push(`${NAMES[k]} al punto ${p+1}: il microfono non lo sente, non salvato`);return}if(snr<25)warn.push(`${NAMES[k]} al punto ${p+1}: segnale debole (${Math.round(snr)} dB)`);
     // dov'è, in questa registrazione, l'inizio comune del punto: lo dice la prima cassa, che ha suonato in tutte e due
     const a1=two&&pos.ch[rif]?(CAL.onset(RG.ch[0].ir,fs).onset+RG.ch[0].off)/fs-pos.ch[rif].arr:0,st=((pos.t0||0)+(rgOff[p]||0))/fs+a1,ix=st*fs-x.off,i0=Math.max(0,Math.round(ix));
@@ -1090,7 +1097,9 @@ const polSet=()=>{const f=C().polFix,p=M&&(M.positions||[]).find(Boolean);return
 const POLC=new WeakMap(),girata=e=>{let x=POLC.get(e);if(!x){const n=a=>a&&a.map(v=>-v);x={...e,re:n(e.re),im:n(e.im)};if(e.ir)x.ir=CAL.irEnc(CAL.irDec(e.ir).map(v=>-v));POLC.set(e,x)}return x};
 function compute(only){const f=polSet();if(!f.length)return computeCon(only);
  const M0=M;M={...M0,positions:M0.positions.map(p=>p&&{...p,ch:Object.fromEntries(Object.entries(p.ch).map(([k,e])=>[k,f.includes(+k)?girata(e):e]))})};mimoKey='';mimoRes=null;
- try{const r=computeCon(only);for(const k of f)if(r.ch[k])r.ch[k].inv=true;r.girate=f;return r}finally{M=M0;mimoKey='';mimoRes=null}}
+ // girate con il controllo di prima, che si fidava troppo: si dice, ma decide sempre chi usa il programma
+ const dubbie=f.filter(k=>!CAL.giraSicura(M0.positions,k,k<2?[1-k]:[0,1],M0.fs||48000));
+ try{const r=computeCon(only);for(const k of f)if(r.ch[k])r.ch[k].inv=true;r.girate=f;r.dubbie=dubbie;return r}finally{M=M0;mimoKey='';mimoRes=null}}
 function computeCon(only){
  if(!M||!measured().length)return null;const c=C(),fs=M.fs;
  const chs=chans().filter(k=>M.positions.some(p=>p&&p.ch[k]));
@@ -1266,7 +1275,7 @@ function computeCon(only){
  try{out.pol=CAL.polarityCheck(M.positions,chs,fs)}catch(e){out.pol=[]}
  out.front=front;out.nullUse=ntUse;const frontWarn=[],lrOpp=(out.pol||[]).some(q=>q.k===0&&q.k2===1);   // L e R opposte tra loro: la loro media si annulla e il confronto con il fronte darebbe avvisi falsi sulle altre casse
  if(ntUse&&!ntUse.ok)frontWarn.push(`Null test non usato: è stato fatto con il microfono in un'altra posizione rispetto al punto 1 (L/R ${(ntUse.ms).toFixed(2).replace('.',',')} ms contro ${(ntUse.dA).toFixed(2).replace('.',',')} ms delle misure). L e R restano allineati sugli arrivi del punto 1; per usarlo rifallo con il microfono al punto 1.`);for(const q of front){if(!q.n||phs[q.k]||lrOpp)continue;
-  if(q.inv)frontWarn.push(`${A.LBL[q.k]}: polarità opposta al fronte (L+R) in quasi tutti i punti. Controlla i cavi + e − di questa cassa.`);
+  if(q.inv&&q.sure)frontWarn.push(`${A.LBL[q.k]}: polarità opposta al fronte (L+R) in quasi tutti i punti. Controlla i cavi + e − di questa cassa.`);
   else if(q.k!==2&&q.far)frontWarn.push(`${A.LBL[q.k]}: rispetto al fronte arriva ${Math.abs(q.delta).toFixed(1).replace('.',',')} ms ${q.delta>0?'prima':'dopo'} del previsto: controlla distanza o ritardi interni (DSP).`)}
  // controllo delle casse: alti molto diversi dalle altre (tweeter guasto, cavo, EQ del processore)
  out.warn=[...frontWarn];const mm=chs.filter(k=>k!==3);if(mm.length>=3){const d={};for(const k of mm)d[k]=CAL.bandMean(sm[k],3000,12000)-CAL.bandMean(sm[k],300,2000);
@@ -1284,7 +1293,7 @@ function computeCon(only){
  {const L=mixNotes.filter(q=>!(q.st>0)&&q.why==='uguale').map(q=>A.LBL[q.k]);if(L.length)out.warn.push(`${L.join(', ')}: qui la fase mista non renderebbe i bassi più asciutti nei punti misurati: si usa la fase minima.`)}
  for(const half of[true,false]){const L=mixNotes.filter(q=>q.st>0===half&&!(q.why==='uguale'&&!(q.st>0))).map(q=>A.LBL[q.k]),nm=L.join(', ');if(!L.length)continue;
   out.warn.push(half?`${nm}: fase mista con la correzione di fase dimezzata, per non avere pre-ringing (un pre-eco sui colpi dei bassi).`:L.length>1?`${nm}: qui la fase mista darebbe pre-ringing (un pre-eco sui colpi dei bassi): per queste casse si usa la fase minima.`:`${nm}: qui la fase mista darebbe pre-ringing (un pre-eco sui colpi dei bassi): per questa cassa si usa la fase minima.`)}
- for(const q of out.pol||[])out.warn.push(q.k2!=null?`${A.LBL[q.k]} e ${A.LBL[q.k2]}: hanno polarità opposta tra loro in ${q.opp} punti su ${q.n}. Una delle due potrebbe avere + e − invertiti: da verificare sui cavi della cassa o dell'amplificatore.`:`${A.LBL[q.k]}: rispetto a sinistra e destra ha la polarità opposta in ${q.opp} punti su ${q.n}. Da verificare sui cavi (+ e −); se è voluto, puoi invertirla in DSP.`);
+ for(const q of out.pol||[])if(q.sure)out.warn.push(q.k2!=null?`${A.LBL[q.k]} e ${A.LBL[q.k2]}: hanno polarità opposta tra loro in ${q.opp} punti su ${q.n}. Una delle due potrebbe avere + e − invertiti: da verificare sui cavi della cassa o dell'amplificatore.`:`${A.LBL[q.k]}: rispetto a sinistra e destra ha la polarità opposta in ${q.opp} punti su ${q.n}. Da verificare sui cavi (+ e −); se è voluto, puoi invertirla in DSP.`);
  out.mixOff=c.mode==='mix'&&Object.values(out.ch).some(x=>x.phase!=null)&&!Object.values(out.ch).some(x=>x.phase>0);
  // misure nuove: se la fase non si corregge in nessuna cassa si toglie anche il ritardo aggiunto, che non servirebbe a niente
  if(out.mixOff&&M.z2&&!(art&&art.sup.length)&&Object.values(out.ch).every(x=>x.fir)){for(const x of Object.values(out.ch)){const h=new Float32Array(x.fir.length);h.set(x.fir.subarray(c.pre));x.fir=h}out.preOff=true;out.warn.push('Qui correggere la fase non aiuta: la fase mista usa gli stessi filtri della fase minima, senza ritardo aggiunto.')}
@@ -1859,7 +1868,7 @@ function numSay(){if(!R)return'';const ks=Object.keys(R.ch).map(Number).filter(k
  return`<ul class="numsay"><li><b>${TR('Livello')}</b> ${TR('quanto una cassa viene alzata o abbassata perché suonino tutte uguali.')} ${TR(t<=6?`Qui al massimo ${n(t,1)} dB: va bene così.`:`Qui arriva a ${n(t,1)} dB, è tanto: controlla il volume di quella cassa sull'amplificatore.`)}</li>
   <li><b>${TR('Ritardo')}</b> ${TR('le casse vicine aspettano quelle lontane, così il suono arriva insieme.')} ${TR(d<=15?`Qui al massimo ${n(d,1)} ms, cioè ${n(d*.343,1)} metri di differenza: va bene così.`:`Qui arriva a ${n(d,1)} ms, cioè ${n(d*.343,1)} metri: è tanto, controlla che la stanza sia davvero così grande.`)}</li>
   <li><b>${TR('Fase')}</b> ${TR('dice se le casse spingono l\'aria tutte nello stesso momento.')} ${TR(inv?'Una cassa sembra girata: controlla i fili + e − (vedi l\'avviso).':'Qui vanno tutte insieme: va bene così.')}</li></ul>`}
-const out0=r=>(r&&r.pol)||[];
+const out0=r=>((r&&r.pol)||[]).filter(q=>q.sure);
 // il voto è sempre di una calibrazione precisa: qui il suo nome, e se è salvata il voto salvato con lei (lo stesso che si legge in Volume)
 function votoDi(){const S=CAL.summary(R),i=C().slots.findIndex(s=>s&&s.id===C().sourceSlotId),p=savedNow()&&i>=0&&A.D.dsp.presets.find(x=>x.id===C().sourceSlotId),v=p&&A.slotReport(p)?.summary;
  return p?{b:v?.scoreBefore??'—',a:v?.scoreAfter??'—',n:A.calNm(p.name),summary:v||null}:{b:S.scoreBefore,a:S.scoreAfter,n:'',summary:S}}
@@ -2115,7 +2124,7 @@ function artBox(){if(R&&R.artFew&&C().art.on)return`<p class="note bad">Bassi co
  if(!R||!R.art)return'';const r=R.art,b=r.before,a=r.after;const nm=k=>k>=8?NAMES[k]:A.LBL[k];
  if(!r.sup.length)return`<p class="note">Con queste misure le altre casse non migliorano i bassi: restano spente come aiuto (differenza tra i posti ${b.sdSeats.toFixed(1)} dB).</p>`;
  // Semplice: una riga. Esperto (.xp): irregolarità, rimbombo (EDT), bassi coordinati, livelli, ritardi e polarità di ogni cassa
- return`<p class="note keep"><b>Bassi più uguali tra i posti:</b> ${b.sdSeats.toFixed(1)} → ${a.sdSeats.toFixed(1)} dB di differenza (meno è meglio).</p>
+ return`<p class="note keep"><b>Differenza dei bassi tra i posti:</b> ${b.sdSeats.toFixed(1)} → ${a.sdSeats.toFixed(1)} dB (meno è meglio).</p>${r.decay?`<p class="note keep"><b>Rimbombo dei bassi:</b> ${Math.round(b.edt)} → ${Math.round(a.edt)} ms (meno è meglio).</p>`:''}<p class="note keep">I bassi coordinati lavorano solo sotto l'incrocio: medi e alti restano gli stessi. Se i bassi suonano più forti, medi e alti possono sembrare più bassi: confronta i due banchi allo stesso volume.</p>${a.sdSeats>b.sdSeats+.2&&r.decay&&a.edt<b.edt?'<p class="note keep">Qui accorciano il rimbombo, ma non rendono i posti più uguali: tienili solo se all\'ascolto li preferisci.</p>':''}
   <details class="xp artdet"><summary>Dettagli tecnici</summary>
   <p class="note">Irregolarità ${b.sdFreq.toFixed(1)} → ${a.sdFreq.toFixed(1)} dB${r.decay?` · rimbombo (EDT) ${Math.round(b.edt)} → ${Math.round(a.edt)} ms`:''}.</p>
   ${r.mimo?`<p class="note"><b>Filtri dei bassi coordinati</b> (rispetto a solo livello e ritardo): differenza tra i posti ${r.mimo.before.sdSeats.toFixed(1)} → ${r.mimo.after.sdSeats.toFixed(1)} dB · irregolarità ${r.mimo.before.sdFreq.toFixed(1)} → ${r.mimo.after.sdFreq.toFixed(1)} dB · rimbombo ${Math.round(r.mimo.before.edt)} → ${Math.round(r.mimo.after.edt)} ms.</p>`:''}
@@ -2298,7 +2307,7 @@ function sumHtml(s,meta,live){if(!s)return'';const f=v=>(Math.round(v*10)/10).to
  L.push(`<b>${s.n} canali allineati</b>: livelli pareggiati e ritardi compensati (fino a ${f(s.maxDelay)} ms)`);
  const col=s.scoreAfter>=80?'var(--ok)':s.scoreAfter>=60?'var(--cue)':'var(--red)';
  return`<div class="sumbox"><div class="score" style="border-color:${col}">${s.scoreAfter}<small>su 100</small></div><h4>${meta&&meta.nome?`<span class="votn" data-no-i18n>${meta.nome}</span>`:''}Voto della stanza: da ${s.scoreBefore} a ${s.scoreAfter} su 100${meta&&meta.date?` <small class="note">· ${esc(new Date(meta.date).toLocaleDateString(({en:'en-GB',de:'de-DE'}[window.RC_LANG]||'it-IT')))}</small>`:''}${votoSay(s.scoreAfter).replace(/^<p class="gsay">/,'<small class="voto1">').replace('</p>','</small>')}</h4><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul>
-  <div class="sumver">${meta&&meta.measured&&!meta.measured.sim?`<span>Voto misurato con il microfono: ${meta.measured.before!=null?`senza correzione <b>${meta.measured.before}</b>, con la correzione `:''}<b>${meta.measured.score}</b> su 100 <small class="note">· ${esc(new Date(meta.measured.date).toLocaleDateString(({en:'en-GB',de:'de-DE'}[window.RC_LANG]||'it-IT')))}</small></span>`:'<span class="note">Il voto qui sopra è calcolato. Dopo il salvataggio verificalo con il microfono.</span>'}<button class="sm" data-${live?'c':'a'}="${live?'verify':'quick-verify'}">Verifica con il microfono</button></div></div>`}
+  <div class="sumver">${meta&&meta.measured&&!meta.measured.sim?`<span>Voto misurato con il microfono: ${meta.measured.before!=null?`senza correzione <b>${meta.measured.before}</b>, con la correzione `:''}<b>${meta.measured.score}</b> su 100 <small class="note">· ${esc(new Date(meta.measured.date).toLocaleDateString(({en:'en-GB',de:'de-DE'}[window.RC_LANG]||'it-IT')))}</small><small class="note vm1">È misurato solo al punto 1. Il voto qui sopra è la media di tutti i punti: i due numeri non si confrontano tra loro.</small></span>`:'<span class="note">Il voto qui sopra è calcolato. Dopo il salvataggio verificalo con il microfono.</span>'}<button class="sm" data-${live?'c':'a'}="${live?'verify':'quick-verify'}">Verifica con il microfono</button></div></div>`}
 window.__sumHtml=sumHtml;
 const gKey=()=>C().same&&selG!=='sub'?'fr':selG;
 /* ---------- 3.16.16 prima e dopo, una cassa alla volta (richiesta di Mauro Ottonello): quanto corregge e dove ----------
@@ -2451,8 +2460,9 @@ async function rapportoDati(){const D=A.D,p=A.curPreset(),K=A.slotReport(p)||{},
  quando=x=>{const t=new Date(x);return isNaN(t)?'—':t.toLocaleString({en:'en-GB',de:'de-DE'}[lg]||'it-IT',{dateStyle:'medium',timeStyle:'short'})},hz=f=>f>=1000?num(f/1000,f%1000?1:0)+' kHz':Math.round(f)+' Hz',c=C(),cc=p.calChoice||c,st=A.E.running&&A.E.st;
  let ver='';try{ver=(await A.X.appInfo()).version}catch(e){}let sal=null;try{sal=JSON.parse(await A.X.loadBlob('cal-'+p.id+'.json')||'null')}catch(e){}
  const mio=!!(M&&K.meas&&K.meas===M.date),SM=sal&&sal.M||(mio?M:null),V=mio&&M.verify&&M.verify.pid===p.id&&M.verify.cal===K.date&&A.slotVerificationMatches(p,M.verify)?M.verify:null,ks=A.chList().filter(k=>!(cc.excl||[]).includes(k)||k<2),bm=!!(p.bm&&p.bm.on)&&!p.noSub,slot=A.savedSlots().find(x=>x.p.id===p.id);
+ const own=p.artch?0:+p.subOwn||0,aiuti=p.artch?[]:(p.bassSup||[]).filter(x=>x.ch<8).map(x=>`${A.LBL[x.ch]} (${pn(x.gainDb,1)} dB, ${num(x.delayMs,1)} ms)`);   // i bassi coordinati ritardano anche il sub: il ritardo scritto è quello vero
  const casse=[],grafici=[];let b0={v:0};for(const k of ks){const x=p.ch[k];if(!x)continue;const v=await Q.filtri(p,k);let u={v:0},d={v:0};v.forEach((y,i)=>{const f=GRID[i];if(f<20||f>20000)return;if(y>u.v)u={v:y,f};if(y<d.v)d={v:y,f};if(f<=200&&y>b0.v)b0={v:y,f,k}});const xo=k===3?(bm?p.bm.xover:null):!bm||x.xo==='large'?null:typeof x.xo==='number'?x.xo:p.bm.xover,o=S.uscita(k);
-  casse.push([A.LBL[k],S.NOMI[k],o==null?'—':T('Uscita ','Output ','Ausgang ')+o,pn(x.gain,1)+' dB',num(x.delay,2)+' ms',xo?hz(xo):T('nessuno','none','keiner'),u.v>.05?`${pn(u.v,1)} dB · ${hz(u.f)}`:'0 dB',d.v<-.05?`${num(d.v,1)} dB · ${hz(d.f)}`:'0 dB']);
+  casse.push([A.LBL[k],S.NOMI[k],o==null?'—':T('Uscita ','Output ','Ausgang ')+o,pn(x.gain,1)+' dB',num(x.delay+(k===3?own:0),2)+' ms',xo?hz(xo):T('nessuno','none','keiner'),u.v>.05?`${pn(u.v,1)} dB · ${hz(u.f)}`:'0 dB',d.v<-.05?`${num(d.v,1)} dB · ${hz(d.f)}`:'0 dB']);
   const g=await Q.dati(p,k);if(g&&g.i){let vv=null;if(V&&V.ch[k]){const m=CAL.smooth(V.ch[k].mag,12),z=k===3?[40,100]:[300,2000],o=CAL.bandMean(m,...z)-CAL.bandMean(g.o,...z);vv=m.map(y=>y-o)}grafici.push({nome:A.LBL[k]+' · '+S.NOMI[k],G:GRID,i:g.i,o:g.o,t:g.t,v:vv,lim:cc.limit&&k!==3?cc.limit:20000,dice:''})}}
  (p.subs&&p.subs.list||[]).forEach((x,i)=>{if(x&&i>0)casse.push(['SW'+(i+1),S.NOMI[3]+' '+(i+1),S.uscita(7+i)==null?'—':T('Uscita ','Output ','Ausgang ')+S.uscita(7+i),pn(x.gain,1)+' dB',num(x.delay,2)+' ms',bm?hz(p.bm.xover):'—','—','—'])});
  const s=K.summary,mz=K.measured,righe=s?[T(`Precisione rispetto alla curva: da ±${num(s.accBefore,1)} a ±${num(s.accAfter,1)} dB`,`Accuracy against the curve: from ±${num(s.accBefore,1)} to ±${num(s.accAfter,1)} dB`,`Genauigkeit zur Kurve: von ±${num(s.accBefore,1)} auf ±${num(s.accAfter,1)} dB`),...(s.bassBefore!=null&&s.bassAfter!=null?[T(`Picchi e buchi dei bassi: da ${num(s.bassBefore,1)} a ${num(s.bassAfter,1)} dB`,`Bass peaks and dips: from ${num(s.bassBefore,1)} to ${num(s.bassAfter,1)} dB`,`Spitzen und Löcher im Bass: von ${num(s.bassBefore,1)} auf ${num(s.bassAfter,1)} dB`)]:[])]:[];
@@ -2462,7 +2472,7 @@ async function rapportoDati(){const D=A.D,p=A.curPreset(),K=A.slotReport(p)||{},
  return{lang:lg,versione:ver,data:quando(new Date()),banco:(slot?T('Banco ','Bank ','Platz ')+(slot.i+1)+' · ':'')+A.calNm(p.name),voto:s||mz?{b:s?.scoreBefore,a:s?.scoreAfter,righe,mis:mz&&mz.score!=null?{b:mz.before,a:mz.score,data:quando(mz.date),sim:!!mz.sim}:null}:null,
   impianto:[mostra(T('Casse','Speakers','Lautsprecher'),D.dsp.layout),mostra(T('Subwoofer','Subwoofers','Subwoofer'),p.noSub||D.dsp.layout==='2.0'?0:(p.subs&&p.subs.n)||1),mostra(T('Ingresso','Input','Eingang'),A.camMode()?'CamillaDSP':D.eng.inName),mostra(T('Uscita','Output','Ausgang'),A.camMode()?D.cam.playback:D.eng.outName),mostra(T('Collegamento','Connection','Verbindung'),A.camMode()?'CamillaDSP':S.MODO(st&&st.output?st.output.mode:D.eng.mode)),mostra(T('Frequenza','Sample rate','Abtastrate'),S.khz(K.fs)),mostra(T('Volume massimo','Maximum volume','Maximale Lautstärke'),pn(D.volMax,0)+' dB'),mostra(T('Ritardo audio','Audio delay','Tonverzögerung'),(+D.lip||0)+' ms')],
   misura:[mostra(T('Data della misura','Measured on','Gemessen am'),K.meas?quando(K.meas):'—'),mostra(T('Calibrazione salvata','Calibration saved','Kalibrierung gespeichert'),quando(K.date)),mostra(T('Punti misurati','Measured points','Gemessene Punkte'),punti),mostra(T('Posto di ascolto','Listening place','Hörplatz'),TR(ARR[K.arr]?ARR[K.arr].name:'—')),mostra(T('Microfono','Microphone','Mikrofon'),mic.label||(SM&&SM.src)||'—'),mostra(T('File del microfono','Microphone file','Mikrofondatei'),mic.pts?T('caricato','loaded','geladen'):T('no','no','nein')),mostra(T('Correzione','Correction','Korrektur'),S.FIL[K.mode]||K.mode),mostra(T('Curva','Curve','Kurve'),TR(CAL.TARGETS&&CAL.TARGETS[K.target]&&CAL.TARGETS[K.target].name||({music:'Musica',home:'Cinema',harman:'Calda',flat:'Piatta'})[K.target]||K.target))],
-  casse,bassi:[mostra(T('Bassi delle casse al subwoofer','Speaker bass to the subwoofer','Bass der Lautsprecher zum Subwoofer'),bm?T('sotto ','below ','unter ')+hz(p.bm.xover):T('no','no','nein')),mostra(T('Corregge fino a','Corrects up to','Korrigiert bis'),hz(cc.limit||20000)),mostra(T('Aumento massimo scelto','Chosen maximum boost','Gewählte maximale Anhebung'),mb!=null?num(mb,mb%1?1:0)+' dB':'—'),mostra(T('Aumento più grande nei bassi','Largest boost in the bass','Größte Anhebung im Bass'),b0.v>.05?`${pn(b0.v,1)} dB · ${hz(b0.f)} · ${A.LBL[b0.k]}`:'0 dB'),mostra(T('Livello degli effetti (LFE)','Effects level (LFE)','Effektpegel (LFE)'),p.bm&&p.bm.lfeTrim!=null?pn(p.bm.lfeTrim,0)+' dB':'—'),mostra(T('Altre casse che aiutano','Other speakers that help','Andere Lautsprecher helfen'),extra)],
+  casse,aiuti,ownMs:own?num(own,1):'',girate:Object.keys(p.ch).map(Number).filter(k=>p.ch[k]&&p.ch[k].inv&&k!==3).map(k=>A.LBL[k]).join(', '),puntiVoto:punti,bassi:[mostra(T('Bassi delle casse al subwoofer','Speaker bass to the subwoofer','Bass der Lautsprecher zum Subwoofer'),bm?T('sotto ','below ','unter ')+hz(p.bm.xover):T('no','no','nein')),mostra(T('Corregge fino a','Corrects up to','Korrigiert bis'),hz(cc.limit||20000)),mostra(T('Aumento massimo scelto','Chosen maximum boost','Gewählte maximale Anhebung'),mb!=null?num(mb,mb%1?1:0)+' dB':'—'),mostra(T('Aumento più grande nei bassi','Largest boost in the bass','Größte Anhebung im Bass'),b0.v>.05?`${pn(b0.v,1)} dB · ${hz(b0.f)} · ${A.LBL[b0.k]}`:'0 dB'),mostra(T('Livello degli effetti (LFE)','Effects level (LFE)','Effektpegel (LFE)'),p.bm&&p.bm.lfeTrim!=null?pn(p.bm.lfeTrim,0)+' dB':'—'),mostra(T('Altre casse che aiutano','Other speakers that help','Andere Lautsprecher helfen'),extra)],
   grafici,verifica:V&&V.g?{frase:RCVerifica.frase(V.g,A.LBL),righe:Object.keys(V.g.ch).map(k=>[A.LBL[k],V.g.ch[k].st==='ok'||V.g.ch[k].st==='piccola'?T('a posto','fine','in Ordnung')+(V.g.ch[k].scarto!=null?` · ±${num(V.g.ch[k].scarto,1)} dB`:''):T('da controllare','to check','zu prüfen')])}:null,
   avvisi:av,senzaAvvisi:mio||Array.isArray(K.warn)?T('Nessun avviso.','No warnings.','Keine Hinweise.'):T('Gli avvisi della misura si leggono quando sono aperte le misure di questo banco.','The measurement warnings can be read when the measurements of this bank are open.','Die Hinweise zur Messung sind lesbar, wenn die Messungen dieses Platzes geöffnet sind.')}}
 window.__rapporto=rapportoDati;

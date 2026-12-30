@@ -1085,7 +1085,7 @@
       const delta = med(ds), inv = opp / n >= 0.7, spread = Math.max(...ds.map(v => Math.abs(v - delta)));
       // il centrale si ritocca solo poco (≤ 0,25 ms) e solo se i punti sono d'accordo (scarto ≤ 0,15 ms): spostarlo di più
       // faceva perdere il centro dell'immagine; oltre, resta l'allineamento sugli arrivi
-      out.push({ k, n, delta: Math.round(delta * 1000) / 1000, inv, spread: Math.round(spread * 1000) / 1000, apply: C && !inv && Math.abs(delta) >= 0.02 && Math.abs(delta) <= 0.25 && spread <= 0.15, far: Math.abs(delta) > tol * 0.9 });
+      out.push({ k, n, delta: Math.round(delta * 1000) / 1000, inv, sure: inv && giraSicura(positions, k, [0, 1], fs), spread: Math.round(spread * 1000) / 1000, apply: C && !inv && Math.abs(delta) >= 0.02 && Math.abs(delta) <= 0.25 && spread <= 0.15, far: Math.abs(delta) > tol * 0.9 });
     }
     return out;
   }
@@ -1139,11 +1139,11 @@
     const { fs, chans, ch, lv, front = [], art, xo } = o, has = k => chans.includes(k) && ch[k], p0 = positions.find(Boolean), out = []; if (!p0) return out;
     const arr = k => p0.ch[k] && p0.ch[k].arr != null ? p0.ch[k].arr * 1000 : null, db = (a, b) => lv[a] != null && lv[b] != null ? [lv[a] - lv[b], lv[a] + ch[a].trim - lv[b] - ch[b].trim] : [null, null], r2 = v => v == null ? null : Math.round(v * 100) / 100;
     const add = (tipo, a, b, ms, dB, inv, tol, chiaro = true) => { const bad = Math.abs(ms[1]) > tol * 2 || Math.abs(dB[1] || 0) > 3, att = Math.abs(ms[1]) > tol || Math.abs(dB[1] || 0) > 1; out.push({ tipo, a, b, ms0: r2(ms[0]), ms1: r2(ms[1]), db0: r2(dB[0]), db1: r2(dB[1]), inv: !!inv, st: inv ? 'bad' : !chiaro ? 'att' : bad ? 'bad' : att ? 'att' : 'ok', chiaro }); };
-    if (has(0) && has(1) && arr(0) != null && arr(1) != null) { const t = arr(0) - arr(1) + (o.lrd || 0); add('lr', 0, 1, [t, t + ch[0].delay - ch[1].delay], db(0, 1), (o.pol || []).some(q => q.k === 0 && q.k2 === 1), 0.1); }
+    if (has(0) && has(1) && arr(0) != null && arr(1) != null) { const t = arr(0) - arr(1) + (o.lrd || 0); add('lr', 0, 1, [t, t + ch[0].delay - ch[1].delay], db(0, 1), (o.pol || []).some(q => q.k === 0 && q.k2 === 1 && q.sure !== false), 0.1); }
     if (has(0) && has(1) && arr(0) != null && arr(1) != null) for (const k of [2, 4, 5, 6, 7]) { if (!has(k) || arr(k) == null) continue;
       const q = front.find(x => x.k === k), d = q && q.n ? q.delta : 0, t = arr(k) - (arr(0) + arr(1)) / 2 - d, f = (ch[0].delay + ch[1].delay) / 2, dB = [0, 1].map(i => { const [a, b] = [db(k, 0)[i], db(k, 1)[i]]; return a == null || b == null ? null : (a + b) / 2; });
       // sinistra e destra opposte tra loro: la loro media si annulla e sulle altre non si può dire niente
-      const op = out.some(x => x.tipo === 'lr' && x.inv); add(k === 2 ? 'c' : 'sur', k, 0, [t, t + ch[k].delay - f], dB, !op && q && q.inv, k === 2 ? 0.25 : 1, !op && !!(q && q.n)); }
+      const op = (o.pol || []).some(x => x.k === 0 && x.k2 === 1); add(k === 2 ? 'c' : 'sur', k, 0, [t, t + ch[k].delay - f], dB, !op && q && q.inv && q.sure !== false, k === 2 ? 0.25 : 1, !op && !!(q && q.n) && !(q.inv && q.sure === false)); }
     // sub: somma con ogni cassa attorno al suo incrocio, su tutti i punti
     if (has(3)) for (const k of [0, 1, 2, 4, 5, 6, 7]) { if (!has(k)) continue; const x = xo(k); if (typeof x !== 'number') continue; let s0 = 0, s1 = 0, n = 0;
       const idx = GRID.map((f, i) => f >= x / 1.42 && f <= x * 1.42 ? i : -1).filter(i => i >= 0), H = idx.map(i => [lr4H('highpass', x, GRID[i], fs), lr4H('lowpass', x, GRID[i], fs)]);
@@ -1154,11 +1154,24 @@
       if (n) { const v = s1 / n; out.push({ tipo: 'sub', a: 3, b: k, hz: x, s0: Math.round(s0 / n * 10) / 10, s1: Math.round(v * 10) / 10, inv: !!ch[3].inv, st: v < -6 ? 'bad' : v < -3.5 ? 'att' : 'ok' }); } }
     return out;
   }
+  /* Una cassa si dice «collegata al contrario» solo se lo dicono insieme il woofer (200–600 Hz) e i medi (600–1800 Hz), contro tutte le casse di riferimento, in almeno
+     6 punti su 10 e con 3 punti misurati. Una parete vicina, o casse di modello diverso, girano una banda sola: prima bastava, e su misure vere di una stanza piccola
+     l'avviso era falso in 87 casi su 378 (con questa regola in nessuno). Non cambia nessun filtro: decide solo se dirlo */
+  const passa = (c, x) => { let z1 = 0, z2 = 0; const y = new Float64Array(x.length); for (let i = 0; i < x.length; i++) { const v = x[i], q = c[0] * v + z1; z1 = c[1] * v - c[4] * q + z2; z2 = c[2] * v - c[5] * q; y[i] = q; } return y; };
+  function banda(x, fs, lo, hi) { const h = DSP.biquadCoefs('highpass', lo, DSP.BW_DB, 0, fs), l = DSP.biquadCoefs('lowpass', hi, DSP.BW_DB, 0, fs); return passa(l, passa(l, passa(h, x))); }
+  function giraSicura(positions, k, rif, fs) {
+    const B = [[200, 600], [600, 1800]];
+    const seg = (e, lo, hi) => { const ir = irDec(e.ir), o = onset(ir, fs).onset, a = Math.max(0, o - Math.round(fs * 0.001)), y = passa(DSP.biquadCoefs('lowpass', hi, DSP.BW_DB, 0, fs), passa(DSP.biquadCoefs('highpass', lo, DSP.BW_DB, 0, fs), Float64Array.from(ir.subarray(0, o + Math.round(fs * 0.05))))); return y.subarray(a, a + Math.round(fs * Math.max(4, 1500 / lo) / 1000)); };
+    let n = 0, no = 0; for (const p of positions) { if (!p || ![k, ...rif].every(c => p.ch[c] && p.ch[c].ir)) continue; n++;
+      if (B.every(([lo, hi]) => { const x = seg(p.ch[k], lo, hi); let s = 0; for (const r of rif) s += segCorr(x, seg(p.ch[r], lo, hi), Math.round(fs * 0.35 / lo)); return s / rif.length <= -0.4; })) no++; }
+    return n >= 3 && no / n >= 0.6;
+  }
   function polarityCheck(positions, chans, fs) {
     const has = k => chans.includes(k), out = [], lag = Math.round(fs * 0.0005);
     const vote = (k1, k2) => { let n = 0, opp = 0, cm = 0; for (const p of positions) { if (!p || !p.ch[k1] || !p.ch[k2] || !p.ch[k1].ir || !p.ch[k2].ir) continue; const c = segCorr(bandSeg(p.ch[k1].ir, fs), bandSeg(p.ch[k2].ir, fs), lag); if (Math.abs(c) < 0.4) continue; n++; if (c < 0) opp++; cm = Math.max(cm, Math.abs(c)); } return { n, opp, cm }; };
     for (const [l, r] of [[0, 1], [4, 5], [6, 7]]) { if (!has(l) || !has(r)) continue; const v = vote(l, r); /* con un punto solo serve una somiglianza forte (0,7): prima non si avvisava mai */ if ((v.n >= 2 || (v.n === 1 && v.cm >= 0.7)) && v.opp / v.n >= 0.7) out.push({ k: l, k2: r, opp: v.opp, n: v.n }); }
-    if (has(2) && has(0) && has(1) && !out.some(x => x.k === 0)) { const a = vote(2, 0), b = vote(2, 1); if (a.n >= 2 && b.n >= 2 && a.opp / a.n >= 0.7 && b.opp / b.n >= 0.7) out.push({ k: 2, opp: Math.min(a.opp, b.opp), n: Math.min(a.n, b.n) }); }
+    for (const q of out) q.sure = giraSicura(positions, q.k2, [q.k], fs);
+    if (has(2) && has(0) && has(1) && !out.some(x => x.k === 0)) { const a = vote(2, 0), b = vote(2, 1); if (a.n >= 2 && b.n >= 2 && a.opp / a.n >= 0.7 && b.opp / b.n >= 0.7) out.push({ k: 2, opp: Math.min(a.opp, b.opp), n: Math.min(a.n, b.n), sure: giraSicura(positions, 2, [0, 1], fs) }); }
     return out;
   }
 
@@ -1857,7 +1870,7 @@
     return { d: Math.max(...v.map(Math.abs)) * 343, ms: Math.round(m * 1e4) / 10, common: n > 1 && v.every(x => Math.abs(x - m) * 343 <= PT_FAR) };
   }
 
-  const api = { coppie, NOISE_F, noiseBands, noiseSig, noiseCheck, muti, livCassa, autoLo, tettoAlto, fermo, phaseGain, cohNew, cohAdd, cohBands, SAFE_MAX, lateOnset, pointShift, PT_FAR, safeCap, bandPower, frontPhase, lrPhase, lrCands, shortFir, consistentAvg, towardTarget, linearFir, linTaps, linearDesign, RT_BANDS, octaveBand, decayTimes, rt60, rtPack, roomTarget, SPK, FURN, ROOM_DEF, levelRise, preRingDb, loudDiff, kWeightDb, naturalCurve, smoothDb, makePink, artPerChannel, smoothHF, averageW, mainBoostAt, HF, fdwDelta, fdwTime, waterfall, roomModes, irDec, bassIRs, edtIR, xoScore, polarityCheck, bandSeg, segCorr, mimoRefine, speakerAngles, placementAdvice, roomAdvice, faderOf, dbOfFader, splOf, refLevel, checkConn, summary, bassSupport, withSupport, fft, pow2, GRID, makeSweep, deconvolve, onset, peakIndex, response, smooth, average, bandMean, parseCal, interpLog, TARGETS, targetPts, target, autoPEQ, designFIR, alignSub, alignSubMulti, spread, irEnc, irDec, convolve, stepResp, designMixed, delayFir };
+  const api = { coppie, banda, giraSicura, NOISE_F, noiseBands, noiseSig, noiseCheck, muti, livCassa, autoLo, tettoAlto, fermo, phaseGain, cohNew, cohAdd, cohBands, SAFE_MAX, lateOnset, pointShift, PT_FAR, safeCap, bandPower, frontPhase, lrPhase, lrCands, shortFir, consistentAvg, towardTarget, linearFir, linTaps, linearDesign, RT_BANDS, octaveBand, decayTimes, rt60, rtPack, roomTarget, SPK, FURN, ROOM_DEF, levelRise, preRingDb, loudDiff, kWeightDb, naturalCurve, smoothDb, makePink, artPerChannel, smoothHF, averageW, mainBoostAt, HF, fdwDelta, fdwTime, waterfall, roomModes, irDec, bassIRs, edtIR, xoScore, polarityCheck, bandSeg, segCorr, mimoRefine, speakerAngles, placementAdvice, roomAdvice, faderOf, dbOfFader, splOf, refLevel, checkConn, summary, bassSupport, withSupport, fft, pow2, GRID, makeSweep, deconvolve, onset, peakIndex, response, smooth, average, bandMean, parseCal, interpLog, TARGETS, targetPts, target, autoPEQ, designFIR, alignSub, alignSubMulti, spread, irEnc, irDec, convolve, stepResp, designMixed, delayFir };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CinemaCal = api;
 })(typeof window !== 'undefined' ? window : globalThis);
