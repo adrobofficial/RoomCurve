@@ -13,6 +13,8 @@ All releases in one place, newest first. Full notes (English and Italian) are on
 - **Le casse a due a due, prima e dopo**, dal 2.0 al 7.1 con fino a 6 sub: quanto una arriva dopo l'altra, quanto suona più forte e quanto si somma con il sub. Le coppie sbagliate si vedono subito.
 - **Una cassa collegata al contrario si può girare da RoomCurve**, se non puoi sistemare i fili: premi «Girala con RoomCurve». Non succede mai da solo e si torna indietro con un pulsante.
 - **Più chiaro**: i cursori del suono mossi da te si leggono come «Regolati da te», lo sfasamento avvisa che sposta il centro, e il controllo del rumore dice che dipende da stanza, microfono e volume, non dai filtri.
+- **Il voto segue la curva che ascolti** (**cheekit56**). Cambiando la curva di ascolto in Volume, voto, cruscotto e rapporto mostrano i numeri di quella curva e del banco in uso. Il suono non cambia.
+- **CamillaDSP: la grandezza dei blocchi si sceglie da un menu** (**Jordan Koehn**), 2048 o 1024, al posto della casella. Solo su Linux, di serie resta 2048.
 - **Le calibrazioni salvate restano identiche**: non serve rifare la misura.
 
 **English**
@@ -23,6 +25,8 @@ All releases in one place, newest first. Full notes (English and Italian) are on
 - **Speakers two by two, before and after**, from 2.0 to 7.1 with up to 6 subs: how much later one arrives, how much louder it is and how well it adds up with the sub. Wrong pairs are visible at once.
 - **A speaker wired the wrong way round can be flipped by RoomCurve**, if you cannot fix the wires: press “Flip it with RoomCurve”. It never happens by itself and one button takes you back.
 - **Clearer**: the sound sliders you moved are shown as “Set by you”, the phase shift warns that it moves the centre, and the noise check says that it depends on room, microphone and volume, not on the filters.
+- **The score follows the curve you listen to** (**cheekit56**). When you change the listening curve in Volume, score, dashboard and report show the figures of that curve and of the bank in use. The sound does not change.
+- **CamillaDSP: the block size is chosen from a menu** (**Jordan Koehn**), 2048 or 1024, instead of the box. Linux only, the default stays 2048.
 - **Saved calibrations stay identical**: there is no need to measure again.
 
 ## 3.23.2 — 2026-12-29
