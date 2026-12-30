@@ -819,7 +819,11 @@ const T=[
 ["Quanto si perde dove cassa e sub suonano insieme: 0 dB è il massimo, fino a −3,5 dB è normale in una stanza.", "How much is lost where speaker and sub play together: 0 dB is the best possible, down to −3.5 dB is normal in a room.", "Wie viel verloren geht, wo Lautsprecher und Sub zusammen spielen: 0 dB ist das Beste, bis −3,5 dB ist in einem Raum normal."],
 ["Il sub ha un ritardo solo e lo si sceglie sulle casse davanti: per una cassa che resta indietro prova un incrocio diverso, o sposta il sub.", "The sub has only one delay and it is chosen for the front speakers: for a speaker that falls behind, try a different crossover or move the sub.", "Der Sub hat nur eine Verzögerung, und sie richtet sich nach den vorderen Lautsprechern: Bei einem Lautsprecher, der abfällt, probier eine andere Trennfrequenz oder stell den Sub um."],
 ["Sub tra loro", "Subs with each other", "Subs untereinander"],
-["differenza dei bassi tra un posto e l'altro", "bass difference between seats", "Bassunterschied zwischen den Plätzen"]
+["differenza dei bassi tra un posto e l'altro", "bass difference between seats", "Bassunterschied zwischen den Plätzen"],
+["Le casse a due a due, prima e dopo", "Speakers two by two, before and after", "Lautsprecher paarweise, vorher und nachher"],
+["I bassi si possono sommare meglio", "The bass can add up better", "Der Bass kann sich besser addieren"],
+["Queste misure sono di prima della 3.24.0. Il calcolo nuovo fa lavorare insieme i subwoofer senza togliere bassi profondi. Non serve rimisurare, e il banco salvato non cambia finché non premi Salva.", "These measurements are from before 3.24.0. The new calculation makes the subwoofers work together without taking away deep bass. There is no need to measure again, and the saved bank does not change until you press Save.", "Diese Messungen stammen aus der Zeit vor 3.24.0. Die neue Berechnung lässt die Subwoofer zusammenarbeiten, ohne Tiefbass wegzunehmen. Neu messen ist nicht nötig, und der gespeicherte Platz ändert sich erst, wenn du Speichern drückst."],
+["Ricalcola i bassi", "Recalculate the bass", "Bass neu berechnen"]
 ];
 const E=window.RC_I18N_EN_EXTRA=window.RC_I18N_EN_EXTRA||{},G=window.RC_I18N_DE=window.RC_I18N_DE||{};
 for(const [i,e,d] of T){E[i]=e;G[i]=d}

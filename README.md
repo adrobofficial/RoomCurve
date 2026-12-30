@@ -18,7 +18,7 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 ☕ **Support / Sostieni: [ko-fi.com/roomcurve](https://ko-fi.com/roomcurve)**: RoomCurve is free; donations are voluntary / RoomCurve è gratis; le donazioni sono facoltative
 
 > 🆕 **Stable version 3.24.0, for everyone.** RoomCurve updates itself; calibrations and data stay, and saved calibrations sound the same.
-> - 3.24.0: test impulses always the same distance apart (reported by Mauro Ottonello); single speaker correction much clearer; speakers compared two by two, before and after, up to 7.1 with 6 subs; a speaker wired the wrong way round can be flipped
+> - 3.24.0: test impulses always the same distance apart (reported by Mauro Ottonello); two or more subwoofers really work together (measurements already made: “Recalculate the bass” in Save); single speaker correction much clearer; speakers compared two by two, before and after, up to 7.1 with 6 subs; a speaker wired the wrong way round can be flipped
 > - 3.23.2: measuring is sturdier on Windows with exclusive WASAPI or ASIO, and good points are no longer thrown away; if a point is not saved, RoomCurve says why; bass dynamics, width and voice clarity can now really be heard (all reported by Mauro Ottonello)
 > - 3.23.2: Toslink input on RoomCurve OS, optional and experimental (Jordan Koehn)
 > - 3.23.1: the correction type (Equaliser, minimum-phase or mixed-phase FIR) is always in view in the Listen step; calibrating again, the measurement noise plays at the right volume (both reported by Mauro Ottonello)
@@ -175,6 +175,7 @@ The Linux and macOS packages are also built automatically by GitHub Actions for 
 **Novità della 3.24.0**
 
 - Impulsi di prova sempre alla stessa distanza: il motore non si riassesta più tra uno e l'altro (segnalato da Mauro Ottonello)
+- Due o più subwoofer lavorano davvero insieme, senza perdere bassi profondi; per le misure già fatte premi «Ricalcola i bassi» in Salva
 - Correzione cassa singola più chiara: dice sempre se è in corso, finita, applicata o no, con prima e dopo
 - Le casse a due a due, prima e dopo, dal 2.0 al 7.1 con fino a 6 sub; una cassa collegata al contrario si può girare con un pulsante
 - Calibrazioni salvate identiche
