@@ -43,6 +43,13 @@
     for (let it = 0; it < 3; it++) { let nu = 0, de = 0; for (let k = lo; k <= hi; k++) { const a = 2 * Math.PI * k * d / P, c = Math.cos(a), s = Math.sin(a), w = Math.hypot(pr[k], pi[k]), e = Math.atan2(pr[k] * s + pi[k] * c, pr[k] * c - pi[k] * s); if (Math.abs(e) > 1.5) continue; nu += w * k * e; de += w * k * k; } if (!(de > 0)) break; d -= nu / de * P / (2 * Math.PI); }
     return d;
   }
+  // rapporto segnale/rumore nella sola banda del sub (sotto SUB_HZ)
+  const SUB_HZ = 200;
+  function snrLow(R, N2, s0, len, fs, P) {
+    const top = Math.ceil(SUB_HZ * P / fs), low = T => { const re = new Float64Array(P), im = new Float64Array(P); fft(T[0], T[1]); for (let q = 0; q <= top; q++) for (const i of [q, (P - q) % P]) { re[i] = T[0][i]; im[i] = T[1][i]; } fft(re, im, true); return re; };
+    const s = low(R), n = low(N2); let pk = 0, e = 0; for (let i = 0; i < len; i++) { pk = Math.max(pk, Math.abs(s[(s0 + i) % P])); e += n[(s0 + i) % P] ** 2; }
+    return 20 * Math.log10(pk / Math.sqrt(e / len + 1e-30));
+  }
   /* rec: registrazione; sf: campione in cui è partito il suono. Per ogni cassa: risposta all'impulso (ir), da quanti campioni dopo la partenza
      comincia (off), rapporto segnale/rumore. In più: differenza tra gli orologi (ppm) e se la misura è stabile */
   function analyze(rec, sf, S) {
@@ -62,7 +69,8 @@
         for (const [T, r, m] of [[R, (A.re[q] + B.re[q]) / 2, (A.im[q] + B.im[q]) / 2], [N2, (A.re[q] - B.re[q]) / 2, (A.im[q] - B.im[q]) / 2]]) { const hr = (r * xr + m * xi) / p * w, hi2 = (m * xr - r * xi) / p * w; T[0][q] = hr; T[1][q] = hi2; T[0][P - q] = hr; T[1][P - q] = -hi2; } }
       fft(R[0], R[1], true); fft(N2[0], N2[1], true); const ir = new Float32Array(len); let pk = 0, e = 0; for (let i = 0; i < len; i++) { ir[i] = R[0][(s0 + i) % P]; pk = Math.max(pk, Math.abs(ir[i])); e += N2[0][(s0 + i) % P] ** 2; }
       const fo = Math.round(len * 0.08); for (let i = 0; i < fo; i++) ir[len - 1 - i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / fo);
-      out.push({ ir, off: s0, snr: 20 * Math.log10(pk / Math.sqrt(e / len + 1e-30)) }); sg += pk; no += Math.sqrt(e / len);
+      // il sub suona solo in basso: a banda intera il suo rapporto segnale/rumore misura quanto è stretta la banda, non quanto è forte
+      out.push({ ir, off: s0, snr: 20 * Math.log10(pk / Math.sqrt(e / len + 1e-30)), snrLo: snrLow(R, N2, s0, len, fs, P) }); sg += pk; no += Math.sqrt(e / len);
     }
     return { ch: out, ppm: Math.round((step - 1) * 1e7) / 10, left: last };
   }

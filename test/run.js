@@ -6,6 +6,7 @@ const DSP = require('../app/dsp.js'), CC = require('../app/camilla.js'), AICore 
 const AIPrompt = require('../app/ai-prompt.js');
 const AIOllama = require('../app/ai-ollama.js');
 require('./signal-flow.js');
+require('./sub-debole.js');
 require('./speaker-eq.js');
 require('./health.js');
 require('./sub-bench.js');
