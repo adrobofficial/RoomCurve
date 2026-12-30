@@ -16,7 +16,7 @@ const attendi = ms => new Promise(r => setTimeout(r, ms));
   await attendi(2500); ok(foto === 1, 'senza browser collegati il PC non fotografa la pagina: ' + foto);
   const cx = await br.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, locale: 'it-IT' }), ip = await cx.newPage(), errs = []; ip.on('pageerror', e => errs.push(e.message));
   const cdp = await cx.newCDPSession(ip); await cdp.send('Network.enable'); let by = 0; cdp.on('Network.loadingFinished', e => { by += e.encodedDataLength; });
-  await ip.goto(`http://127.0.0.1:${ad.port}/?k=prova-tablet`); await ip.waitForSelector('#rcRoot #nav button'); await attendi(1500);
+  await ip.goto(`http://127.0.0.1:${ad.port}/?k=prova-tablet`); await ip.waitForSelector('#rcRoot #lato button'); await attendi(1500);
   const fogli = s => (fs.readFileSync(path.join(APP, s), 'utf8').match(/href="[a-z-]+\.css"/g) || []).sort().join(); ok(fogli('index.html') === fogli('remote.html'), 'gli stessi fogli grafici del programma');
   const uguale = async () => { await attendi(1500); const lista = (sel, me) => [...document.querySelector(sel).querySelectorAll('*')].map(e => e.closest('#remBox') && e.id !== 'remBox' ? '' : me && /^(SCRIPT|LINK|IFRAME|OBJECT|EMBED|BASE)$/.test(e.tagName) ? 'SPAN' : e.tagName === 'CANVAS' ? 'IMG' : e.tagName).filter(Boolean).join(); return await pc.evaluate(`(${lista})('body',1)`) === await ip.evaluate(`(${lista})('#rcRoot')`); };
   ok(await uguale(), 'appena aperta è uguale al PC');
