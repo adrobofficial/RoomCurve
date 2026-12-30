@@ -4,13 +4,22 @@
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="dspapp.css">
+<link rel="stylesheet" href="speaker-eq.css">
 <link rel="stylesheet" href="ai.css">
+<link rel="stylesheet" href="signal-flow.css">
 <link rel="stylesheet" href="light.css">
+<link rel="stylesheet" href="aiuto.css">
+<link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="cornice.css">
+<link rel="stylesheet" href="health.css">
 <style>
-#rcBrowserBar{position:sticky;top:0;z-index:9999;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between;padding:8px 12px;background:#14161c;color:#e8eaf0;border-bottom:1px solid #2c303c;font:14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-#rcBrowserBar b{white-space:nowrap}#rcBrowserBar span{color:#b9c0cc}#rcBrowserNote{flex:1 1 220px}#rcBrowserState{white-space:nowrap;color:#8fd18b!important}
-#rcRoot{min-height:calc(100vh - 42px)}
-@media(max-width:700px){#rcBrowserBar{align-items:flex-start}#rcBrowserBar span{font-size:12px}}
+/* la pagina è quella del programma, senza una cornice in più: i fogli grafici si aspettano gli elementi subito dentro body */
+#rcRoot{display:contents}
+img[data-rc-canvas]{max-width:100%!important;height:auto!important;touch-action:manipulation}
+button,a,label,summary,select{touch-action:manipulation}
+@media(max-width:900px){#rcRoot #bAiuto{left:auto!important;right:10px;top:auto!important;bottom:10px!important;width:auto!important;height:auto!important;min-height:40px;padding:8px 16px}#rcRoot .wrap{padding-top:0!important}}
+#rcBrowserBar{position:fixed;right:8px;bottom:8px;z-index:9999;display:flex;gap:8px;align-items:center;max-width:min(94vw,560px);padding:6px 10px;background:#14161cf2;color:#e8eaf0;border:1px solid #2c303c;border-radius:4px;font:13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;pointer-events:none}
+#rcBrowserBar.ok{display:none}#rcBrowserBar span{color:#b9c0cc}#rcBrowserState{white-space:nowrap;color:#8fd18b!important}
 </style></head><body>
 <div id="rcBrowserBar"><b>RoomCurve</b><span id="rcBrowserNote">Controllo completo da browser. Il microfono per misurare resta collegato al PC.</span><span id="rcBrowserState">Collego…</span></div>
 <div id="rcRoot"></div>
@@ -18,19 +27,28 @@
 (function(){
 'use strict';
 var root=document.getElementById('rcRoot'),state=document.getElementById('rcBrowserState'),note=document.getElementById('rcBrowserNote');
-var seq=0,lastHtml='',sending=false,queued=null,hashFromDesktop='';
+var seq=0,avvio='',sending=false,coda=[],hashFromDesktop='',immagini={},barra=document.getElementById('rcBrowserBar'),primaVolta=true;
 var lang=(navigator.language||'it').slice(0,2).toLowerCase();
 if(lang==='en')note.textContent='Full browser control. The measurement microphone stays connected to the PC.';
 if(lang==='de')note.textContent='Vollständige Browsersteuerung. Das Messmikrofon bleibt am PC angeschlossen.';
 function pathOf(el){var p=[];while(el&&el!==root){var parent=el.parentElement;if(!parent)return null;p.unshift(Array.prototype.indexOf.call(parent.children,el));el=parent}return el===root?p:null}
 function byPath(p){var el=root;for(var i=0;i<(p||[]).length;i++){if(!el||!el.children||!el.children[p[i]])return null;el=el.children[p[i]]}return el}
+function firma(el){var d=el.dataset||{};return [el.tagName==='IMG'&&el.hasAttribute('data-rc-canvas')?'CANVAS':el.tagName,el.id].concat(['a','c','go','v','i','k'].map(function(k){return d[k]||''})).join('|').slice(0,200)}
+// scritta piccola in basso: si vede quando ci si collega o se il PC non risponde, poi sparisce
+function dillo(t,male){state.textContent=t;state.style.color=male?'#f0a35a':'';clearTimeout(dillo.t);barra.classList.remove('ok');if(!male)dillo.t=setTimeout(function(){barra.classList.add('ok')},primaVolta?6000:600);}
+// i tocchi partono tutti e in ordine; dei movimenti ravvicinati sullo stesso punto conta l'ultimo
 function send(action){
-  if(sending){queued=action;return Promise.resolve()}
-  sending=true;
-  return fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action),cache:'no-store'})
-    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);state.textContent='Collegato'})
-    .catch(function(){state.textContent='Non risponde'})
-    .finally(function(){sending=false;if(queued){var q=queued;queued=null;send(q)}});
+  if(action.path&&action.path.length){var el=byPath(action.path);if(el)action.sig=firma(el)}
+  var u=coda[coda.length-1];
+  if(u&&(action.type==='input'||action.phase==='move')&&u.type===action.type&&u.phase===action.phase&&String(u.path)===String(action.path))coda[coda.length-1]=action;else coda.push(action);
+  parti();
+}
+function parti(){
+  if(sending||!coda.length)return;var action=coda.shift();sending=true;
+  fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action),cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status)})
+    .catch(function(){coda=[];dillo('Non risponde',true)})
+    .finally(function(){sending=false;clearTimeout(allinea.t);allinea.t=setTimeout(allinea,900);parti()});
 }
 function fieldAction(type,el){
   var p=pathOf(el);if(!p)return;
@@ -67,40 +85,61 @@ document.addEventListener('keydown',function(e){
   if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&e.key!=='Enter'&&e.key!=='Escape')return;
   var p=root.contains(e.target)?pathOf(e.target):[];if(p)send({type:'keydown',path:p,key:e.key,code:e.code,ctrlKey:e.ctrlKey,metaKey:e.metaKey,altKey:e.altKey,shiftKey:e.shiftKey});
 },true);
-function restoreFocus(info){
-  if(!info||!info.path)return;
-  var el=byPath(info.path);if(!el||!el.focus)return;
-  try{el.focus({preventScroll:true})}catch(e){el.focus()}
-  if(info.value!=null&&'value' in el&&el.value!==info.value)el.value=info.value;
-  if(info.start!=null&&el.setSelectionRange){try{el.setSelectionRange(info.start,info.end)}catch(e){}}
+// campi: si legge quello che dice il PC, tranne quello che si sta usando adesso
+var usato=null,usatoT=0;
+['pointerdown','input','focusin'].forEach(function(n){root.addEventListener(n,function(e){if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){usato=e.target;usatoT=Date.now()}},true)});
+function allinea(){
+  var qui=document.activeElement;
+  root.querySelectorAll('input,select,textarea').forEach(function(el){
+    if(el===usato&&Date.now()-usatoT<800)return;if(el===qui&&/^(TEXTAREA|INPUT)$/.test(el.tagName)&&!/^(range|checkbox|radio|button)$/.test(el.type))return;if(el===qui&&el.tagName==='SELECT')return;
+    if(el.type==='file')return;if(/^(checkbox|radio)$/.test(el.type)){var c=el.hasAttribute('checked');if(el.checked!==c)el.checked=c;return}
+    var v=el.getAttribute('value');if(v!=null&&el.value!==v)el.value=v;
+  });
+}
+function nodo(p){var n=root;for(var i=0;i<p.length;i++){n=n&&n.childNodes[p[i]]}if(!n)throw new Error('pagina cambiata');return n}
+function figure(dentro){(dentro||root).querySelectorAll('img[data-rc-canvas]').forEach(function(el){var s=immagini[el.getAttribute('data-rc-canvas')];if(s&&el.src!==s)el.src=s})}
+function modifica(o){
+  var n=nodo(o[1]);
+  if(o[0]==='t')n.nodeValue=o[2];
+  else if(o[0]==='a'){for(var k in o[2]){if(o[2][k]===null)n.removeAttribute(k);else n.setAttribute(k,o[2][k])}}
+  else if(o[0]==='s'){
+    for(var i=0;i<o[3];i++){var via=n.childNodes[o[2]];if(!via)throw new Error('pagina cambiata');n.removeChild(via)}
+    if(o[4]){var r=document.createRange();r.selectNodeContents(n);n.insertBefore(r.createContextualFragment(o[4]),n.childNodes[o[2]]||null)}
+  }
 }
 function applySnapshot(s){
-  if(!s||s.waiting){state.textContent='Aspetto RoomCurve…';return}
-  seq=s.seq||seq;
-  document.documentElement.className=s.htmlClass||'';
+  if(!s||s.waiting){dillo('Aspetto RoomCurve…');return}
+  if(s.uguale)return;
+  if(s.avvio)avvio=s.avvio;
+  if(document.documentElement.className!==(s.htmlClass||''))document.documentElement.className=s.htmlClass||'';
   document.documentElement.lang=s.lang||'it';
-  document.title=s.title||'RoomCurve';
-  var active=document.activeElement,focus=null;
-  if(active&&root.contains(active)&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)){
-    focus={path:pathOf(active),value:active.value,start:active.selectionStart,end:active.selectionEnd};
+  if(document.title!==(s.title||'RoomCurve'))document.title=s.title||'RoomCurve';
+  var bc=(s.bodyClass||'').replace(/\s+/g,' ').trim();if(document.body.className!==bc)document.body.className=bc;
+  if(s.ops){for(var k in s.img||{})immagini[k]=s.img[k];s.ops.forEach(modifica)}
+  else{
+    var sx=window.scrollX,sy=window.scrollY,scrolls=[];
+    root.querySelectorAll('*').forEach(function(el){if(el.scrollTop||el.scrollLeft)scrolls.push({path:pathOf(el),top:el.scrollTop,left:el.scrollLeft})});
+    immagini=s.img||{};root.innerHTML=s.html;
+    scrolls.forEach(function(x){var el=byPath(x.path);if(el){el.scrollTop=x.top;el.scrollLeft=x.left}});
+    window.scrollTo(sx,sy);
   }
-  var sx=window.scrollX,sy=window.scrollY,scrolls=[];
-  root.querySelectorAll('*').forEach(function(el){if(el.scrollTop||el.scrollLeft)scrolls.push({path:pathOf(el),top:el.scrollTop,left:el.scrollLeft})});
-  document.body.className=(s.bodyClass||'').replace(/\s+/g,' ').trim();
-  if(s.html!==lastHtml){lastHtml=s.html;root.innerHTML=s.html}
-  scrolls.forEach(function(x){var el=byPath(x.path);if(el){el.scrollTop=x.top;el.scrollLeft=x.left}});
-  window.scrollTo(sx,sy);
-  restoreFocus(focus);
-  if(s.hash&&s.hash!==hashFromDesktop){hashFromDesktop=s.hash;if(location.hash!==s.hash)history.replaceState(null,'',location.pathname+location.search+s.hash)}
-  state.textContent='Collegato';
+  if(!s.ops||s.ops.length||Object.keys(s.img||{}).length){figure();allinea()}
+  if(s.hash&&s.hash!==hashFromDesktop){if(hashFromDesktop)window.scrollTo(0,0);hashFromDesktop=s.hash;if(location.hash!==s.hash)history.replaceState(null,'',location.pathname+location.search+s.hash)}
+  seq=s.seq||seq;
 }
+var giro=null,ultimaRisposta=0,giu=false;
 function poll(){
-  fetch('/api/snapshot?since='+seq,{cache:'no-store'})
+  clearTimeout(giro);if(poll.via)return;poll.via=true;
+  var ac=window.AbortController?new AbortController():null,stop=setTimeout(function(){ac&&ac.abort()},20000),male=false;
+  fetch('/api/snapshot?since='+seq+'&avvio='+avvio,{cache:'no-store',signal:ac?ac.signal:undefined})
     .then(function(r){if(r.status===403)throw new Error('codice');if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
-    .then(applySnapshot)
-    .catch(function(e){state.textContent=e.message==='codice'?'Codice sbagliato':'Non risponde'})
-    .finally(function(){setTimeout(poll,document.hidden?2500:250)});
+    .then(function(s){try{applySnapshot(s)}catch(e){seq=0;avvio='';return}   // qualcosa non torna: si richiede la pagina intera
+      if((primaVolta||giu)&&!s.waiting){dillo('Collegato');primaVolta=false;giu=false}})
+    .catch(function(e){male=true;giu=true;dillo(e.message==='codice'?'Codice sbagliato':'Non risponde',true)})
+    .finally(function(){clearTimeout(stop);poll.via=false;if(!document.hidden)giro=setTimeout(poll,male?1500:Math.max(0,80-(Date.now()-ultimaRisposta)));ultimaRisposta=Date.now()});
 }
+// tablet in tasca o altra app: non si chiede niente; appena torna davanti, subito
+document.addEventListener('visibilitychange',function(){if(!document.hidden)poll()});
 poll();
 })();
 </script></body></html>

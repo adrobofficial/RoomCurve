@@ -101,6 +101,7 @@ jobs:
           node test/ui-suono.js
           node test/coppie.js
           node test/ui-coppie.js
+          node test/ui-browser.js
   docker:
     runs-on: ubuntu-latest
     steps:

@@ -3,7 +3,7 @@
    fotografa il DOM già disegnato e rimanda clic/campi agli stessi elementi desktop. */
 (function () {
   'use strict';
-  let send = null, observer = null, timer = null, last = '', applying = false;
+  let send = null, observer = null, timer = null, last = '', lastStato = '', prima = null, ultimo = 0, fermo = false, visto = false;
 
   function pathOf(el) {
     const p = [];
@@ -15,6 +15,8 @@
     }
     return el === document.body ? p : null;
   }
+  // chi è l'elemento toccato: se nel frattempo al suo posto ce n'è un altro, il tocco non vale
+  const firma = el => [el.tagName, el.id, ...['a', 'c', 'go', 'v', 'i', 'k'].map(k => (el.dataset && el.dataset[k]) || '')].join('|').slice(0, 200);
   function byPath(p) {
     let el = document.body;
     for (const i of p || []) {
@@ -23,9 +25,19 @@
     }
     return el;
   }
-  function snapshot() {
-    if (!send) return;
-    const clone = document.body.cloneNode(true);
+  // I grafici viaggiano a parte, e solo quando cambiano: nella pagina resta un segnaposto con il loro numero
+  const IDS = new WeakMap(), IMG = new Map(); let nImg = 0;
+  function disegno(el) {
+    let id = IDS.get(el); if (!id) IDS.set(el, id = ++nImg);
+    const now = performance.now(), old = IMG.get(id);
+    // quelli nascosti restano com'erano; gli altri al massimo ogni 0,6 s, che su un tablet basta
+    if ((old && !el.offsetParent) || (old && now - old.t < 600)) return id;
+    let src = ''; if (el.offsetParent && el.width && el.height) { try { src = el.toDataURL('image/webp', 0.92); } catch (e) {} }
+    if (!old || old.src !== src) IMG.set(id, { src, t: now, nuovo: true }); else old.t = now;
+    return id;
+  }
+  function copia() {
+    const clone = document.body.cloneNode(true), vivi = [];
     const originals = [document.body, ...document.body.querySelectorAll('*')];
     const copies = [clone, ...clone.querySelectorAll('*')];
     originals.forEach((el, i) => {
@@ -43,9 +55,9 @@
       if (el.tagName === 'CANVAS') {
         const img = document.createElement('img');
         for (const a of c.attributes) img.setAttribute(a.name, a.value);
-        img.setAttribute('data-rc-canvas', '1');
+        const id = disegno(el); vivi.push(id);
+        img.setAttribute('data-rc-canvas', String(id));
         img.setAttribute('alt', el.getAttribute('aria-label') || '');
-        try { img.src = el.toDataURL('image/png'); } catch (e) { img.removeAttribute('src'); }
         if (el.clientWidth) img.style.width = el.clientWidth + 'px';
         if (el.clientHeight) img.style.height = el.clientHeight + 'px';
         c.replaceWith(img);
@@ -55,12 +67,34 @@
     clone.querySelectorAll('a[href^="javascript:"]').forEach(el => el.removeAttribute('href'));
     const rem = clone.querySelector('#remBox');
     if (rem) rem.innerHTML = '<span class="good">Controllo da browser attivo.</span>';
-    const html = clone.innerHTML;
-    const key = html + '|' + document.body.className + '|' + document.documentElement.className + '|' + location.hash;
-    if (key === last) return;
-    last = key;
+    clone.normalize();
+    return { clone, vivi };
+  }
+  /* Che cosa cambia tra due copie della pagina, dall'alto in basso. I percorsi contano tutti i nodi della pagina nuova:
+     ['a', percorso, {attributo: valore|null}]  ['t', percorso, testo]  ['s', percorso, da, quanti via, html nuovo] */
+  const markup = nodes => { const d = document.createElement('div'); for (const n of nodes) d.appendChild(n.cloneNode(true)); return d.innerHTML; };
+  function differenze(a, b, path, ops) {
+    if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) ops.push(['t', path, b.nodeValue]); return; }
+    if (path.length) { let m = null; for (const x of b.attributes) if (a.getAttribute(x.name) !== x.value) (m = m || {})[x.name] = x.value; for (const x of a.attributes) if (!b.hasAttribute(x.name)) (m = m || {})[x.name] = null; if (m) ops.push(['a', path, m]); }
+    const A = Array.from(a.childNodes), B = Array.from(b.childNodes), pari = (x, y) => x.nodeType === y.nodeType && x.nodeName === y.nodeName && (x.nodeType !== 1 || x.id === y.id);
+    let p = 0, q = 0; while (p < A.length && p < B.length && pari(A[p], B[p])) p++;
+    if (p < A.length || p < B.length) { while (q < A.length - p && q < B.length - p && pari(A[A.length - 1 - q], B[B.length - 1 - q])) q++; ops.push(['s', path, p, A.length - p - q, markup(B.slice(p, B.length - q))]); }
+    for (let i = 0; i < p; i++) differenze(A[i], B[i], [...path, i], ops);
+    for (let i = q; i > 0; i--) differenze(A[A.length - i], B[B.length - i], [...path, B.length - i], ops);
+  }
+  function snapshot() {
+    if (!send || fermo) return;
+    ultimo = performance.now();
+    const { clone, vivi } = copia(), html = clone.innerHTML, img = {};
+    for (const id of vivi) { const x = IMG.get(id); if (x && x.nuovo) { img[id] = x.src; x.nuovo = false; } }
+    const stato = document.body.className + '|' + document.documentElement.className + '|' + location.hash;
+    if (html === last && stato === lastStato && !Object.keys(img).length) return;
+    let ops = null;
+    if (prima) { ops = []; if (html !== last) differenze(prima, clone, [], ops); if (JSON.stringify(ops).length > html.length * 0.6) ops = null; }
+    last = html; lastStato = stato; prima = clone;
+    for (const id of IMG.keys()) if (!vivi.includes(id)) IMG.delete(id);
     send({
-      html,
+      html, ops, img, vivi,
       bodyClass: document.body.className,
       htmlClass: document.documentElement.className,
       lang: document.documentElement.lang || 'it',
@@ -68,15 +102,18 @@
       title: document.title || 'RoomCurve'
     });
   }
-  function schedule() {
-    if (!send || timer) return;
-    timer = setTimeout(() => { timer = null; snapshot(); }, applying ? 30 : 180);
+  // subito dopo un tocco si risponde in fretta; da soli (livelli, grafici) al massimo 4 volte al secondo
+  function schedule(e, presto) {
+    if (!send || fermo || (timer && presto !== true)) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => { timer = null; snapshot(); }, presto === true ? 25 : Math.max(60, 250 - (performance.now() - ultimo)));
   }
-  function start(sendSnapshot) {
+  // nessun browser collegato: il PC non fotografa niente e non perde tempo
+  function watch(on) { visto = !!on; fermo = !on; if (on) { clearTimeout(timer); timer = null; snapshot(); } }
+  function start(sendSnapshot, soloSeGuardato) {
     stop();
     send = sendSnapshot;
-    last = '';
-    observer = new MutationObserver(schedule);
+    observer = new MutationObserver(() => schedule());
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true });
     document.addEventListener('input', schedule, true);
     document.addEventListener('change', schedule, true);
@@ -84,9 +121,10 @@
     // Livelli, grafici e canvas cambiano senza mutazioni DOM: aggiornamento leggero periodico.
     start.tick = setInterval(schedule, 900);
     snapshot();
+    if (soloSeGuardato && !visto) fermo = true;   // un tablet già aperto può collegarsi prima di qui
   }
   function stop() {
-    send = null; last = '';
+    send = null; last = ''; lastStato = ''; prima = null; fermo = false; IMG.clear();
     if (observer) observer.disconnect();
     observer = null;
     if (timer) clearTimeout(timer);
@@ -99,14 +137,13 @@
   }
   function apply(action) {
     if (!action) return false;
-    applying = true;
     try {
       if (action.type === 'hash') {
         if (/^#[a-z0-9_-]*$/i.test(action.hash || '')) location.hash = action.hash;
         return true;
       }
       const el = byPath(action.path);
-      if (!el) return false;
+      if (!el || (action.sig && action.sig !== firma(el))) return false;   // intanto la pagina è cambiata: meglio niente che il pulsante sbagliato
       if (action.type === 'click') {
         if (el.disabled) return false;
         el.click();
@@ -139,9 +176,8 @@
       }
       return false;
     } finally {
-      applying = false;
-      schedule();
+      schedule(null, true);
     }
   }
-  window.RCBrowserControl = { start, stop, apply, snapshot, pathOf };
+  window.RCBrowserControl = { start, stop, apply, snapshot, watch, pathOf, firma, differenze };
 })();

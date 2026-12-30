@@ -422,6 +422,7 @@ async function remoteStart(port, key) {
   const srv = createBrowserServer({
     root: path.join(__dirname, 'app'), key,
     onAction: action => send('remote-action', action),
+    onWatch: on => send('remote-action', { type: 'watch', on }),
     log
   });
   try {

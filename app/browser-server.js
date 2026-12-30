@@ -6,6 +6,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8' };
 const ACTIONS = new Set(['click', 'input', 'change', 'keydown', 'hash', 'pointer']);
@@ -32,6 +33,7 @@ function cleanAction(o) {
   }
   if (!Array.isArray(o.path) || o.path.length > 24 || o.path.some(x => !Number.isInteger(x) || x < 0 || x > 10000)) return null;
   out.path = o.path.slice();
+  if (o.sig) out.sig = String(o.sig).slice(0, 200);
   if ('value' in o) out.value = String(o.value == null ? '' : o.value).slice(0, 20000);
   if ('checked' in o) out.checked = !!o.checked;
   if (o.type === 'pointer') {
@@ -57,8 +59,11 @@ function createBrowserServer(options) {
   const fullApp = !!options.fullApp;
   const handleRequest = typeof options.handleRequest === 'function' ? options.handleRequest : null;
   const handleUpgrade = typeof options.handleUpgrade === 'function' ? options.handleUpgrade : null;
-  let snapshot = null, seq = 0;
+  const onWatch = typeof options.onWatch === 'function' ? options.onWatch : () => {};
+  // pagina intera per chi si collega, e le ultime modifiche per chi segue già: a chi segue parte solo quello che è cambiato
+  let snapshot = null, seq = 0, img = {}, watched = false, watchTimer = null; const storia = [], CODA = 60, avvio = crypto.randomBytes(6).toString('hex');
   const waiters = new Set();
+  function guardato() { clearTimeout(watchTimer); watchTimer = setTimeout(() => { watched = false; onWatch(false); }, 25000); if (watchTimer.unref) watchTimer.unref(); if (!watched) { watched = true; onWatch(true); } }
 
   const headers = {
     'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
@@ -66,8 +71,18 @@ function createBrowserServer(options) {
     'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
   };
   function sendJson(r, status, value, extra) {
-    r.writeHead(status, { ...headers, ...(extra || {}), 'Content-Type': 'application/json; charset=utf-8' });
-    r.end(JSON.stringify(value));
+    invia(r, status, { ...headers, ...(extra || {}), 'Content-Type': 'application/json; charset=utf-8' }, Buffer.from(JSON.stringify(value)));
+  }
+  // testo compresso, se il browser lo accetta: sul wifi di casa la pagina arriva 4-6 volte più leggera
+  function invia(r, status, h, data) {
+    if (data.length < 1200 || !/\bgzip\b/.test(String(r.req && r.req.headers['accept-encoding'] || ''))) { r.writeHead(status, h); return r.end(data); }
+    zlib.gzip(data, { level: 5 }, (e, z) => { if (r.destroyed) return; if (e) { r.writeHead(status, h); return r.end(data); } r.writeHead(status, { ...h, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }); r.end(z); });
+  }
+  function modifiche(since, chi) {
+    if (chi !== avvio) return null;   // seguiva un altro avvio del programma: pagina intera
+    const L = storia.filter(x => x.seq > since); if (!since || since > seq || !L.length || L[0].seq !== since + 1 || L.some(x => !x.ops)) return null;
+    const nuove = {}; for (const x of L) for (const id of x.img) if (id in img) nuove[id] = img[id];
+    const { html, ...resto } = snapshot; return { ...resto, seq, ops: L.flatMap(x => x.ops), img: nuove };
   }
   function cookieKey(q) {
     const raw = String(q.headers.cookie || '');
@@ -97,8 +112,8 @@ function createBrowserServer(options) {
     }
 
     if (u.pathname === '/api/snapshot' && q.method === 'GET') {
-      const since = Number(u.searchParams.get('since') || 0);
-      const reply = () => sendJson(r, 200, snapshot ? { ...snapshot, seq } : { seq, waiting: true });
+      const since = Number(u.searchParams.get('since') || 0); guardato();
+      const reply = () => { if (seq === since && snapshot) return sendJson(r, 200, { seq, uguale: true }); sendJson(r, 200, snapshot ? { avvio, ...(modifiche(since, u.searchParams.get('avvio')) || { ...snapshot, seq, img }) } : { seq, waiting: true }); };
       if (!snapshot || seq !== since) return reply();
       const w = { done: reply, timer: null };
       w.timer = setTimeout(() => { waiters.delete(w); reply(); }, 12000);
@@ -134,8 +149,11 @@ function createBrowserServer(options) {
       }
       const extra = u.pathname === '/' && u.searchParams.get('k')
         ? { 'Set-Cookie': 'roomcurve-browser=' + encodeURIComponent(key) + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000' } : {};
-      r.writeHead(200, { ...headers, ...extra, 'Content-Type': TYPES[ext] });
-      r.end(data);
+      // la pagina si ricontrolla sempre; fogli grafici, immagini e programma si riscaricano solo se cambiati
+      const h = { ...headers, ...extra, 'Content-Type': TYPES[ext] };
+      if (ext !== '.html') { h['Cache-Control'] = 'private, no-cache'; h.ETag = '"' + crypto.createHash('sha1').update(data).digest('base64').slice(0, 20) + '"'; if (q.headers['if-none-match'] === h.ETag) { r.writeHead(304, h); return r.end(); } }
+      if (ext === '.png') { r.writeHead(200, h); return r.end(data); }
+      invia(r, 200, h, data);
     });
   });
   server.on('upgrade', (req, socket, head) => {
@@ -159,6 +177,10 @@ function createBrowserServer(options) {
         title: String(value.title || 'RoomCurve').slice(0, 100)
       };
       seq++;
+      const nuove = value.img && typeof value.img === 'object' ? value.img : {}, ids = [];
+      for (const id of Object.keys(nuove)) if (/^\d{1,9}$/.test(id) && /^(data:image\/(webp|png);base64,[A-Za-z0-9+/=]*)?$/.test(String(nuove[id]))) { img[id] = String(nuove[id]); ids.push(id); }
+      if (Array.isArray(value.vivi)) { const v = new Set(value.vivi.map(String)); for (const id of Object.keys(img)) if (!v.has(id)) delete img[id]; }
+      storia.push({ seq, ops: Array.isArray(value.ops) ? value.ops : null, img: ids }); if (storia.length > CODA) storia.shift();
       wake();
       return true;
     },
@@ -170,6 +192,7 @@ function createBrowserServer(options) {
       });
     },
     close() {
+      clearTimeout(watchTimer); watched = false;
       wake();
       return new Promise(resolve => {
         if (!server.listening) return resolve();

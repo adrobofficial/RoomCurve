@@ -12,6 +12,7 @@ All releases in one place, newest first. Full notes (English and Italian) are on
 - **Bassi coordinati: con e senza, a confronto**. Accanto alla scelta leggi il voto e i picchi dei bassi con le stesse misure, e se conviene tenerli o spegnerli. Medi e alti non cambiano.
 - **Rapporto più completo**: scrive il ritardo vero del subwoofer anche con i bassi coordinati, quali casse aiutano nei bassi e quale cassa è girata.
 - **Voto calcolato e voto verificato spiegati**: il primo è la media di tutti i punti, il secondo vale solo al punto 1. Non si confrontano tra loro: guarda se in ognuno il dopo è più alto del prima.
+- **Controllo da browser molto più veloce**, su iPad, telefono e altri computer. Prima a ogni movimento dei livelli viaggiava la pagina intera, con tutti i grafici, e veniva ridisegnata da capo: qualche tocco si perdeva. Ora viaggia solo quello che cambia, compresso. In una prova con i livelli in movimento, in 8 secondi si passa da 4,2 MB a 24 KB. La pagina torna anche uguale a quella del programma: dalla 3.23.0 si vedeva in disordine. Provato in simulazione, da confermare su un iPad vero.
 - **Le calibrazioni salvate restano identiche**. Se il sub ti risultava debole, rifai la misura.
 
 **English**
@@ -21,6 +22,7 @@ All releases in one place, newest first. Full notes (English and Italian) are on
 - **Coordinated bass: with and without, side by side**. Next to the choice you read the score and the bass peaks with the same measurements, and whether to keep it or turn it off. Mids and highs do not change.
 - **More complete report**: it shows the real subwoofer delay with coordinated bass too, which speakers help with the bass and which speaker is flipped.
 - **Calculated and verified score explained**: the first is the average of all the points, the second is only for point 1. Do not compare them with each other: check that in each one after is higher than before.
+- **Browser control is much faster**, on iPad, phone and other computers. Before, every movement of the level meters sent the whole page, with all the graphs, and it was redrawn from scratch: some taps were lost. Now only what changes is sent, compressed. In a test with moving meters, 8 seconds went from 4.2 MB to 24 KB. The page also looks like the program again: since 3.23.0 it was out of order. Tested in simulation, to be confirmed on a real iPad.
 - **Saved calibrations stay identical**. If your sub was reported as weak, measure again.
 
 ## 3.24.0 — 2026-12-30

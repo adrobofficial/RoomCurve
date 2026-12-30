@@ -18,7 +18,7 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 ☕ **Support / Sostieni: [ko-fi.com/roomcurve](https://ko-fi.com/roomcurve)**: RoomCurve is free; donations are voluntary / RoomCurve è gratis; le donazioni sono facoltative
 
 > 🆕 **Stable version 3.24.1, for everyone.** RoomCurve updates itself; calibrations and data stay, and saved calibrations sound the same.
-> - 3.24.1: a loud subwoofer is no longer reported as weak (Stefano Barucchi); a speaker wired the wrong way round is reported only when it is clear; coordinated bass compared with and without; more complete report
+> - 3.24.1: a loud subwoofer is no longer reported as weak (Stefano Barucchi); a speaker wired the wrong way round is reported only when it is clear; coordinated bass compared with and without; more complete report; browser control from iPad and phone much faster
 > - 3.24.0: test impulses always the same distance apart (reported by Mauro Ottonello); two or more subwoofers really work together (measurements already made: “Recalculate the bass” in Save); single speaker correction much clearer; speakers compared two by two, before and after, up to 7.1 with 6 subs; a speaker wired the wrong way round can be flipped
 > - 3.23.2: measuring is sturdier on Windows with exclusive WASAPI or ASIO, and good points are no longer thrown away; if a point is not saved, RoomCurve says why; bass dynamics, width and voice clarity can now really be heard (all reported by Mauro Ottonello)
 > - 3.23.2: Toslink input on RoomCurve OS, optional and experimental (Jordan Koehn)
@@ -178,6 +178,7 @@ The Linux and macOS packages are also built automatically by GitHub Actions for 
 - Un subwoofer forte non risulta più debole per sbaglio (Stefano Barucchi)
 - Cassa collegata al contrario: l'avviso compare solo quando è chiaro
 - Bassi coordinati a confronto, con e senza; rapporto più completo; voto calcolato e verificato spiegati
+- Controllo da browser molto più veloce su iPad, telefono e altri computer
 - Calibrazioni salvate identiche
 
 **Novità della 3.24.0**
