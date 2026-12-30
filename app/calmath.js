@@ -344,7 +344,11 @@
   /* Sub: a volte arriva prima piano e poi forte. onset() guarda al massimo 10 ms prima del punto più forte: se quello forte arriva più tardi, il primo arrivo
      resta fuori e il ritardo può sbagliare di 7-15 ms (segnalazione 31, cheekit56). Qui si cerca lo stesso 20% più indietro, ben sopra il rumore, e si dice solo di
      quanti ms prima c'è già suono (0 = nessun dubbio). È un avviso: arrivi, ritardi e filtri non lo usano */
+  // sub: il fruscio degli acuti, che un sub non fa, spostava l'arrivo anche di 20 ms. Si guarda sotto i 300 Hz, filtrando avanti e indietro: nessun ritardo aggiunto
+  function sottoTrecento(ir, fs) { const l = DSP.biquadCoefs('lowpass', 300, DSP.BW_DB, 0, fs); return Float32Array.from(passa(l, passa(l, ir).reverse()).reverse()); }
+  const onsetSub = (ir, fs) => onset(sottoTrecento(ir, fs), fs);
   function lateOnset(ir, fs, snr) {
+    ir = sottoTrecento(ir, fs);
     const { k, m } = peakIndex(ir); if (!(m > 0)) return 0;
     const used = onset(ir, fs).onset, th = m * Math.max(0.2, 4 * Math.pow(10, -(snr ?? 60) / 20));
     let o = used; for (let i = used; i >= Math.max(0, k - Math.round(fs * 0.05)); i--) if (Math.abs(ir[i]) > th) o = i;
@@ -1870,7 +1874,7 @@
     return { d: Math.max(...v.map(Math.abs)) * 343, ms: Math.round(m * 1e4) / 10, common: n > 1 && v.every(x => Math.abs(x - m) * 343 <= PT_FAR) };
   }
 
-  const api = { coppie, banda, giraSicura, NOISE_F, noiseBands, noiseSig, noiseCheck, muti, livCassa, autoLo, tettoAlto, fermo, phaseGain, cohNew, cohAdd, cohBands, SAFE_MAX, lateOnset, pointShift, PT_FAR, safeCap, bandPower, frontPhase, lrPhase, lrCands, shortFir, consistentAvg, towardTarget, linearFir, linTaps, linearDesign, RT_BANDS, octaveBand, decayTimes, rt60, rtPack, roomTarget, SPK, FURN, ROOM_DEF, levelRise, preRingDb, loudDiff, kWeightDb, naturalCurve, smoothDb, makePink, artPerChannel, smoothHF, averageW, mainBoostAt, HF, fdwDelta, fdwTime, waterfall, roomModes, irDec, bassIRs, edtIR, xoScore, polarityCheck, bandSeg, segCorr, mimoRefine, speakerAngles, placementAdvice, roomAdvice, faderOf, dbOfFader, splOf, refLevel, checkConn, summary, bassSupport, withSupport, fft, pow2, GRID, makeSweep, deconvolve, onset, peakIndex, response, smooth, average, bandMean, parseCal, interpLog, TARGETS, targetPts, target, autoPEQ, designFIR, alignSub, alignSubMulti, spread, irEnc, irDec, convolve, stepResp, designMixed, delayFir };
+  const api = { coppie, banda, onsetSub, giraSicura, NOISE_F, noiseBands, noiseSig, noiseCheck, muti, livCassa, autoLo, tettoAlto, fermo, phaseGain, cohNew, cohAdd, cohBands, SAFE_MAX, lateOnset, pointShift, PT_FAR, safeCap, bandPower, frontPhase, lrPhase, lrCands, shortFir, consistentAvg, towardTarget, linearFir, linTaps, linearDesign, RT_BANDS, octaveBand, decayTimes, rt60, rtPack, roomTarget, SPK, FURN, ROOM_DEF, levelRise, preRingDb, loudDiff, kWeightDb, naturalCurve, smoothDb, makePink, artPerChannel, smoothHF, averageW, mainBoostAt, HF, fdwDelta, fdwTime, waterfall, roomModes, irDec, bassIRs, edtIR, xoScore, polarityCheck, bandSeg, segCorr, mimoRefine, speakerAngles, placementAdvice, roomAdvice, faderOf, dbOfFader, splOf, refLevel, checkConn, summary, bassSupport, withSupport, fft, pow2, GRID, makeSweep, deconvolve, onset, peakIndex, response, smooth, average, bandMean, parseCal, interpLog, TARGETS, targetPts, target, autoPEQ, designFIR, alignSub, alignSubMulti, spread, irEnc, irDec, convolve, stepResp, designMixed, delayFir };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CinemaCal = api;
 })(typeof window !== 'undefined' ? window : globalThis);

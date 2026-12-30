@@ -433,7 +433,7 @@ async function verifyBass(){
   while(AC.currentTime<end){if(cancel)break;msg=`Verifica dei bassi al punto ${vbPt+1}…`;paintFil();await sleep(150)}
   const outs=await Promise.all(recs.map(r=>r.stop()));if(cancel){msg='Verifica annullata';return}
   const {data,first}=outs[0],cal=c.mics[0].pts,RG=RCRighe.measure(data,Math.round(st*fs)-first,rg);if(!RG.ch)throw rgBad(RG);
-  const ir=RG.ch[0].ir,o=CAL.onset(ir,fs),res=CAL.response(ir,fs,Math.max(0,o.onset-Math.round(fs*0.002)));
+  const ir=RG.ch[0].ir,o=CAL.onsetSub(ir,fs),res=CAL.response(ir,fs,Math.max(0,o.onset-Math.round(fs*0.002)));
   M.vbass=M.vbass||{};M.vbass[vbPt]={date:new Date().toISOString(),mag:r3(res.mag.map((x,j)=>x-vb0-(cal?CAL.interpLog(cal,GRID[j]):0)))};
   await saveM();const np=M.positions.length;msg=`Bassi verificati al punto ${vbPt+1}: è la linea più scura nel grafico (bianca nel tema scuro).`+(vbPt+1<np?` Sposta il microfono sul punto ${vbPt+2} e ripeti.`:'');
   vbPt=Math.min(np-1,vbPt+1);A.toast('Verifica dei bassi fatta');
@@ -469,7 +469,7 @@ async function verify(){
    const outs=await Promise.all(recs.map(r=>r.stop()));if(cancel)return null;
    const {data,first}=outs[0],ch={};
    rg.sub=chs.map((k,i)=>k===3?i:-1).filter(i=>i>=0);const RG=RCRighe.measure(data,Math.round(st*fs)-first,rg);if(!RG.ch)throw rgBad(RG);
-   for(const [i,k] of chs.entries()){const ir=RG.ch[i].ir,o=CAL.onset(ir,fs),snr=Math.min(99,rgS(RG.ch[i]));
+   for(const [i,k] of chs.entries()){const ir=RG.ch[i].ir,o=onK(ir,fs,k),snr=Math.min(99,rgS(RG.ch[i]));
     const res=CAL.response(ir,fs,Math.max(0,o.onset-Math.round(fs*0.002)));
     // risposta all'impulso (400 ms, stessa scala della curva) per «Esporta per REW (prima e dopo)»
     const ia=Math.max(0,o.onset-Math.round(fs*0.02)),gv=Math.pow(10,-V0/20);
@@ -704,6 +704,7 @@ async function clockHold(){if(A.viaVirt()){await A.applyDSP();await sleep(700)}}
 let rgSig=new Map();function righeSig(fs,n,P){const k=[fs,n,P||0].join();if(!rgSig.has(k)){if(rgSig.size>3)rgSig.clear();rgSig.set(k,P?RCRighe.make(fs,n,P):RCRighe.make(fs,n))}return rgSig.get(k)}
 // i suoni di una misura, pronti prima di partire: il calcolo non deve rubare tempo alla partenza
 const rgBufs=(AC,rg,tail)=>Array.from({length:rg.n},(_,i)=>{const y=RCRighe.render(rg,i,tail),b=AC.createBuffer(1,y.length,rg.fs);b.getChannelData(0).set(y);return b});
+const onK=(ir,fs,k)=>k===3||k>=8?CAL.onsetSub(ir,fs):CAL.onset(ir,fs);   // arrivo: i subwoofer si guardano nelle loro frequenze
 const rgS=x=>(x.snrSub??x.snr)-10;   // stessa soglia di sempre per «il microfono non sente»
 const rgBad=r=>{RCDiaMis.registra({motivo:r.bad,salto:r.n,ppm:r.ppm});return new Error(r.bad==='orologio'?'il tempo tra microfono e scheda non è stabile: rimisura il punto':'la registrazione si è interrotta: rimisura il punto')};
 // registro della misura (diamis.js): scheda, buffer, frequenze, buchi e motivo di un punto scartato
@@ -843,7 +844,7 @@ async function measure(pi){let auto=-1;
    const p=pi+mi;if(p>=pts.length||!c.mics[mi])return;const cal=c.mics[mi].pts;
    let clip=0;for(let j=0;j<data.length;j++)if(Math.abs(data[j])>0.98)clip++;if(clip>10)warn.push(`microfono ${mi+1}: segnale saturato, abbassa il volume`);
    const irs={},r0=rgA(data,first),RG=SW?r0:RCRighe.measure(data,Math.round(t0*fs)-first,rg,r0);if(!RG.ch)throw rgBad(RG);rgOff[p]=RG.ch[0].off;
-   chs.forEach((k,i)=>{const sf=Math.round(starts[i]*fs)-first,x=RG.ch[i],q1=Math.round(t0*fs)-first-Math.round(fs*0.02);irs[k]={ir:x.ir,o:CAL.onset(x.ir,fs),snr:rgS(x),off:x.off,rise:CAL.levelRise(data,sf,sf+Math.round(2*fs),q1-Math.round(fs*0.25),q1)};if(irs[k].snr>=MIN_SNR&&irs[k].snr<25)warn.push(`${NAMES[k]} al punto ${p+1}: segnale debole (${Math.round(irs[k].snr)} dB)`)});
+   chs.forEach((k,i)=>{const sf=Math.round(starts[i]*fs)-first,x=RG.ch[i],q1=Math.round(t0*fs)-first-Math.round(fs*0.02);irs[k]={ir:x.ir,o:onK(x.ir,fs,k),snr:rgS(x),off:x.off,rise:CAL.levelRise(data,sf,sf+Math.round(2*fs),q1-Math.round(fs*0.25),q1)};if(irs[k].snr>=MIN_SNR&&irs[k].snr<25)warn.push(`${NAMES[k]} al punto ${p+1}: segnale debole (${Math.round(irs[k].snr)} dB)`)});
    // il microfono non sente il segnale (scollegato, sbagliato, cassa spenta): niente misura invece di una curva inventata
    // fatta solo di rumore (prima si salvava una «risposta» inventata dal rumore di fondo, salendo verso gli alti)
    let pk=0;for(let j=0;j<data.length;j++){const v=Math.abs(data[j]);if(v>pk)pk=v}
@@ -875,7 +876,7 @@ async function measure(pi){let auto=-1;
    const outs2=await finishPointCapture(recs2,'P'+(pi+1)+' sub '+k,t1*fs,(t1+rg2.secs)*fs,true);
    activeCapture=null;if(cancel)break;
    outs2.forEach(({data,first},mi)=>{const p=pi+mi,pos=M.positions[p];if(!pos||p>=pts.length)return;
-    rg2.sub=[two?1:0];const RG=RCRighe.measure(data,Math.round(t1*fs)-first,rg2);if(!RG.ch)throw rgBad(RG);const x=RG.ch[two?1:0],ir=x.ir,o=CAL.onset(ir,fs),snr=rgS(x);
+    rg2.sub=[two?1:0];const RG=RCRighe.measure(data,Math.round(t1*fs)-first,rg2);if(!RG.ch)throw rgBad(RG);const x=RG.ch[two?1:0],ir=x.ir,o=onK(ir,fs,k),snr=rgS(x);
     if(snr<MIN_SNR){warn.push(`${NAMES[k]} al punto ${p+1}: il microfono non lo sente, non salvato`);return}if(snr<25)warn.push(`${NAMES[k]} al punto ${p+1}: segnale debole (${Math.round(snr)} dB)`);
     // dov'è, in questa registrazione, l'inizio comune del punto: lo dice la prima cassa, che ha suonato in tutte e due
     const a1=two&&pos.ch[rif]?(CAL.onset(RG.ch[0].ir,fs).onset+RG.ch[0].off)/fs-pos.ch[rif].arr:0,st=((pos.t0||0)+(rgOff[p]||0))/fs+a1,ix=st*fs-x.off,i0=Math.max(0,Math.round(ix));
@@ -2120,11 +2121,17 @@ const slotName=i=>{const s=C().slots[i],p=s&&A.D.dsp.presets.find(q=>q.id===s.id
 
 // quanti subwoofer e su quali uscite della scheda (il sub 1 è il canale LFE)
 // risultato di più sub / bassi coordinati: prima e dopo, e che cosa fa ogni sorgente
+// voto e bassi delle stesse misure senza le casse d'appoggio: si calcola una volta per risultato, e non cambia niente
+const senzaAiuti=new WeakMap();function senzaArt(){if(!R||!R.art||!R.art.sup.some(s=>s.ch<8))return null;if(senzaAiuti.has(R))return senzaAiuti.get(R);
+ const c=C(),art=c.art,R0=R,k0=mimoKey,r0=mimoRes;let v=null;try{const a=CAL.summary(R0);c.art={...art,on:false};const b=CAL.summary(compute());if(a&&b)v={con:a.scoreAfter,senza:b.scoreAfter,bc:a.bassAfter,bs:b.bassAfter}}catch(e){}finally{c.art=art;mimoKey=k0;mimoRes=r0}
+ senzaAiuti.set(R0,v);return v}
+function artConf(){const v=senzaArt();if(!v)return'';const f=x=>x==null?'—':x.toFixed(1).replace('.',','),d=v.con-v.senza,peg=d<=-2,meg=d>=2;
+ return`<p class="note keep${peg?' bad':''}"><b>Con le stesse misure:</b> <span>normali</span> ${v.senza} · <span>coordinati</span> ${v.con} <span>su 100</span>${v.bs!=null&&v.bc!=null?` · <span>picchi e buchi dei bassi</span> ${f(v.bs)} → ${f(v.bc)} dB`:''}. <span>${peg?'Qui i bassi coordinati peggiorano: meglio spegnerli.':meg?'Qui i bassi coordinati aiutano.':'Qui cambia poco: scegli ad ascolto.'}</span></p>`}
 function artBox(){if(R&&R.artFew&&C().art.on)return`<p class="note bad">Bassi coordinati in attesa: servono almeno 3 punti misurati con tutte le casse e il sub (ora ${measured().length}). Con meno punti il calcolo si adatterebbe a un solo posto.</p>`;
  if(!R||!R.art)return'';const r=R.art,b=r.before,a=r.after;const nm=k=>k>=8?NAMES[k]:A.LBL[k];
  if(!r.sup.length)return`<p class="note">Con queste misure le altre casse non migliorano i bassi: restano spente come aiuto (differenza tra i posti ${b.sdSeats.toFixed(1)} dB).</p>`;
  // Semplice: una riga. Esperto (.xp): irregolarità, rimbombo (EDT), bassi coordinati, livelli, ritardi e polarità di ogni cassa
- return`<p class="note keep"><b>Differenza dei bassi tra i posti:</b> ${b.sdSeats.toFixed(1)} → ${a.sdSeats.toFixed(1)} dB (meno è meglio).</p>${r.decay?`<p class="note keep"><b>Rimbombo dei bassi:</b> ${Math.round(b.edt)} → ${Math.round(a.edt)} ms (meno è meglio).</p>`:''}<p class="note keep">I bassi coordinati lavorano solo sotto l'incrocio: medi e alti restano gli stessi. Se i bassi suonano più forti, medi e alti possono sembrare più bassi: confronta i due banchi allo stesso volume.</p>${a.sdSeats>b.sdSeats+.2&&r.decay&&a.edt<b.edt?'<p class="note keep">Qui accorciano il rimbombo, ma non rendono i posti più uguali: tienili solo se all\'ascolto li preferisci.</p>':''}
+ return`${artConf()}<p class="note keep"><b>Differenza dei bassi tra i posti:</b> ${b.sdSeats.toFixed(1)} → ${a.sdSeats.toFixed(1)} dB (meno è meglio).</p>${r.decay?`<p class="note keep"><b>Rimbombo dei bassi:</b> ${Math.round(b.edt)} → ${Math.round(a.edt)} ms (meno è meglio).</p>`:''}<p class="note keep">I bassi coordinati lavorano solo sotto l'incrocio: medi e alti restano gli stessi. Se i bassi suonano più forti, medi e alti possono sembrare più bassi: confronta i due banchi allo stesso volume.</p>${a.sdSeats>b.sdSeats+.2&&r.decay&&a.edt<b.edt?'<p class="note keep">Qui accorciano il rimbombo, ma non rendono i posti più uguali: tienili solo se all\'ascolto li preferisci.</p>':''}
   <details class="xp artdet"><summary>Dettagli tecnici</summary>
   <p class="note">Irregolarità ${b.sdFreq.toFixed(1)} → ${a.sdFreq.toFixed(1)} dB${r.decay?` · rimbombo (EDT) ${Math.round(b.edt)} → ${Math.round(a.edt)} ms`:''}.</p>
   ${r.mimo?`<p class="note"><b>Filtri dei bassi coordinati</b> (rispetto a solo livello e ritardo): differenza tra i posti ${r.mimo.before.sdSeats.toFixed(1)} → ${r.mimo.after.sdSeats.toFixed(1)} dB · irregolarità ${r.mimo.before.sdFreq.toFixed(1)} → ${r.mimo.after.sdFreq.toFixed(1)} dB · rimbombo ${Math.round(r.mimo.before.edt)} → ${Math.round(r.mimo.after.edt)} ms.</p>`:''}

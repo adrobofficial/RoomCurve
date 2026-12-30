@@ -833,7 +833,14 @@ const T=[
 ["Qui accorciano il rimbombo, ma non rendono i posti più uguali: tienili solo se all'ascolto li preferisci.", "Here it shortens the boom but does not make the seats more alike: keep it only if you prefer the sound.", "Hier verkürzt er das Dröhnen, macht die Plätze aber nicht gleichmäßiger: Behalte ihn nur, wenn er dir beim Hören besser gefällt."],
 ["È misurato solo al punto 1. Il voto qui sopra è la media di tutti i punti: i due numeri non si confrontano tra loro.", "This is measured only at point 1. The score above is the average of all the points: do not compare the two numbers with each other.", "Das ist nur an Punkt 1 gemessen. Die Note oben ist der Mittelwert aller Punkte: Die beiden Zahlen sind nicht miteinander vergleichbar."],
 ["RoomCurve ne gira una", "RoomCurve is flipping one", "RoomCurve dreht einen um"],
-["RoomCurve la sta girando.", "RoomCurve is flipping it.", "RoomCurve dreht ihn um."]
+["RoomCurve la sta girando.", "RoomCurve is flipping it.", "RoomCurve dreht ihn um."],
+["Con le stesse misure:", "With the same measurements:", "Mit denselben Messungen:"],
+["normali", "normal", "normal"],
+["coordinati", "coordinated", "abgestimmt"],
+["picchi e buchi dei bassi", "bass peaks and dips", "Spitzen und Löcher im Bass"],
+["Qui i bassi coordinati peggiorano: meglio spegnerli.", "Here coordinated bass makes it worse: better turn it off.", "Hier verschlechtert der abgestimmte Bass das Ergebnis: besser ausschalten."],
+["Qui i bassi coordinati aiutano.", "Here coordinated bass helps.", "Hier hilft der abgestimmte Bass."],
+["Qui cambia poco: scegli ad ascolto.", "Here little changes: choose by listening.", "Hier ändert sich wenig: Entscheide beim Hören."]
 ];
 const E=window.RC_I18N_EN_EXTRA=window.RC_I18N_EN_EXTRA||{},G=window.RC_I18N_DE=window.RC_I18N_DE||{};
 for(const [i,e,d] of T){E[i]=e;G[i]=d}
