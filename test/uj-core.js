@@ -60,5 +60,14 @@ p2.ch[4].mute = true;
 const m2 = Core.engineSettings(p2, { profile: 'film', corrOn: true, vol: 0, mute: false, fs });
 ok(m2.cfg.Ch[4].Gain === 0, 'kikapcsolt hátsó hangfal: nulla erősítés a motorban');
 
+// mérési helyek: típusok, távolság, alaphely
+ok(Core.PLACE_TYPES.length === 6 && Core.PLACE_TYPES.some(t => t.key === 'chair') && Core.PLACE_TYPES.some(t => t.key === 'sofa'), 'helytípusok: szék, fotel, kanapé, asztal, ágy, állva');
+ok(Core.placeType('nincs').key === 'chair', 'ismeretlen helytípus: szék az alap');
+ok(Core.placeDist(Core.ROOM.y0) === 0 && Math.abs(Core.placeDist(Core.ROOM.y1) - Core.ROOM.depthM) < 0.05, 'hely távolsága a rajz y koordinátájából');
+const pA = Core.newPlace('sofa', 1), pB = Core.newPlace('sofa', 2);
+ok(pA.name === 'Kanapé' && pB.name === 'Kanapé 2' && pA.id !== pB.id, 'új hely neve és azonosítója különbözik');
+ok(pA.x >= Core.ROOM.x0 && pA.x <= Core.ROOM.x1 && pA.y >= Core.ROOM.y0 && pA.y <= Core.ROOM.y1, 'új hely a szobán belül van');
+ok(Core.defaultPlaces().length === 1 && Core.defaultPlaces()[0].type === 'chair', 'alaphely: szék');
+
 console.log(fail ? `\n${fail} hiba` : '\nMinden rendben');
 process.exit(fail ? 1 : 0);

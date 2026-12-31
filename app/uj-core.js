@@ -26,6 +26,35 @@
     { key: 'flat', name: 'Sík', desc: 'Semleges, egyenes vonal' }
   ];
 
+  /* Mérési helyek a szobában (felülnézet). A hely típusa mondja meg, honnan mérsz: szék, fotel, kanapé stb. */
+  const ROOM = { w: 600, h: 420, x0: 40, x1: 560, y0: 40, y1: 400, depthM: 4.2 };
+  const PLACE_TYPES = [
+    { key: 'chair', name: 'Szék', short: 'SZÉK', x: 300, y: 245 },
+    { key: 'armchair', name: 'Fotel', short: 'FOTEL', x: 300, y: 255 },
+    { key: 'sofa', name: 'Kanapé', short: 'KANAPÉ', x: 300, y: 310 },
+    { key: 'desk', name: 'Irodaasztal', short: 'ASZTAL', x: 300, y: 230 },
+    { key: 'bed', name: 'Ágy', short: 'ÁGY', x: 330, y: 330 },
+    { key: 'stand', name: 'Állva', short: 'ÁLLVA', x: 300, y: 260 }
+  ];
+  function placeType(key) { return PLACE_TYPES.find(t => t.key === key) || PLACE_TYPES[0]; }
+  /* A hely távolsága az elülső faltól (méterben), a rajz y koordinátájából. */
+  function placeDist(y) {
+    const k = (clamp(+y || 0, ROOM.y0, ROOM.y1) - ROOM.y0) / (ROOM.y1 - ROOM.y0);
+    return Math.round(k * ROOM.depthM * 10) / 10;
+  }
+  function newPlace(typeKey, n) {
+    const t = placeType(typeKey);
+    const num = Math.max(1, n || 1);
+    const offs = [0, -70, 70, -140, 140];
+    const ox = offs[(num - 1) % offs.length] || 0;
+    return {
+      id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36),
+      type: t.key, name: t.name + (num > 1 ? ' ' + num : ''),
+      x: clamp(t.x + ox, ROOM.x0 + 50, ROOM.x1 - 50), y: t.y
+    };
+  }
+  function defaultPlaces() { return [newPlace('chair', 1)]; }
+
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const r1 = v => Math.round(v * 10) / 10;
   const r2 = v => Math.round(v * 100) / 100;
@@ -111,5 +140,5 @@
     return { cfg, db, hr };
   }
 
-  return { CH, SPEAKERS, CURVES, buildPreset, tonePreset, engineSettings };
+  return { CH, SPEAKERS, CURVES, ROOM, PLACE_TYPES, placeType, placeDist, newPlace, defaultPlaces, buildPreset, tonePreset, engineSettings };
 });
