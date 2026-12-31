@@ -682,7 +682,7 @@ async function nearMeasure(k,{filter=false,say=()=>{}}={}){
   const play=async(P,gDb,what)=>{const rg=righeSig(fs,1,P),sb=rgBufs(AC,rg)[0],T=rg.secs;
    const recs=recordAll();await sleep(400);const t0=AC.currentTime+0.3,src=AC.createBufferSource(),g=AC.createGain();src.buffer=sb;A.provaIn(gDb);A.applyVol();g.gain.value=Math.pow(10,(A.E.testDb-provaSu())/20);src.connect(g);g.connect(measOut(),0,A.wch(AC,k));src.start(t0);
    while(AC.currentTime<t0+T+0.8){if(cancel)break;say(what,Math.max(0,Math.min(1,(AC.currentTime-t0)/(T+0.8))));await sleep(100)}
-   try{src.stop()}catch(e){}g.disconnect();const o0=(await Promise.all(recs.map(r=>r.stop())))[0];if(cancel)return null;
+   g.disconnect();const o0=(await Promise.all(recs.map(r=>r.stop())))[0];try{src.stop()}catch(e){}if(cancel)return null;
    micSel(o0,0,[k],d=>{const sf=Math.round(t0*fs)-o0.first,q=sf-Math.round(fs*0.02);return CAL.levelRise(d,sf,sf+Math.round(T*fs),q-Math.round(fs*0.25),q)>=MIN_RISE?[k]:[]});let {data,first}=o0;
    const sf=Math.round(t0*fs)-first,rip=what==='mis'?RCRighe.riparaSicuro(data,null,sf,rg):null;if(rip)data=rip.data;   // pezzi di zeri aggiunti dal browser: si tolgono solo se poi il tempo è regolare
    let pk=0,clip=0;for(let j=0;j<data.length;j++){const v=Math.abs(data[j]);if(v>pk)pk=v;if(v>0.98)clip++}
@@ -2210,7 +2210,7 @@ async function vMic(){const c=C(),devs=await micDevices();if(window.RCMac&&RCMac
   <span class="note" style="margin:0">${m.pts?`${esc(m.file||'')} · ${m.serial?'n. '+esc(m.serial)+' · ':''}${m.pts.length} punti${m.sens!=null?' · sensibilità '+m.sens+' dB':''}${m.file&&/90/.test(m.file)!==(m.orient!=='0')?' · <span class="bad">il file non sembra quello per questo orientamento</span>':''}`:'<span class="bad">Nessun file: le misure non saranno corrette per il microfono</span>'}</span>
   <div class="mbar big"><i data-mm="${i}"></i><s></s></div><span class="tc" data-ml="${i}">—</span></div>`).join('');
  return`<div class="panel"><h3>Microfoni di misura</h3>${micLight()}${c.mics.some(m=>window.RCMicCh.pcName(m.label))?'<p class="note bad">Hai scelto un ingresso che non è un microfono vero (scheda virtuale o missaggio stereo): scegli il microfono di misura.</p>':''}${rows}
-  <div class="row"><button data-c="micadd">Aggiungi un altro microfono</button><button data-c="miclisten" class="${mics.length?'act':''}">${mics.length?'Ferma l\'ascolto':'Ascolta i microfoni'}</button></div>
+  <div class="row"><button data-c="micadd">Aggiungi un altro microfono</button><button data-c="miclisten" class="${mics.length?'act':''}">${mics.length?'Ferma l\'ascolto':'Ascolta i microfoni'}</button><button class="sm" data-c="wref">Aggiorna</button></div>
   <p class="note">Il file di calibrazione può essere a 90° (microfono verticale, punta verso il soffitto) o a 0° (microfono puntato verso lo schermo): carica quello giusto per come metti il microfono e scegli lo stesso angolo nel menu. Per le misure in più punti si usa il 90°. In Windows: volume di registrazione del microfono al 100%, nessun "miglioramento" audio.</p>
   <p class="note">Con più microfoni (anche di marche diverse, ognuno con il suo file) si misurano più punti insieme: il microfono 1 va sul punto indicato, il 2 sul successivo e così via.</p></div><div class="panel" data-stato="coll"></div>`}
 
