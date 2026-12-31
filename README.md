@@ -14,20 +14,25 @@ your amplifier. **It works completely offline: the program never connects to the
 ![Setup page: sound cards, save/load settings, how it works](docs/uj/setup.png)
 
 <p align="center">
-  <img src="docs/uj/measure.png" width="49%" alt="Measure page: microphone, target curve, room plan with listening places and the measurement button">
+  <img src="docs/uj/measure.png" width="49%" alt="Measure page: microphone, target curve, automatic levels, room plan with the listening layout and its seats, measurement button">
   <img src="docs/uj/correction.png" width="49%" alt="Correction page: Cinema and Music mode, volume, stereo-to-5.1 upmix">
 </p>
 <p align="center">
   <img src="docs/uj/correction-speaker.png" width="72%" alt="Per-speaker filters: level, delay, phase and editable filter type, frequency, gain and Q">
 </p>
-<p align="center"><sub>The new interface. Top: Setup. Middle: Measure (choose the place where you sit and measure there) and Correction (mode, volume, Music stereo upmix). Bottom: per-speaker filters with editable filter type.</sub></p>
+<p align="center"><sub>The new interface. Top: Setup. Middle: Measure (automatic levels, layout with its seats, measure at each seat) and Correction (mode, volume, Music stereo upmix). Bottom: per-speaker filters with editable filter type.</sub></p>
 
 ## What it does
 
 - **Measures with a microphone** (e.g. UMIK-1) and its calibration file (.txt / .cal).
-- **Listening places**: choose where you sit — Chair, Armchair, Sofa, Desk, Bed or
-  Standing — drag the marker in the room plan, and measure there. The measurement
-  belongs to that place; measure several seats if you like.
+- **Automatic levels before measuring**: press *Set levels automatically*: RoomCurve
+  plays a short sweep on each speaker, listens with the microphone and sets every
+  speaker to the same level (about 10 seconds). The measurement then uses these
+  levels, so every speaker is heard equally well.
+- **One listening layout with its seats**: choose Chair, Armchair, Sofa, Desk, Bed or
+  Standing. A sofa has 3 seats (left, centre, right), a bed 2 places (left, right);
+  drag any seat in the room plan to move the whole layout. Measure at each seat you
+  use: the correction is built from the average of all measured seats.
 - **Target curve**: pick one of 6 ready curves (Cinema, Music, Extra bass, Warm,
   Bright, Flat). No manual curve editing needed.
 - **Automatic correction**: level, delay and EQ for all 6 speakers, with an 80 Hz
@@ -41,7 +46,7 @@ your amplifier. **It works completely offline: the program never connects to the
 - **Master volume** and mute, with the correction headroom included.
 - **AC3 output** for optical / HDMI amplifiers that accept only compressed AC3.
 - **Export and load settings**: one JSON file holds sound cards, microphone and
-  calibration, curve, places, measurements and filters — easy to move to another PC
+  calibration, curve, layout and seats, levels, measurements and filters — easy to move to another PC
   or a fresh installation.
 - **Works offline**: all network access is blocked in the app (main process and page
   security policy). No updates, no telemetry, no accounts, no AI calls.
@@ -62,8 +67,9 @@ your amplifier. **It works completely offline: the program never connects to the
    - **01 Setup** — input: CABLE Input (virtual cable); output: the real sound card;
      optional AC3; press *Start audio*.
    - **02 Measure** — choose the microphone, load the calibration file, choose the
-     target curve, pick the place where you sit (drag the marker), then *Start
-     measurement here* (one run, all 6 speakers, about 15 seconds).
+     target curve, press *Set levels automatically* (microphone at your seat), choose
+     the layout and drag it to your seat, then *Start measurement here* for each seat
+     you use (one run per seat, all 6 speakers, about 15 seconds).
    - **03 Correction** — fine-tune the speakers, choose Cinema or Music, set the
      volume, press *Save*.
 

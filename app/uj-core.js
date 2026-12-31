@@ -26,34 +26,68 @@
     { key: 'flat', name: 'Flat', desc: 'Neutral, straight line' }
   ];
 
-  /* Listening places in the room (top view). The place type says where you measure from: chair, armchair, sofa, etc. */
+  /* Listening layout: ONE type per room, with its seats (points). The type says where you listen: chair, armchair, sofa, desk, bed, standing. */
   const ROOM = { w: 600, h: 420, x0: 40, x1: 560, y0: 40, y1: 400, depthM: 4.2 };
-  const PLACE_TYPES = [
-    { key: 'chair', name: 'Chair', short: 'CHAIR', x: 300, y: 245 },
-    { key: 'armchair', name: 'Armchair', short: 'ARMCHAIR', x: 300, y: 255 },
-    { key: 'sofa', name: 'Sofa', short: 'SOFA', x: 300, y: 310 },
-    { key: 'desk', name: 'Desk', short: 'DESK', x: 300, y: 230 },
-    { key: 'bed', name: 'Bed', short: 'BED', x: 330, y: 330 },
-    { key: 'stand', name: 'Standing', short: 'STAND', x: 300, y: 260 }
+  const LAYOUTS = [
+    { key: 'chair', name: 'Chair', x: 300, y: 245, points: [{ dx: 0, dy: 0, name: 'Chair' }] },
+    { key: 'armchair', name: 'Armchair', x: 300, y: 255, points: [{ dx: 0, dy: 0, name: 'Armchair' }] },
+    { key: 'sofa', name: 'Sofa', x: 300, y: 315, points: [{ dx: -84, dy: 0, name: 'Sofa left' }, { dx: 0, dy: 8, name: 'Sofa centre' }, { dx: 84, dy: 0, name: 'Sofa right' }] },
+    { key: 'desk', name: 'Desk', x: 300, y: 235, points: [{ dx: 0, dy: 0, name: 'Desk' }] },
+    { key: 'bed', name: 'Bed', x: 330, y: 330, points: [{ dx: -58, dy: 0, name: 'Bed left' }, { dx: 58, dy: 0, name: 'Bed right' }] },
+    { key: 'stand', name: 'Standing', x: 300, y: 260, points: [{ dx: 0, dy: 0, name: 'Standing' }] }
   ];
-  function placeType(key) { return PLACE_TYPES.find(t => t.key === key) || PLACE_TYPES[0]; }
-  /* Distance of the place from the front wall (metres), from the y coordinate in the drawing. */
+  function layoutOf(key) { return LAYOUTS.find(l => l.key === key) || LAYOUTS[0]; }
+  /* Half-width of the widest point of a layout, in room units (keeps the whole layout inside the room). */
+  function layoutSpread(t) { return Math.max(...t.points.map(p => Math.abs(p.dx))) + 52; }
+  /* Clamp a layout so that every point stays inside the room. */
+  function normLayout(l) {
+    const t = layoutOf(l && l.type);
+    const sp = layoutSpread(t);
+    const x = +l?.x, y = +l?.y;
+    return {
+      type: t.key,
+      x: isFinite(x) ? clamp(x, ROOM.x0 + sp, ROOM.x1 - sp) : t.x,
+      y: isFinite(y) ? clamp(y, ROOM.y0 + 30, ROOM.y1 - 28) : t.y
+    };
+  }
+  /* Seat points of a layout: id, name, position in the room drawing and distance from the front wall. */
+  function layoutPoints(layout) {
+    const L = normLayout(layout), t = layoutOf(L.type);
+    return t.points.map((p, i) => {
+      const y = clamp(L.y + p.dy, ROOM.y0 + 30, ROOM.y1 - 28);
+      return {
+        id: t.key + '-' + i, type: t.key, name: p.name, x: L.x + p.dx, y,
+        dist: placeDist(y),
+        short: t.points.length > 1 ? (t.key === 'bed' ? 'BED ' + (i === 0 ? 'L' : 'R') : t.key.toUpperCase() + ' ' + (i + 1)) : t.name.toUpperCase()
+      };
+    });
+  }
+  function defaultLayout() { const t = LAYOUTS[0]; return { type: t.key, x: t.x, y: t.y }; }
+  /* Distance of a point from the front wall (metres), from the y coordinate in the drawing. */
   function placeDist(y) {
     const k = (clamp(+y || 0, ROOM.y0, ROOM.y1) - ROOM.y0) / (ROOM.y1 - ROOM.y0);
     return Math.round(k * ROOM.depthM * 10) / 10;
   }
-  function newPlace(typeKey, n) {
-    const t = placeType(typeKey);
-    const num = Math.max(1, n || 1);
-    const offs = [0, -70, 70, -140, 140];
-    const ox = offs[(num - 1) % offs.length] || 0;
-    return {
-      id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36),
-      type: t.key, name: t.name + (num > 1 ? ' ' + num : ''),
-      x: clamp(t.x + ox, ROOM.x0 + 50, ROOM.x1 - 50), y: t.y
-    };
+  /* Several measured seats of one layout -> one room response.
+     The frequency response (dB) is averaged over the measured seats; arrival time is averaged too. */
+  function combineMeasures(list) {
+    const ms = (list || []).filter(m => m && m.ch && CH.every(k => m.ch[k] && Array.isArray(m.ch[k].mag)));
+    if (!ms.length) return null;
+    const fs = ms[0].fs || 48000;
+    const ch = {};
+    for (const k of CH) {
+      const n = Math.min(...ms.map(m => m.ch[k].mag.length));
+      const mag = new Array(n);
+      for (let i = 0; i < n; i++) {
+        let s = 0;
+        for (const m of ms) s += +m.ch[k].mag[i] || 0;
+        mag[i] = Math.round((s / ms.length) * 100) / 100;
+      }
+      const arr = ms.reduce((a, m) => a + (+m.ch[k].arr || 0), 0) / ms.length;
+      ch[k] = { mag, arr: Math.round(arr * 10000) / 10000, snr: Math.min(...ms.map(m => +m.ch[k].snr || 0)) };
+    }
+    return { date: ms[ms.length - 1].date, fs, ch, points: ms.length };
   }
-  function defaultPlaces() { return [newPlace('chair', 1)]; }
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const r1 = v => Math.round(v * 10) / 10;
@@ -141,5 +175,5 @@
     return { cfg, db, hr };
   }
 
-  return { CH, SPEAKERS, CURVES, ROOM, PLACE_TYPES, placeType, placeDist, newPlace, defaultPlaces, buildPreset, tonePreset, engineSettings };
+  return { CH, SPEAKERS, CURVES, ROOM, LAYOUTS, layoutOf, normLayout, layoutPoints, defaultLayout, placeDist, combineMeasures, buildPreset, tonePreset, engineSettings };
 });

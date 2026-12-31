@@ -66,14 +66,30 @@ p2.ch[4].mute = true;
 const m2 = Core.engineSettings(p2, { profile: 'film', corrOn: true, vol: 0, mute: false, fs });
 ok(m2.cfg.Ch[4].Gain === 0, 'kikapcsolt hátsó hangfal: nulla erősítés a motorban');
 
-// mérési helyek: típusok, távolság, alaphely
-ok(Core.PLACE_TYPES.length === 6 && Core.PLACE_TYPES.some(t => t.key === 'chair') && Core.PLACE_TYPES.some(t => t.key === 'sofa'), 'helytípusok: szék, fotel, kanapé, asztal, ágy, állva (angol felület)');
-ok(Core.placeType('nincs').key === 'chair', 'ismeretlen helytípus: szék az alap');
-ok(Core.placeDist(Core.ROOM.y0) === 0 && Math.abs(Core.placeDist(Core.ROOM.y1) - Core.ROOM.depthM) < 0.05, 'hely távolsága a rajz y koordinátájából');
-const pA = Core.newPlace('sofa', 1), pB = Core.newPlace('sofa', 2);
-ok(pA.name === 'Sofa' && pB.name === 'Sofa 2' && pA.id !== pB.id, 'új hely neve és azonosítója különbözik');
-ok(pA.x >= Core.ROOM.x0 && pA.x <= Core.ROOM.x1 && pA.y >= Core.ROOM.y0 && pA.y <= Core.ROOM.y1, 'új hely a szobán belül van');
-ok(Core.defaultPlaces().length === 1 && Core.defaultPlaces()[0].type === 'chair', 'alaphely: szék');
+// listening layout: one type per room, with its seats
+ok(Core.LAYOUTS.length === 6 && Core.LAYOUTS.some(l => l.key === 'sofa') && Core.LAYOUTS.some(l => l.key === 'bed'), 'layout types: chair, armchair, sofa, desk, bed, standing');
+const sofaPts = Core.layoutPoints({ type: 'sofa', x: 300, y: 315 });
+ok(sofaPts.length === 3 && sofaPts.map(p => p.id).join(',') === 'sofa-0,sofa-1,sofa-2', 'sofa: three seats with stable ids');
+ok(sofaPts[0].x < sofaPts[1].x && sofaPts[1].x < sofaPts[2].x && sofaPts[1].y !== sofaPts[0].y, 'sofa: left, centre, right positions');
+ok(Core.layoutPoints({ type: 'bed', x: 330, y: 330 }).length === 2 && Core.layoutPoints({ type: 'chair', x: 300, y: 245 }).length === 1, 'bed: two seats, chair: one seat');
+ok(Core.layoutOf('nope').key === 'chair' && Core.normLayout({ type: 'sofa', x: -999, y: 9999 }).x >= Core.ROOM.x0 && Core.normLayout({ type: 'sofa', x: -999, y: 9999 }).y <= Core.ROOM.y1, 'unknown type -> chair; layout stays inside the room');
+const sofaFar = Core.layoutPoints(Core.normLayout({ type: 'sofa', x: -999, y: 9999 }));
+ok(sofaFar.every(p => p.x - 40 >= Core.ROOM.x0 && p.x + 40 <= Core.ROOM.x1 && p.y <= Core.ROOM.y1), 'all seats of a moved layout stay inside the room');
+ok(Core.placeDist(Core.ROOM.y0) === 0 && Math.abs(Core.placeDist(Core.ROOM.y1) - Core.ROOM.depthM) < 0.05, 'seat distance from the front wall');
+const sd = Core.defaultLayout();
+ok(sd.type === 'chair' && Core.layoutPoints(sd)[0].id === 'chair-0', 'default layout: chair-0');
+
+// several seats -> one room response: average of the magnitude (dB) and of the arrival time
+const sa = JSON.parse(JSON.stringify(meas)); sa.ch[0].mag = sa.ch[0].mag.map(v => v + 2); sa.ch[0].arr = 0.0200;
+const sb = JSON.parse(JSON.stringify(meas)); sb.ch[0].mag = sb.ch[0].mag.map(v => v + 6); sb.ch[0].arr = 0.0208;
+const cm = Core.combineMeasures([sa, sb]);
+ok(cm && cm.points === 2 && Math.abs(cm.ch[0].mag[10] - (sa.ch[0].mag[10] + sb.ch[0].mag[10]) / 2) < 0.02, 'combine: magnitude is the average of the seats');
+ok(Math.abs(cm.ch[0].arr - 0.0204) < 1e-6 && cm.ch[3].arr === meas.ch[3].arr, 'combine: arrival time and untouched channels');
+ok(Core.combineMeasures([sa]).points === 1 && Math.abs(Core.combineMeasures([sa]).ch[1].mag[5] - sa.ch[1].mag[5]) < 0.006, 'combine: a single seat stays as it is');
+ok(Core.combineMeasures([]) === null && Core.combineMeasures([{}, null]) === null, 'combine: no measurement -> null');
+const pc = Core.buildPreset(cm, 'home', fs);
+ok(pc.ch.length === DSP.CH && pc.ch[0].peq.length <= 8 && pc.calib.target === 'home', 'preset builds from the combined seats');
+ok(Math.abs(pc.ch[0].gain) <= 15 && pc.ch[0].delay >= 0 && pc.ch[0].delay <= 50 && pc.bm.xover === 80, 'combined preset: levels, delays and crossover within limits');
 
 console.log(fail ? `\n${fail} hiba` : '\nMinden rendben');
 process.exit(fail ? 1 : 0);

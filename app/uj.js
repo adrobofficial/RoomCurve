@@ -12,6 +12,7 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const nfmt = (v, d = 1) => (+v || 0).toFixed(d);
+  const BASE_GAIN = 0.08;   // sweep level used without automatic levels
 
   const FTYPES = [
     ['peaking', 'Peak'], ['lowshelf', 'Low shelf'], ['highshelf', 'High shelf'],
@@ -19,13 +20,12 @@
   ];
 
   function defaultCfg() {
-    const places = Core.defaultPlaces();
     return {
       setup: { in: '', inName: '', out: '', outName: '', ac3: false },
       vol: 0, mute: false, profile: 'film', upmixMusic: false,
       mic: { deviceId: '', label: '', calName: '', calPts: null },
       curve: 'home', meas: null, preset: null, corrOn: true,
-      places, place: places[0].id, measures: {}
+      layout: Core.defaultLayout(), point: 'chair-0', levels: null, measures: {}
     };
   }
   const C = defaultCfg();
@@ -34,6 +34,7 @@
   let mics = [];
   let dirty = false;
   let measuring = false, measCancel = false, measIdx = -1, measProgress = 0;
+  let leveling = false, levelMsg = '';
   let toastT = null, saveT = null, pushT = null;
   let drag = null;
 
@@ -49,6 +50,22 @@
   }
 
   const validMeas = m => !!(m && m.ch && Core.CH.every(k => m.ch[k] && Array.isArray(m.ch[k].mag)));
+  const pointList = () => Core.layoutPoints(C.layout);
+  const activePoint = () => pointList().find(p => p.id === C.point) || pointList()[0];
+  const layoutName = () => Core.layoutOf(C.layout.type).name;
+  const placeInfo = (n, total) => ({ type: C.layout.type, name: layoutName(), dist: Core.placeDist(C.layout.y), points: n, total });
+
+  /* Combined room response of all measured seats of the current layout, and the correction from it. */
+  function recompute() {
+    const pts = pointList();
+    const ms = pts.map(p => C.measures[p.id]).filter(validMeas);
+    C.meas = Core.combineMeasures(ms);
+    if (C.meas) {
+      C.meas.place = placeInfo(ms.length, pts.length);
+      C.preset = Core.buildPreset(C.meas, C.curve, C.meas.fs);
+    }
+    return C.meas;
+  }
 
   /* Load settings from any object (start-up, import). Every field is repaired safely. */
   function applyCfg(raw) {
@@ -62,62 +79,73 @@
       mic.calPts = mic.calPts.filter(p => Array.isArray(p) && p.length >= 2 && isFinite(p[0]) && isFinite(p[1])).slice(0, 8000);
       if (!mic.calPts.length) mic.calPts = null;
     }
-    let places = Array.isArray(o.places) ? o.places.map(sanitizePlace).filter(Boolean) : [];
-    if (!places.length) places = d.places;
+    // layout + measurements (new format: layout/point/measures by seat; old format: places array)
     const measures = {};
-    if (o.measures && typeof o.measures === 'object') {
-      for (const k of Object.keys(o.measures)) if (validMeas(o.measures[k])) measures[k] = o.measures[k];
+    let layout;
+    const hasLayout = o.layout && typeof o.layout === 'object' && Core.LAYOUTS.some(l => l.key === o.layout.type);
+    if (hasLayout) {
+      layout = Core.normLayout(o.layout);
+      if (o.measures && typeof o.measures === 'object') {
+        for (const k of Object.keys(o.measures)) if (validMeas(o.measures[k])) measures[k] = o.measures[k];
+      }
+    } else if (Array.isArray(o.places) && o.places.length) {
+      // old version: free places -> one layout (type of the active place), old measurements mapped seat by seat
+      const act = o.places.find(p => p && p.id === o.place) || o.places[0];
+      const okType = act && Core.LAYOUTS.some(l => l.key === act.type);
+      layout = Core.normLayout({ type: okType ? act.type : 'chair', x: act ? act.x : undefined, y: act ? act.y : undefined });
+      const pts = Core.layoutPoints(layout);
+      const olds = o.places.filter(p => p && p.type === layout.type).sort((a, b) => (+a.x || 0) - (+b.x || 0));
+      pts.forEach((pt, i) => {
+        const op = olds[i];
+        const m = op && o.measures && o.measures[op.id];
+        if (validMeas(m)) measures[pt.id] = m;
+      });
+      if (!Object.keys(measures).length && validMeas(o.meas)) measures[pts[0].id] = o.meas;
+    } else {
+      layout = Core.defaultLayout();
+      if (validMeas(o.meas)) measures[Core.layoutPoints(layout)[0].id] = o.meas;
     }
-    const place = places.some(p => p.id === o.place) ? o.place : places[0].id;
-    // old config: one measurement without a place -> goes to the first place
-    if (validMeas(o.meas) && !Object.keys(measures).length) {
-      o.meas.place = o.meas.place || { type: places[0].type, name: places[0].name, dist: Core.placeDist(places[0].y) };
-      measures[place] = o.meas;
+    const pts = Core.layoutPoints(layout);
+    const point = pts.some(p => p.id === o.point) ? o.point : ((pts.find(p => measures[p.id]) || pts[0]).id);
+    let levels = null;
+    if (o.levels && typeof o.levels === 'object' && o.levels.ch && typeof o.levels.ch === 'object') {
+      const ch = {};
+      for (const k of Core.CH) {
+        const l = o.levels.ch[k];
+        if (l && isFinite(l.db) && isFinite(l.gain) && l.gain > 0) ch[k] = { db: Math.round(+l.db * 10) / 10, gain: clamp(+l.gain, 0.005, 0.6) };
+      }
+      if (Object.keys(ch).length) levels = { date: o.levels.date || new Date().toISOString(), fs: +o.levels.fs || 48000, ch };
     }
     C.setup = setup; C.mic = mic;
-    C.places = places; C.place = place; C.measures = measures;
+    C.layout = layout; C.point = point; C.measures = measures; C.levels = levels;
     C.vol = clamp(+o.vol || 0, -40, 0); C.mute = !!o.mute;
     C.profile = o.profile === 'music' ? 'music' : 'film';
     C.upmixMusic = o.upmixMusic === true;
     C.curve = Core.CURVES.some(c => c.key === o.curve) ? o.curve : 'home';
     C.corrOn = o.corrOn !== false;
-    C.meas = measures[place] || null;
     const pr = o.preset ? DSP.normPreset(o.preset) : null;
-    C.preset = pr || (C.meas ? Core.buildPreset(C.meas, C.curve, C.meas.fs) : null);
+    const comb = recompute();
+    if (pr && !comb) C.preset = pr;
   }
-  function sanitizePlace(p) {
-    if (!p || typeof p !== 'object') return null;
-    const t = Core.placeType(p.type);
-    if (!Core.PLACE_TYPES.some(x => x.key === p.type)) return null;
-    const R = Core.ROOM;
-    const x = +p.x, y = +p.y;
-    return {
-      id: String(p.id || ('p' + Math.random().toString(36).slice(2, 9))),
-      type: t.key, name: String(p.name || t.name).slice(0, 30),
-      x: isFinite(x) ? clamp(x, R.x0 + 48, R.x1 - 48) : t.x,
-      y: isFinite(y) ? clamp(y, R.y0 + 30, R.y1 - 28) : t.y
-    };
-  }
-  const activePlace = () => C.places.find(p => p.id === C.place) || C.places[0] || null;
 
   /* ---------- export and import of settings ---------- */
   async function exportCfg() {
     try {
       C.preset = C.preset ? DSP.normPreset(C.preset) : null;
-      const data = { app: 'RoomCurve', kind: 'uj-settings', version: 1, date: new Date().toISOString(), cfg: C };
+      const data = { app: 'RoomCurve', kind: 'uj-settings', version: 2, date: new Date().toISOString(), cfg: C };
       const p = await X.saveText('RoomCurve-settings.json', JSON.stringify(data, null, 2));
       if (p) toast('Settings saved: ' + String(p).split(/[\\/]/).pop());
     } catch (e) { toast('Export failed.', true); }
   }
   async function importCfg() {
-    if (measuring) { toast('Finish or stop the measurement first.'); return; }
+    if (measuring || leveling) { toast('Finish or stop the measurement first.'); return; }
     try {
       const f = await X.openText(['json']);
       if (!f) return;
       let o;
       try { o = JSON.parse(f.text || ''); } catch (e) { toast('This file is not a valid RoomCurve settings file.', true); return; }
       const src = o && o.kind === 'uj-settings' && o.cfg ? o.cfg : o;
-      if (!src || typeof src !== 'object' || !(src.setup || src.mic || src.preset || src.meas || src.measures)) {
+      if (!src || typeof src !== 'object' || !(src.setup || src.mic || src.preset || src.meas || src.measures || src.places || src.layout)) {
         toast('This file is not a RoomCurve settings file.', true); return;
       }
       applyCfg(src);
@@ -141,7 +169,7 @@
     if (!m || !m.ev) return;
     switch (m.ev) {
       case 'ready': eng.ready = true; try { X.engine({ cmd: 'devices' }); } catch (e) {} break;
-      case 'devices': eng.ready = true; eng.devs = m.render || []; eng.asio = m.asio || []; autoPick(); if (!measuring) render(); break;
+      case 'devices': eng.ready = true; eng.devs = m.render || []; eng.asio = m.asio || []; autoPick(); if (!measuring && !leveling) render(); break;
       case 'status':
         eng.running = !!m.running;
         if (m.running) {
@@ -150,10 +178,10 @@
           if (m.output) { if (m.output.id) C.setup.out = m.output.id; if (m.output.name) C.setup.outName = m.output.name; }
           saveCfg(); pushConfig();
         }
-        if (!measuring) render();
+        if (!measuring && !leveling) render();
         break;
-      case 'exit': eng.running = false; if (!measuring) render(); break;
-      case 'error': eng.err = String(m.msg || m); if (!measuring) render(); break;
+      case 'exit': eng.running = false; if (!measuring && !leveling) render(); break;
+      case 'error': eng.err = String(m.msg || m); if (!measuring && !leveling) render(); break;
       default: break;
     }
   }
@@ -169,10 +197,10 @@
     clearTimeout(pushT);
     pushT = setTimeout(() => {
       const fs = (eng.status && eng.status.output && eng.status.output.rate) || 48000;
-      const s = Core.engineSettings(C.preset, { profile: C.profile, corrOn: C.corrOn, vol: C.vol, mute: C.mute, fs, measuring, upmixMusic: C.upmixMusic });
+      const s = Core.engineSettings(C.preset, { profile: C.profile, corrOn: C.corrOn, vol: C.vol, mute: C.mute, fs, measuring: measuring || leveling, upmixMusic: C.upmixMusic });
       try {
         X.engine({ cmd: 'config', cfg: s.cfg });
-        X.engine({ cmd: 'volume', db: s.db, mute: measuring ? false : !!C.mute });
+        X.engine({ cmd: 'volume', db: s.db, mute: (measuring || leveling) ? false : !!C.mute });
       } catch (e) {}
     }, 40);
   }
@@ -196,7 +224,7 @@
     render();
   }
 
-  /* ---------- microphones ---------- */
+  /* ---------- microphones and calibration ---------- */
   async function refreshMics() {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) { mics = []; return; }
@@ -216,57 +244,19 @@
     } catch (e) { toast('The file cannot be read.', true); }
   }
 
-  /* ---------- listening places ---------- */
-  function selectPlace(id) {
-    if (measuring) { toast('You cannot change the place during a measurement.'); return; }
-    if (!C.places.some(p => p.id === id) || C.place === id) return;
-    C.place = id;
-    C.meas = C.measures[id] || null;
-    if (C.meas) { C.preset = Core.buildPreset(C.meas, C.curve, C.meas.fs); dirty = false; }
-    saveCfg(); pushConfig(); render();
-    const p = activePlace();
-    toast(C.meas ? ('Place: ' + p.name + ' · the correction is built from this measurement.') : ('Place: ' + p.name + ' · no measurement here yet.'));
-  }
-  function addPlace(type) {
-    if (measuring) { toast('You cannot add a place during a measurement.'); return; }
-    const n = C.places.filter(p => p.type === type).length + 1;
-    const p = Core.newPlace(type, n);
-    C.places.push(p);
-    C.place = p.id; C.meas = null;
-    saveCfg(); pushConfig(); render();
-    toast('New place: ' + p.name + ' · drag it in the room to where you measure.');
-  }
-  function delPlace(id) {
-    if (measuring) { toast('You cannot delete a place during a measurement.'); return; }
-    const p = C.places.find(x => x.id === id); if (!p) return;
-    C.places = C.places.filter(x => x.id !== id);
-    delete C.measures[id];
-    if (!C.places.length) C.places = Core.defaultPlaces();
-    if (!C.places.some(x => x.id === C.place)) {
-      C.place = C.places[0].id;
-      C.meas = C.measures[C.place] || null;
-      if (C.meas) C.preset = Core.buildPreset(C.meas, C.curve, C.meas.fs);
-    }
-    saveCfg(); pushConfig(); render();
-    toast('Place deleted: ' + p.name);
-  }
-
-  /* ---------- measurement ---------- */
-  async function runMeasure() {
-    if (measuring) return;
-    const pl = activePlace();
-    if (!pl) { toast('First choose or add a measurement place (chair, armchair, sofa…).', true); return; }
-    if (!C.mic.deviceId) { toast('Choose a microphone.', true); return; }
-    if (!C.setup.in || !C.setup.out) { toast('First set the input and the output on the Setup page.', true); tab = 'setup'; render(); return; }
-    if (!eng.running) { const ok = await startAudio(); if (!ok) return; }
-    measuring = true; measCancel = false; measIdx = -1; measProgress = 0;
-    render();
-    let ctx = null, stream = null, proc = null, src = null, muteN = null, merger = null, srcs = [];
+  /* Open the microphone and an audio context that plays into the virtual cable (5.1). */
+  async function openRig() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('The microphone is not available.');
+    let stream;
     try {
-      pushConfig(); await sleep(350);
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('The microphone is not available.');
       stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: C.mic.deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
-      ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
+    } catch (e) {
+      throw new Error('The microphone could not be opened. Check that it is connected and not used by another program, then choose it again in card 01.');
+    }
+    let ctx = null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC({ latencyHint: 'playback' });
       // the test signal goes to the virtual cable; from there it goes through the engine to the speakers
       try {
         const devs = await navigator.mediaDevices.enumerateDevices();
@@ -279,27 +269,165 @@
       const maxCh = ctx.destination.maxChannelCount || 2;
       if (maxCh < 6) throw new Error('The virtual cable has only ' + maxCh + ' channels. In Windows sound settings set CABLE Input to 5.1 (CABLE Input → Configure → 5.1 Surround).');
       try { ctx.destination.channelCount = 6; } catch (e) {}
-      const fs = ctx.sampleRate, T = 2.0, GAP = 0.35, GAIN = 0.08, PAD = 0.15;
+      return { ctx, stream };
+    } catch (e) {
+      try { stream.getTracks().forEach(t => t.stop()); } catch (e2) {}
+      try { if (ctx) await ctx.close(); } catch (e2) {}
+      throw e;
+    }
+  }
+  /* Records the microphone; the sound is muted at the speaker output of the AudioContext (only the mic is captured here). */
+  function makeRec(ctx, stream) {
+    const src = ctx.createMediaStreamSource(stream);
+    const proc = ctx.createScriptProcessor(2048, 1, 1);
+    const muteN = ctx.createGain(); muteN.gain.value = 0;
+    const chunks = []; let frames = 0, capStart = null, first = null;
+    proc.onaudioprocess = e => {
+      const d = e.inputBuffer.getChannelData(0);
+      if (capStart == null) capStart = ctx.currentTime - d.length / ctx.sampleRate;
+      chunks.push(new Float32Array(d)); frames += d.length;
+      if (first) { const f = first; first = null; f(); }
+    };
+    src.connect(proc); proc.connect(muteN); muteN.connect(ctx.destination);
+    return {
+      wait() { return new Promise(res => { first = res; setTimeout(res, 700); }); },
+      capStart() { return capStart; },
+      data() { const rec = new Float32Array(frames); let p = 0; for (const c of chunks) { rec.set(c, p); p += c.length; } return rec; },
+      stop() {
+        try { proc.disconnect(); } catch (e) {}
+        try { src.disconnect(); } catch (e) {}
+        try { muteN.disconnect(); } catch (e) {}
+        try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      }
+    };
+  }
+
+  /* ---------- levels for the measurement signal (per speaker) ---------- */
+  function levelGains() {
+    const g = {};
+    for (const k of Core.CH) {
+      const l = C.levels && C.levels.ch && C.levels.ch[k];
+      g[k] = l && isFinite(l.gain) && l.gain > 0 ? l.gain : BASE_GAIN;
+    }
+    return g;
+  }
+  /* Plays a short sweep on each speaker and listens with the microphone.
+     Every speaker is then set to the same level at the microphone (test signal trim per channel).
+     The measurement uses these trims. */
+  async function runLevels() {
+    if (measuring || leveling) return;
+    if (!C.mic.deviceId) { toast('Choose a microphone.', true); return; }
+    if (!C.setup.in || !C.setup.out) { toast('First set the input and the output on the Setup page.', true); tab = 'setup'; render(); return; }
+    if (!eng.running) { const ok = await startAudio(); if (!ok) return; }
+    leveling = true; levelMsg = 'Preparing…'; levelDb = {}; render();
+    let ctx = null, stream = null, rec = null, merger = null, srcs = [];
+    try {
+      pushConfig(); await sleep(350);
+      const rig = await openRig(); ctx = rig.ctx; stream = rig.stream;
+      rec = makeRec(ctx, stream);
+      await ctx.resume();
+      await rec.wait();
+      const fs = ctx.sampleRate, T = 1.2, GAP = 0.25, G0 = BASE_GAIN;
       const sweep = CAL.makeSweep(fs, T);
       const buf = ctx.createBuffer(1, sweep.length, fs); buf.getChannelData(0).set(sweep);
-      src = ctx.createMediaStreamSource(stream);
-      proc = ctx.createScriptProcessor(2048, 1, 1);
-      const chunks = []; let frames = 0, capStart = null, first = null;
-      proc.onaudioprocess = e => {
-        const d = e.inputBuffer.getChannelData(0);
-        if (capStart == null) capStart = ctx.currentTime - d.length / fs;
-        chunks.push(new Float32Array(d)); frames += d.length;
-        if (first) { const f = first; first = null; f(); }
-      };
-      muteN = ctx.createGain(); muteN.gain.value = 0;
-      src.connect(proc); proc.connect(muteN); muteN.connect(ctx.destination);
-      await ctx.resume();
-      await new Promise(res => { first = res; setTimeout(res, 700); });
       const t0 = ctx.currentTime + 0.35;
       merger = ctx.createChannelMerger(6); merger.connect(ctx.destination);
       srcs = Core.CH.map((k, i) => {
         const s = ctx.createBufferSource(); s.buffer = buf;
-        const g = ctx.createGain(); g.gain.value = GAIN;
+        const g = ctx.createGain(); g.gain.value = G0;
+        s.connect(g); g.connect(merger, 0, k); s.start(t0 + i * (T + GAP)); return s;
+      });
+      const endT = t0 + Core.CH.length * (T + GAP) + 0.3;
+      while (ctx.currentTime < endT + 0.2) {
+        const i = clamp(Math.floor((ctx.currentTime - t0) / (T + GAP)), -1, Core.CH.length - 1);
+        const s = i >= 0 ? Core.SPEAKERS.find(x => x.k === Core.CH[i]) : null;
+        levelMsg = i < 0 ? 'Preparing…' : 'Listening: ' + (s ? s.name : '') + ' (' + (i + 1) + ' / ' + Core.CH.length + ')';
+        paintLevels();
+        await sleep(110);
+      }
+      const data = rec.data(), cap0 = rec.capStart();
+      if (cap0 == null || !data.length) throw new Error('The microphone did not start.');
+      // level at the microphone (dBFS RMS) of every speaker's test sweep
+      const db = {};
+      Core.CH.forEach((k, i) => {
+        const a = Math.max(0, Math.round((t0 + i * (T + GAP) - cap0) * fs));
+        const b = Math.min(data.length, a + Math.round(T * fs));
+        if (b - a < fs * 0.3) return;
+        let s = 0;
+        for (let j = a; j < b; j++) s += data[j] * data[j];
+        const d = 20 * Math.log10(Math.sqrt(s / (b - a)) + 1e-12);
+        if (d > -75) db[k] = Math.round(d * 10) / 10;
+      });
+      const ks = Core.CH.filter(k => db[k] != null);
+      if (!ks.length) throw new Error('The microphone did not hear any speaker. Check the speakers, the amplifier volume and the microphone, then try again.');
+      const target = Math.max(...ks.map(k => db[k]));
+      const ch = {};
+      for (const k of ks) {
+        const gain = clamp(G0 * Math.pow(10, (target - db[k]) / 20), 0.02, 0.45);
+        ch[k] = { db: db[k], gain: Math.round(gain * 1000) / 1000 };
+      }
+      C.levels = { date: new Date().toISOString(), fs, ch };
+      saveCfg();
+      const miss = Core.CH.filter(k => db[k] == null).map(k => (Core.SPEAKERS.find(s => s.k === k) || { name: k }).name);
+      if (miss.length) toast('Levels set, but the microphone did not hear: ' + miss.join(', ') + '. Check cables and outputs, then try again.', true);
+      else toast('Levels set: all speakers reach the microphone at about ' + target.toFixed(0) + ' dB. Ready to measure.');
+    } catch (e) {
+      toast(String((e && e.message) || e), true);
+    } finally {
+      for (const s of srcs) { try { s.stop(); s.disconnect(); } catch (e) {} }
+      try { if (merger) merger.disconnect(); } catch (e) {}
+      try { if (rec) rec.stop(); } catch (e) {}
+      try { if (stream) stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      try { if (ctx && ctx.close) await ctx.close(); } catch (e) {}
+      leveling = false; levelMsg = '';
+      saveCfg(); pushConfig(); render();
+    }
+  }
+  let levelDb = {};
+
+  /* ---------- layout, seats and measurement ---------- */
+  function setLayout(type) {
+    if (measuring || leveling) { toast('You cannot change the layout now.'); return; }
+    if (C.layout.type === type) return;
+    const t = Core.layoutOf(type);
+    if (!Core.LAYOUTS.some(l => l.key === type)) return;
+    C.layout = Core.normLayout({ type: t.key, x: t.x, y: t.y });
+    C.point = Core.layoutPoints(C.layout)[0].id;
+    C.measures = {};
+    C.meas = null; C.preset = null; dirty = false;
+    saveCfg(); pushConfig(); render();
+    toast('Layout: ' + t.name + ' (' + t.points.length + (t.points.length > 1 ? ' seats' : ' seat') + '). Measurements cleared.');
+  }
+  function selectPoint(id) {
+    if (measuring || leveling) { toast('You cannot change the seat now.'); return; }
+    if (!pointList().some(p => p.id === id) || C.point === id) return;
+    C.point = id; saveCfg(); render();
+  }
+  async function runMeasure() {
+    if (measuring || leveling) return;
+    const pt = activePoint();
+    if (!pt) { toast('First choose the layout and the seat.', true); return; }
+    if (!C.mic.deviceId) { toast('Choose a microphone.', true); return; }
+    if (!C.setup.in || !C.setup.out) { toast('First set the input and the output on the Setup page.', true); tab = 'setup'; render(); return; }
+    if (!eng.running) { const ok = await startAudio(); if (!ok) return; }
+    measuring = true; measCancel = false; measIdx = -1; measProgress = 0;
+    render();
+    let ctx = null, stream = null, rec = null, merger = null, srcs = [];
+    try {
+      pushConfig(); await sleep(350);
+      const rig = await openRig(); ctx = rig.ctx; stream = rig.stream;
+      rec = makeRec(ctx, stream);
+      await ctx.resume();
+      await rec.wait();
+      const fs = ctx.sampleRate, T = 2.0, GAP = 0.35, PAD = 0.15;
+      const gains = levelGains();
+      const sweep = CAL.makeSweep(fs, T);
+      const buf = ctx.createBuffer(1, sweep.length, fs); buf.getChannelData(0).set(sweep);
+      const t0 = ctx.currentTime + 0.35;
+      merger = ctx.createChannelMerger(6); merger.connect(ctx.destination);
+      srcs = Core.CH.map((k, i) => {
+        const s = ctx.createBufferSource(); s.buffer = buf;
+        const g = ctx.createGain(); g.gain.value = gains[k];
         s.connect(g); g.connect(merger, 0, k); s.start(t0 + i * (T + GAP)); return s;
       });
       const endT = t0 + Core.CH.length * (T + GAP) + 0.45;
@@ -312,18 +440,17 @@
       }
       if (measCancel) throw new Error('Measurement stopped.');
       measIdx = Core.CH.length; measProgress = 1; paintMeasure();
-      const rec = new Float32Array(frames); let p = 0;
-      for (const c of chunks) { rec.set(c, p); p += c.length; }
-      if (capStart == null || !frames) throw new Error('The microphone did not start.');
+      const rdata = rec.data(), cap0 = rec.capStart();
+      if (cap0 == null || !rdata.length) throw new Error('The microphone did not start.');
 
       /* analysis: one sweep per speaker -> impulse response -> frequency response */
       const padN = Math.round(PAD * fs);
       const irs = {}; const fails = [];
       Core.CH.forEach((k, i) => {
-        const nom = Math.round((t0 + i * (T + GAP) - capStart) * fs);
+        const nom = Math.round((t0 + i * (T + GAP) - cap0) * fs);
         const a = Math.max(0, nom - padN);
-        const b = Math.min(rec.length, nom + Math.round((T + GAP + 0.2) * fs));
-        const seg = rec.subarray(a, b);
+        const b = Math.min(rdata.length, nom + Math.round((T + GAP + 0.2) * fs));
+        const seg = rdata.subarray(a, b);
         if (b - a < fs * 0.5) { fails.push(k); return; }
         const preA = 0, preB = Math.max(0, Math.min(seg.length, nom - a - 10));
         let np = 0, nn = 0;
@@ -345,30 +472,28 @@
       }
       const tCommon = Math.max(0, Math.min(...Core.CH.map(k => irs[k].o.onset)) - Math.round(fs * 0.002));
       const calPts = C.mic.calPts && C.mic.calPts.length ? C.mic.calPts : null;
-      const gdb = 20 * Math.log10(GAIN);
       const ch = {};
       for (const k of Core.CH) {
         const { ir, o, pad, snr } = irs[k];
         const res = CAL.response(ir, fs, tCommon);
+        const gdb = 20 * Math.log10(gains[k]);
         const mag = res.mag.map((v, i) => Math.round((v - gdb - (calPts ? CAL.interpLog(calPts, CAL.GRID[i]) : 0)) * 100) / 100);
         ch[k] = { mag, arr: Math.round(((o.onset - pad) / fs) * 10000) / 10000, snr };
       }
-      const t = Core.placeType(pl.type);
-      const meas = { date: new Date().toISOString(), fs, ch, place: { type: pl.type, name: pl.name, dist: Core.placeDist(pl.y) } };
-      C.meas = meas;
-      C.measures[pl.id] = meas;
-      C.preset = Core.buildPreset(meas, C.curve, fs);
+      const meas = { date: new Date().toISOString(), fs, ch };
+      C.measures[pt.id] = meas;
+      recompute();
       C.corrOn = true; dirty = false;
       saveCfg();
-      toast('Measurement done here: ' + pl.name + ' (' + t.name + '). The correction is ready and saved.');
+      const pts = pointList();
+      const n = pts.filter(p => C.measures[p.id]).length;
+      toast('Measurement done: ' + pt.name + ' (' + layoutName() + ', ' + nfmt(pt.dist) + ' m). ' + n + ' of ' + pts.length + ' seats measured; the correction is built from ' + n + (n > 1 ? ' seats.' : ' seat.'));
     } catch (e) {
       toast(String((e && e.message) || e), true);
     } finally {
       for (const s of srcs) { try { s.stop(); s.disconnect(); } catch (e) {} }
-      try { if (proc) proc.disconnect(); } catch (e) {}
-      try { if (src) src.disconnect(); } catch (e) {}
       try { if (merger) merger.disconnect(); } catch (e) {}
-      try { if (muteN) muteN.disconnect(); } catch (e) {}
+      try { if (rec) rec.stop(); } catch (e) {}
       try { if (stream) stream.getTracks().forEach(t => t.stop()); } catch (e) {}
       try { if (ctx && ctx.close) await ctx.close(); } catch (e) {}
       measuring = false; measCancel = false; measIdx = -1;
@@ -413,7 +538,7 @@
         ${ioCardHtml()}
         <div class="card">
           <h3><span class="hnum">02</span>Save and load settings</h3>
-          <p class="note">The exported file contains the sound cards, the microphone and the calibration, the target curve, the listening places, the measurements and the filters. Use it to move everything to another PC or a new installation.</p>
+          <p class="note">The exported file contains the sound cards, the microphone and the calibration, the target curve, the layout and its seats, the measurements, the levels and the filters. Use it to move everything to another PC or a new installation.</p>
           <div class="row"><button class="pri" id="btnExport">Export settings</button>
             <button id="btnImport">Load settings</button></div>
           <p class="note">Loading overwrites the current settings.</p>
@@ -423,7 +548,7 @@
         <h3><span class="hnum">03</span>How it works</h3>
         <ol class="how">
           <li><b>Setup</b> (this page): choose the virtual cable as input and the sound card as output, then start the audio.</li>
-          <li><b>Measure</b>: microphone and calibration file, target curve, then choose the place where you listen (chair, armchair, sofa…) and measure there.</li>
+          <li><b>Measure</b>: microphone and calibration file, target curve, set the levels automatically, choose the layout (chair, armchair, sofa…) and measure seat by seat.</li>
           <li><b>Correction</b>: the room correction is ready. Per speaker you can change the filters, switch it on or off, set the level and pick the Cinema / Music mode.</li>
         </ol>
         <p class="note">In Windows sound settings (mmsys.cpl) set CABLE Input to 5.1 and make it the default, so that all program sound goes through the correction.</p>
@@ -444,8 +569,18 @@
     }
     const btn = $('#btnMeasure');
     if (btn && measuring) btn.textContent = 'Stop measurement';
-    const placeTag = $('#mPlaceTag');
-    if (placeTag) { const p = activePlace(); placeTag.textContent = p ? p.name : '—'; }
+  }
+  function paintLevels() {
+    const msg = $('#lvlMsg'); if (msg && leveling) msg.textContent = levelMsg;
+    const btn = $('#btnLevels'); if (btn && leveling) btn.textContent = 'Setting levels…';
+    if (leveling && levelDb) {
+      for (const k of Core.CH) {
+        const el = document.getElementById('lvl-' + k); if (!el) continue;
+        const s = Core.SPEAKERS.find(x => x.k === k);
+        const txt = el.querySelector('.mst');
+        el.classList.toggle('run', levelMsg.indexOf(s.name) >= 0);
+      }
+    }
   }
   function curveOptions() {
     return Core.CURVES.map(c => `<option value="${c.key}"${c.key === C.curve ? ' selected' : ''}>${esc(c.name)} — ${esc(c.desc)}</option>`).join('');
@@ -453,8 +588,16 @@
   function speakerBox(x, y, w, h, label) {
     return `<g class="spk-svg${label === 'SUB' ? ' sub' : ''}"><rect x="${x}" y="${y}" width="${w}" height="${h}"></rect><text x="${x + w / 2}" y="${y + h / 2}" text-anchor="middle" dominant-baseline="central">${label}</text></g>`;
   }
+  function lvlStatus(s) {
+    if (leveling) {
+      return levelMsg.indexOf(s.name) >= 0 ? 'Listening…' : 'Waiting…';
+    }
+    const l = C.levels && C.levels.ch && C.levels.ch[s.k];
+    if (!l) return C.levels ? 'Not heard' : 'Not set';
+    return nfmt(l.db) + ' dB';
+  }
   function roomSvg() {
-    const R = Core.ROOM;
+    const R = Core.ROOM, pts = pointList(), multi = pts.length > 1;
     const grid = [];
     for (let x = R.x0 + 40; x < R.x1; x += 40) grid.push(`<line class="grid" x1="${x}" y1="${R.y0}" x2="${x}" y2="${R.y1}"></line>`);
     for (let y = R.y0 + 40; y < R.y1; y += 40) grid.push(`<line class="grid" x1="${R.x0}" y1="${y}" x2="${R.x1}" y2="${y}"></line>`);
@@ -466,16 +609,16 @@
       speakerBox(58, 276, 44, 78, 'Ls'),
       speakerBox(498, 276, 44, 78, 'Rs')
     ].join('');
-    const marks = C.places.map(p => {
-      const t = Core.placeType(p.type);
-      const on = p.id === C.place, done = !!C.measures[p.id];
-      return `<g class="pmk${on ? ' on' : ''}" data-pmk="${esc(p.id)}" transform="translate(${Math.round(p.x)},${Math.round(p.y)})" tabindex="0" role="button" aria-label="${esc(p.name)}">
-        <rect x="-48" y="-19" width="96" height="38"></rect>
-        <text x="0" y="1" text-anchor="middle" dominant-baseline="central">${esc(t.short)}</text>
-        ${done ? `<rect class="tick" x="36" y="-28" width="21" height="21"></rect><text class="tickt" x="46.5" y="-17" text-anchor="middle" dominant-baseline="central">✓</text>` : ''}
+    const w = multi ? 76 : 96, hw = w / 2;
+    const marks = pts.map(p => {
+      const on = p.id === C.point, done = !!C.measures[p.id];
+      return `<g class="pmk${on ? ' on' : ''}${multi ? ' small' : ''}" data-pmk="${esc(p.id)}" transform="translate(${Math.round(p.x)},${Math.round(p.y)})" tabindex="0" role="button" aria-label="${esc(p.name)}">
+        <rect x="${-hw}" y="-19" width="${w}" height="38"></rect>
+        <text x="0" y="1" text-anchor="middle" dominant-baseline="central">${esc(p.short)}</text>
+        ${done ? `<rect class="tick" x="${hw - 13}" y="-28" width="21" height="21"></rect><text class="tickt" x="${hw - 2.5}" y="-17" text-anchor="middle" dominant-baseline="central">✓</text>` : ''}
       </g>`;
     }).join('');
-    return `<svg id="roomSvg" class="room" viewBox="0 0 ${R.w} ${R.h}" role="img" aria-label="Top view of the room with the speakers and the listening places">
+    return `<svg id="roomSvg" class="room" viewBox="0 0 ${R.w} ${R.h}" role="img" aria-label="Top view of the room with the speakers and the listening seats">
       <rect class="room-bg" x="${R.x0}" y="${R.y0}" width="${R.x1 - R.x0}" height="${R.y1 - R.y0}"></rect>
       ${grid.join('')}
       <text class="wall" x="${R.x0 + 12}" y="${R.y0 + 18}">FRONT WALL · SPEAKERS</text>
@@ -488,29 +631,40 @@
       (C.mic.deviceId && !mics.some(m => m.deviceId === C.mic.deviceId) ? `<option value="${esc(C.mic.deviceId)}" selected>${esc(C.mic.label || 'Microphone')} (not connected)</option>` : '') +
       mics.map(m => `<option value="${esc(m.deviceId)}"${m.deviceId === C.mic.deviceId ? ' selected' : ''}>${esc(m.label)}</option>`).join('');
     const cal = C.mic.calPts && C.mic.calPts.length;
-    const ap = activePlace();
-    const done = ap && C.measures[ap.id];
-    const at = ap ? Core.placeType(ap.type) : null;
-    const plist = C.places.map(p => {
-      const t = Core.placeType(p.type), m = C.measures[p.id];
-      return `<div class="prow${p.id === C.place ? ' on' : ''}">
-        <button class="pmain" data-psel="${esc(p.id)}"${measuring ? ' disabled' : ''}>
-          <span class="pbadge">${esc(t.short)}</span>
-          <span class="pinfo"><b>${esc(p.name)}</b><small>${esc(t.name)} · ${nfmt(Core.placeDist(p.y))} m from the front wall</small></span>
-          <span class="pst">${m ? 'Measured · ' + esc(new Date(m.date).toLocaleDateString('en-GB')) : 'Not measured'}</span>
-        </button>
-        <button class="x" data-pdel="${esc(p.id)}" title="Delete place" aria-label="Delete ${esc(p.name)}"${measuring ? ' disabled' : ''}>×</button>
-      </div>`;
+    const pts = pointList();
+    const pt = activePoint();
+    const done = pt && C.measures[pt.id];
+    const measuredN = pts.filter(p => C.measures[p.id]).length;
+    const L = Core.layoutOf(C.layout.type);
+    const busy = measuring || leveling;
+    const lrows = Core.SPEAKERS.map(s => {
+      const l = C.levels && C.levels.ch && C.levels.ch[s.k];
+      const cls = leveling ? '' : (l ? ' ok' : (C.levels ? ' fail' : ''));
+      return `<div class="mrow${cls}" id="lvl-${s.k}"><span class="mid">${esc(s.id)}</span><b>${esc(s.name)}</b><span class="mst">${esc(lvlStatus(s))}</span></div>`;
     }).join('');
-    const addBtns = Core.PLACE_TYPES.map(t => `<button class="addbtn" data-addplace="${t.key}"${measuring ? ' disabled' : ''}>+ ${esc(t.name)}</button>`).join('');
+    const lvNote = C.levels
+      ? `<p class="alert ok">Levels set ${esc(new Date(C.levels.date).toLocaleString('en-GB'))} · every speaker is played at the level shown. The measurement uses these levels.</p>`
+      : `<p class="note">Set the levels once before measuring: RoomCurve plays a short sweep on each speaker, listens with the microphone and sets every speaker to the same level.</p>`;
+    const layoutBtns = Core.LAYOUTS.map(t => `<button class="addbtn${t.key === C.layout.type ? ' on' : ''}" data-layout="${t.key}"${busy ? ' disabled' : ''}>${esc(t.name)}${t.points.length > 1 ? ' · ' + t.points.length : ''}</button>`).join('');
+    const plist = pts.map(p => {
+      const m = C.measures[p.id];
+      return `<button class="pmain" data-psel="${esc(p.id)}"${busy ? ' disabled' : ''}>
+          <span class="pbadge">${esc(p.short)}</span>
+          <span class="pinfo"><b>${esc(p.name)}</b><small>${esc(L.name)} · ${nfmt(p.dist)} m from the front wall</small></span>
+          <span class="pst">${m ? 'Measured · ' + esc(new Date(m.date).toLocaleDateString('en-GB')) : 'Not measured'}</span>
+        </button>`;
+    }).join('');
+    const sumTxt = measuredN
+      ? `Measured ${measuredN} of ${pts.length} seat${pts.length > 1 ? 's' : ''}. The correction is built from ${measuredN > 1 ? 'all ' + measuredN + ' measured seats' : 'the measured seat'}.`
+      : '';
     $('#tab-measure').innerHTML = `<div class="wrap1">
       <div class="grid2">
         <div class="card">
           <h3><span class="hnum">01</span>Microphone and calibration</h3>
           <label class="fld"><span>Microphone <small>e.g. UMIK-1</small></span>
-            <select data-mic="device"${measuring ? ' disabled' : ''}>${micOpts}</select></label>
-          <div class="row"><button id="btnCal"${measuring ? ' disabled' : ''}>Load calibration file</button>
-            <button class="sm" id="btnMicRefresh"${measuring ? ' disabled' : ''}>Refresh</button></div>
+            <select data-mic="device"${busy ? ' disabled' : ''}>${micOpts}</select></label>
+          <div class="row"><button id="btnCal"${busy ? ' disabled' : ''}>Load calibration file</button>
+            <button class="sm" id="btnMicRefresh"${busy ? ' disabled' : ''}>Refresh</button></div>
           ${cal ? `<p class="alert ok">Calibration file: ${esc(C.mic.calName || 'loaded')} · ${C.mic.calPts.length} points</p>`
                 : `<p class="alert bad">No calibration file. Without it the measurement is reliable only in the bass.</p>`}
           <p class="note">The file is the .txt or .cal file that came with the microphone (use the 90° file if the microphone points up).</p>
@@ -518,33 +672,41 @@
         <div class="card">
           <h3><span class="hnum">02</span>Target curve</h3>
           <label class="fld"><span>Target curve <small>this sets the sound the system is tuned to</small></span>
-            <select data-curve="1"${measuring ? ' disabled' : ''}>${curveOptions()}</select></label>
+            <select data-curve="1"${busy ? ' disabled' : ''}>${curveOptions()}</select></label>
           <p class="note">The curve can be changed at any time. If a measurement exists, the correction is recalculated at once.</p>
         </div>
       </div>
       <div class="card">
-        <h3><span class="hnum">03</span>Where do you measure? <span class="hl" id="mPlaceTag">${esc(ap ? ap.name : '—')}</span></h3>
+        <h3><span class="hnum">03</span>Levels</h3>
+        <p class="note">Put the microphone where you will listen, at ear height. Keep quiet, close the windows, set the amplifier to your normal listening volume. Then press the button: in about 10 seconds the program plays a short sweep on each speaker, listens with the microphone and sets every speaker to the same level. The measurement then uses these levels.</p>
+        <div class="mgrid">${lrows}</div>
+        <p class="mcur" id="lvlMsg">${leveling ? esc(levelMsg) : ''}</p>
+        <div class="row"><button class="pri" id="btnLevels"${busy && !leveling ? ' disabled' : ''}>${leveling ? 'Setting levels…' : 'Set levels automatically'}</button></div>
+        ${lvNote}
+      </div>
+      <div class="card">
+        <h3><span class="hnum">04</span>Where do you listen? <span class="hl">${esc(L.name)}</span></h3>
         <div class="roomwrap">
           ${roomSvg()}
           <div class="roominfo">
-            <p class="note">Choose the place where you listen (chair, armchair, sofa, desk, bed, standing), or add a new one. Drag the marker to where the microphone will be: closer to the front wall means a shorter distance.</p>
-            <div class="legend"><span><i class="lg blk"></i>Speaker (L, C, R, SUB, Ls, Rs)</span><span><i class="lg yl"></i>The chosen place</span><span><i class="lg tk">✓</i>Already measured</span></div>
+            <div class="addrow"><span class="addlbl">Layout:</span>${layoutBtns}</div>
+            <p class="note">Choose one layout: its seats stay together${pts.length > 1 ? ' (e.g. left, centre and right on a sofa)' : ''}. Drag any seat in the room plan to move the whole layout: closer to the front wall means a shorter distance. Changing the layout clears its measurements.</p>
+            <div class="legend"><span><i class="lg blk"></i>Speaker (L, C, R, SUB, Ls, Rs)</span><span><i class="lg yl"></i>The chosen seat</span><span><i class="lg tk">✓</i>Already measured</span></div>
             <div class="plist">${plist}</div>
-            <div class="addrow"><span class="addlbl">New place:</span>${addBtns}</div>
           </div>
         </div>
       </div>
       <div class="card measurecard">
-        <h3><span class="hnum">04</span>Measurement at the chosen place</h3>
-        ${ap ? `<p class="note">Chosen place: <b>${esc(ap.name)}</b> (${esc(at.name)}, ${nfmt(Core.placeDist(ap.y))} m). Put the microphone there, at ear height. Keep quiet, close the windows, set the amplifier to your normal listening volume. In one run the program measures all 6 speakers (about 15 s), then builds and saves the correction.</p>
+        <h3><span class="hnum">05</span>Measurement at the chosen seat: <span class="hl">${esc(pt ? pt.name : '—')}</span></h3>
+        ${pt ? `<p class="note">Chosen seat: <b>${esc(pt.name)}</b> (${esc(L.name)}, ${nfmt(pt.dist)} m). Put the microphone there, at ear height, keep quiet and press the button. In one run the program measures all 6 speakers (about 15 s) and then builds the correction${pts.length > 1 ? ' from all measured seats' : ''}.</p>
         <div class="prog"><i id="mprog" style="width:${Math.round(measProgress * 100)}%"></i></div>
         <p class="mcur" id="mcur"></p>
         <div class="row">
-          <button class="pri big" id="btnMeasure">${measuring ? 'Stop measurement' : done ? 'Measure again here' : 'Start measurement here'}</button>
-          ${done && !measuring ? `<button id="btnToCorrect">Go to Correction →</button>` : ''}
+          <button class="pri big" id="btnMeasure"${leveling ? ' disabled' : ''}>${measuring ? 'Stop measurement' : done ? 'Measure again here' : 'Start measurement here'}</button>
+          ${done && !busy ? `<button id="btnToCorrect">Go to Correction →</button>` : ''}
         </div>
-        ${done && !measuring ? `<p class="alert ok">Last measurement here: ${esc(new Date(done.date).toLocaleString('en-GB'))} · target curve: ${esc((Core.CURVES.find(c => c.key === C.curve) || {}).name || C.curve)} · the correction is saved.</p>` : ''}`
-        : `<p class="alert bad">No place is chosen. Add a place with the buttons above (e.g. Chair), then start the measurement.</p>`}
+        ${sumTxt ? `<p class="alert${done ? ' ok' : ''}">${esc(sumTxt)}${done ? ' Last here: ' + esc(new Date(done.date).toLocaleString('en-GB')) + ' · target curve: ' + esc((Core.CURVES.find(c => c.key === C.curve) || {}).name || C.curve) + '.' : ''}</p>` : ''}`
+        : `<p class="alert bad">No seat is chosen.</p>`}
       </div></div>`;
   }
 
@@ -581,10 +743,13 @@
       return;
     }
     const pl = C.meas && C.meas.place ? C.meas.place : null;
-    const plName = pl ? Core.placeType(pl.type).name : '';
-    const plLabel = pl ? (String(pl.name).toLowerCase() === plName.toLowerCase() ? pl.name : pl.name + ' · ' + plName) : '';
-    const baseTxt = pl ? ('Correction based on: ' + esc(plLabel) + ' · ' + nfmt(pl.dist) + ' m')
-      : (C.meas ? 'The correction is built from the selected measurement.' : 'No measurement at this place yet: the correction is from the last measurement.');
+    let baseTxt;
+    if (pl) {
+      const seats = pl.points > 1 ? pl.points + ' of ' + (pl.total || pl.points) + ' seats' : (pl.points === 1 && pl.total > 1 ? '1 of ' + pl.total + ' seats' : 'measured');
+      baseTxt = 'Correction based on: ' + esc(pl.name) + ' · ' + seats + ' · ' + nfmt(pl.dist) + ' m';
+    } else {
+      baseTxt = C.meas ? 'The correction is built from the selected measurement.' : 'No measurement at this layout yet: the correction is from the last measurement.';
+    }
     const music = C.profile === 'music';
     $('#tab-correct').innerHTML = `<div class="wrap1">
       <div class="card">
@@ -624,43 +789,51 @@
     const s = $('#saveState'); if (s) s.textContent = 'Unsaved changes';
   }
 
-  /* ---------- dragging a place marker in the room ---------- */
+  /* ---------- dragging the layout in the room ---------- */
   function svgPoint(svg, ev) {
     const r = svg.getBoundingClientRect(), R = Core.ROOM;
     return { x: (ev.clientX - r.left) / r.width * R.w, y: (ev.clientY - r.top) / r.height * R.h };
   }
+  function paintMarkers(svg, layout) {
+    for (const p of Core.layoutPoints(layout)) {
+      const el = svg.querySelector('[data-pmk="' + p.id + '"]');
+      if (el) el.setAttribute('transform', `translate(${Math.round(p.x)},${Math.round(p.y)})`);
+    }
+  }
   function bindRoomDrag() {
     document.addEventListener('pointerdown', e => {
-      if (measuring || tab !== 'measure') return;
+      if (measuring || leveling || tab !== 'measure') return;
       const g = e.target.closest && e.target.closest('[data-pmk]');
       if (!g) return;
       const svg = $('#roomSvg'); if (!svg) return;
-      const p = C.places.find(x => x.id === g.dataset.pmk); if (!p) return;
+      if (!pointList().some(p => p.id === g.dataset.pmk)) return;
       const pt = svgPoint(svg, e);
-      drag = { id: p.id, el: g, svg, dx: pt.x - p.x, dy: pt.y - p.y, sx: e.clientX, sy: e.clientY, moved: false };
+      drag = {
+        id: g.dataset.pmk, svg, sx: e.clientX, sy: e.clientY, moved: false,
+        ox: pt.x - C.layout.x, oy: pt.y - C.layout.y, lay: C.layout
+      };
       e.preventDefault();
     });
     document.addEventListener('pointermove', e => {
       if (!drag) return;
-      const R = Core.ROOM, p = C.places.find(x => x.id === drag.id); if (!p) { drag = null; return; }
       if (!drag.moved && Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) < 5) return;
       drag.moved = true;
       const pt = svgPoint(drag.svg, e);
-      p.x = clamp(pt.x - drag.dx, R.x0 + 48, R.x1 - 48);
-      p.y = clamp(pt.y - drag.dy, R.y0 + 30, R.y1 - 28);
-      drag.el.setAttribute('transform', `translate(${Math.round(p.x)},${Math.round(p.y)})`);
+      const nl = Core.normLayout({ type: C.layout.type, x: pt.x - drag.ox, y: pt.y - drag.oy });
+      drag.lay = { type: nl.type, x: Math.round(nl.x), y: Math.round(nl.y) };
+      paintMarkers(drag.svg, drag.lay);
     });
     document.addEventListener('pointerup', () => {
       if (!drag) return;
       const d = drag; drag = null;
       if (d.moved) {
-        const p = C.places.find(x => x.id === d.id);
-        saveCfg();
-        const tag = $('#mPlaceTag'); if (tag && p && p.id === C.place) tag.textContent = p.name;
-        render();
-        if (p) toast('Place: ' + p.name + ' · ' + nfmt(Core.placeDist(p.y)) + ' m from the front wall');
+        const changed = d.lay.x !== C.layout.x || d.lay.y !== C.layout.y;
+        C.layout = d.lay;
+        if (changed && C.meas) { C.meas.place = placeInfo(C.meas.place.points || 0, pointList().length); }
+        saveCfg(); render();
+        toast('Layout: ' + layoutName() + ' · ' + nfmt(Core.placeDist(C.layout.y)) + ' m from the front wall');
       } else {
-        selectPlace(d.id);
+        selectPoint(d.id);
       }
     });
   }
@@ -672,20 +845,19 @@
       if (e.key !== 'Enter' && e.key !== ' ') return;
       const g = e.target.closest && e.target.closest('[data-pmk]');
       if (!g) return;
-      e.preventDefault(); selectPlace(g.dataset.pmk);
+      e.preventDefault(); selectPoint(g.dataset.pmk);
     });
     document.addEventListener('click', async e => {
       const t = e.target.closest('button, [data-tab]'); if (!t) return;
       if (t.dataset.tab) {
-        if (measuring) { toast('Finish or stop the measurement first.'); return; }
+        if (measuring || leveling) { toast('Finish or stop the current step first.'); return; }
         tab = t.dataset.tab;
         if (tab === 'measure') { await refreshMics(); }
         render(); return;
       }
       if (t.disabled) return;
-      if (t.dataset.psel) { selectPlace(t.dataset.psel); return; }
-      if (t.dataset.pdel) { delPlace(t.dataset.pdel); return; }
-      if (t.dataset.addplace) { addPlace(t.dataset.addplace); return; }
+      if (t.dataset.layout) { setLayout(t.dataset.layout); return; }
+      if (t.dataset.psel) { selectPoint(t.dataset.psel); return; }
       if (t.id === 'btnExport') { await exportCfg(); return; }
       if (t.id === 'btnImport') { await importCfg(); return; }
       if (t.id === 'btnStart') { await startAudio(); return; }
@@ -693,6 +865,7 @@
       if (t.id === 'btnRefresh') { eng.devs = []; X.engine({ cmd: 'devices' }); toast('Refreshing sound cards…'); return; }
       if (t.id === 'btnMicRefresh') { await refreshMics(); render(); return; }
       if (t.id === 'btnCal') { await loadCalFile(); return; }
+      if (t.id === 'btnLevels') { await runLevels(); return; }
       if (t.id === 'btnMeasure') { if (measuring) { measCancel = true; toast('Stopping measurement…'); } else await runMeasure(); return; }
       if (t.id === 'btnToCorrect') { tab = 'correct'; render(); return; }
       if (t.id === 'btnGoMeasure') { tab = 'measure'; await refreshMics(); render(); return; }
@@ -704,9 +877,9 @@
         toast('The correction is saved.'); return;
       }
       if (t.id === 'btnReset') {
-        if (!C.meas) { toast('No measurement at this place to recalculate from.', true); return; }
-        C.preset = Core.buildPreset(C.meas, C.curve, C.meas.fs);
-        dirty = false; saveCfg(); pushConfig(); render(); toast('The correction is recalculated from the measurement.'); return;
+        const m = recompute();
+        if (!m) { toast('No measurement at this layout to recalculate from.', true); return; }
+        dirty = false; saveCfg(); pushConfig(); render(); toast('The correction is recalculated from the measurements.'); return;
       }
       if (t.dataset.mode) {
         C.profile = t.dataset.mode === 'music' ? 'music' : 'film';
@@ -731,12 +904,12 @@
         if (t.dataset.setup === 'in') { C.setup.in = t.value; C.setup.inName = d ? d.name : ''; }
         else { C.setup.out = t.value; C.setup.outName = d ? d.name : ''; }
         saveCfg(); render();
-        if (eng.running && !measuring) { await_restart(); }
+        if (eng.running && !measuring && !leveling) { await_restart(); }
         return;
       }
       if (t.dataset.setup === 'ac3') {
         C.setup.ac3 = !!t.checked; saveCfg(); render();
-        if (eng.running && !measuring) await_restart();
+        if (eng.running && !measuring && !leveling) await_restart();
         return;
       }
       if (t.dataset.mic === 'device') {
@@ -788,7 +961,7 @@
   }
   let restarting = false;
   async function await_restart() {
-    if (restarting || measuring) return;
+    if (restarting || measuring || leveling) return;
     restarting = true;
     try { await stopAudio(); await startAudio(); } finally { restarting = false; render(); }
   }

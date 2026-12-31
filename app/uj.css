@@ -107,6 +107,20 @@ button.x:hover:not(:disabled) { background: var(--bad); color: var(--white); }
 button[hidden] { display: none; }
 .addbtn { padding: 7px 10px; font-size: 12px; box-shadow: 2px 2px 0 var(--ink); }
 .addbtn:hover:not(:disabled) { background: var(--yellow); }
+.addbtn.on { background: var(--yellow); box-shadow: var(--shadow-s); transform: translate(-1px, -1px); }
+.plist .pmain { width: 100%; }
+
+/* levels and measurement rows */
+.mgrid { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 0; }
+.mrow { display: flex; align-items: center; gap: 10px; background: var(--paper); border: 2px solid var(--ink); padding: 7px 10px; font-size: 13px; font-weight: 600; }
+.mrow .mid { min-width: 46px; height: 24px; font-size: 11px; }
+.mrow .mst { margin-left: auto; color: var(--mute); font-size: 12px; font-weight: 800; text-transform: uppercase; }
+.mrow.ok { background: var(--teal); }
+.mrow.ok .mst { color: var(--ink); }
+.mrow.fail { background: var(--bad); color: var(--white); }
+.mrow.fail .mst { color: var(--white); }
+.mrow.run { background: var(--yellow); }
+.mrow.run .mst { color: var(--ink); }
 
 .how { margin: 0; padding-left: 22px; color: var(--mute); font-size: 14px; }
 .how li { margin-bottom: 8px; }
@@ -127,6 +141,7 @@ button[hidden] { display: none; }
 .room .pmk rect { fill: var(--white); stroke: var(--ink); stroke-width: 3; }
 .room .pmk text { fill: var(--ink); font: 900 13px var(--ui); letter-spacing: .3px; pointer-events: none; }
 .room .pmk.on rect:first-of-type { fill: var(--yellow); }
+.room .pmk.small text { font-size: 11px; letter-spacing: 0; }
 .room .pmk:focus-visible rect:first-of-type { stroke: var(--teal); stroke-width: 4; }
 .room .pmk .tick { fill: var(--ink); stroke: none; }
 .room .pmk .tickt { fill: var(--yellow); font: 900 13px var(--ui); }
