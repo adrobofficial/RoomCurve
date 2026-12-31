@@ -112,6 +112,8 @@ function createWindow() {
   });
   require('./app/target-preview')(win, log);
   win.setMenuBarVisibility(false);
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', e => { if (!String(e.url || '').startsWith('file://')) e.preventDefault(); });
   if (max) { if (hidden) win.once('show', () => win.maximize()); else win.maximize(); }   // nascosta all'avvio di Windows: maximize() la farebbe comparire
   for (const e of ['resize', 'move', 'maximize', 'unmaximize']) win.on(e, winSave);
   require('./app/slot-keys')(win, log);
@@ -161,13 +163,12 @@ function createTray() {
 app.whenReady().then(() => {
   log('[avvio] RoomCurve ' + app.getVersion() + ' su ' + process.platform + ' ' + process.arch);
   { const b = diario.avvio(); if (b) log('[avvio] l\'ultima volta si è chiuso mentre lavorava: ' + (b.cosa || '')); }
-  const failed = PROVA ? null : lastUpdateFailed(), up = PROVA ? null : pendingUpdate(); if (up && !failed && installUpdate(up.file).ok) return;
   LANG = readLang();
-  if (!hidden && takeHiddenFlag()) { hidden = true; log('[avvio] dopo l\'aggiornamento riparto nascosto, come all\'avvio con Windows'); }
+  // Internet kikapcsolva: a program nem beszél hálózaton, nem tölt le és nem telepít frissítést.
+  session.defaultSession.webRequest.onBeforeRequest((d, cb) => cb({ cancel: /^(https?|wss?|ftp):/i.test(d.url || '') }));
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(['media', 'speaker-selection', 'audioCapture'].includes(perm)));
   session.defaultSession.setPermissionCheckHandler((wc, perm) => ['media', 'speaker-selection', 'audioCapture'].includes(perm));
-  createWindow(); if (!SERVER) createTray(); startEngine(); if (SERVER) log('[server] RoomCurve Server: controllo da browser automatico, porta ' + serverCfg().port + ' (codice in server.json, solo rete di casa)');
-  if (failed) setTimeout(() => offerManualUpdate(failed), 2500);
+  createWindow(); if (!SERVER) createTray(); startEngine();
 });
 // un secondo avvio «nascosto» (es. avvio con Windows mentre RoomCurve è già aperto dopo un aggiornamento) non apre la finestra
 app.on('second-instance', (e, argv) => { if (win && !(argv || []).includes('--nascosto')) { win.show(); win.focus(); } });
@@ -341,7 +342,8 @@ ipcMain.handle('clipboard-write-text', async (e, text) => {
   await clipboard.writeText(text);
   return true;
 });
-ipcMain.handle('open-url', (e, u) => { if (/^https:\/\//.test(u)) shell.openExternal(u); return true; });
+// Az internet ki van kapcsolva: semmilyen külső cím nem nyílik meg.
+ipcMain.handle('open-url', () => false);
 ipcMain.handle('vbcable-status', () => new Promise(res => {
   if (!IS_WIN) return res('na');
   const c = [path.join(process.resourcesPath || '', 'vbcable.ps1'), path.join(__dirname, 'build', 'vbcable.ps1')];
@@ -436,7 +438,7 @@ async function remoteStart(port, key) {
     return { ok: false, msg: e.code === 'EADDRINUSE' ? 'porta ' + port + ' già in uso' : e.message };
   }
 }
-ipcMain.handle('remote-set', (e, o) => o && o.on ? remoteStart(+o.port || 8780, o.key) : remoteStop().then(() => ({ ok: true, off: true })));
+ipcMain.handle('remote-set', () => remoteStop().then(() => ({ ok: false, off: true })));
 ipcMain.on('remote-snapshot', (e, snapshot) => { if (remSrv) remSrv.setSnapshot(snapshot); });
 ipcMain.on('remote-state', () => {}); // compatibilità con versioni precedenti dell'interfaccia
 
@@ -477,15 +479,17 @@ function ollamaRequest(method, pathname, body, timeoutMs) {
     req.end();
   });
 }
-ipcMain.handle('ai-models', async () => {
+ipcMain.handle('ai-models', async () => ({ ok: false, models: [] }));
+const aiModelsOff = async () => {
   const result = await ollamaRequest('GET', '/api/tags');
   if (!result.ok) return result;
   const models = result.data && Array.isArray(result.data.models)
     ? result.data.models.map(x => x && typeof x.name === 'string' ? x.name : '').filter(Boolean)
     : [];
   return { ok: true, models };
-});
-ipcMain.handle('ai-chat', async (e, input) => {
+};
+ipcMain.handle('ai-chat', async () => ({ ok: false, error: 'Az internet és a külső szolgáltatások ki vannak kapcsolva.' }));
+const aiChatOff = async (e, input) => {
   if (!input || typeof input !== 'object' || typeof input.model !== 'string' || typeof input.message !== 'string') {
     return { ok: false, error: 'Richiesta IA non valida.' };
   }
@@ -513,7 +517,7 @@ ipcMain.handle('ai-chat', async (e, input) => {
   } catch (err) {
     return { ok: false, error: 'Il modello ha restituito una risposta non valida o non è riuscito a completare la richiesta. Riprova con una domanda più specifica.' };
   }
-});
+};
 
 /* ---------- aggiornamenti: scarica la nuova versione da GitHub e la installa ----------
    Windows: installazione silenziosa e riavvio del programma; Linux (AppImage): sostituisce il file e riparte;
@@ -580,7 +584,8 @@ function installUpdate(file) {
     return { ok: true };
   } catch (err) { log('[aggiornamento] ' + err.message); return { ok: false, msg: err.message }; }
 }
-ipcMain.handle('update-download', async (e, o) => {
+ipcMain.handle('update-download', async () => ({ ok: false, msg: 'Az internet ki van kapcsolva: nincs automatikus frissítés.' }));
+const updateDownloadOff = async (e, o) => {
   try {
     fs.mkdirSync(updDir(), { recursive: true });
     // nome con la versione e scaricato sempre da capo: prima il file aveva sempre lo stesso nome (RoomCurve-Windows.exe) e, se ne restava
@@ -598,9 +603,9 @@ ipcMain.handle('update-download', async (e, o) => {
     log('[aggiornamento] scaricata la versione ' + o.version);
     return { ok: true, file: dest };
   } catch (err) { log('[aggiornamento] ' + err.message); return { ok: false, msg: err.message }; }
-});
-ipcMain.handle('update-install', (e, file) => installUpdate(file));
-ipcMain.handle('update-ready', () => { try { const j = JSON.parse(fs.readFileSync(path.join(updDir(), 'pronto.json'), 'utf8')); return newer(j.version, app.getVersion()) && isFile(j.file) ? j : null; } catch (e) { return null; } });
+};
+ipcMain.handle('update-install', () => ({ ok: false, msg: 'Az internet ki van kapcsolva.' }));
+ipcMain.handle('update-ready', () => null);
 // all'avvio: aggiornamento già scaricato e "da solo" attivo -> lo installa prima di aprire; vecchi file -> via
 // l'ultimo aggiornamento è riuscito? se dopo il tentativo la versione è ancora vecchia, non si riprova in silenzio (niente chiusure a ripetizione):
 // si propone l'installazione normale, con le sue finestre
