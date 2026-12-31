@@ -37,36 +37,91 @@
     { key: 'stand', name: 'Standing', x: 300, y: 260, points: [{ dx: 0, dy: 0, name: 'Standing' }] }
   ];
   function layoutOf(key) { return LAYOUTS.find(l => l.key === key) || LAYOUTS[0]; }
+
+  /* Real room in metres (width left-right, length front-rear) and default speaker positions.
+     Coordinates in metres: X from the left wall, Y from the front wall. */
+  const DEF_ROOM = { w: 6.0, d: 4.2 };
+  const DEF_SPK = {
+    L: { x: 1.2, y: 0.5 }, C: { x: 3.0, y: 0.4 }, R: { x: 4.8, y: 0.5 },
+    SUB: { x: 3.0, y: 0.9 }, Ls: { x: 0.5, y: 3.2 }, Rs: { x: 5.5, y: 3.2 }
+  };
+  function normRoom(r) {
+    r = r && typeof r === 'object' ? r : {};
+    const w = +r.w, d = +r.d;
+    return { w: isFinite(w) ? clamp(Math.round(w * 100) / 100, 2, 15) : DEF_ROOM.w, d: isFinite(d) ? clamp(Math.round(d * 100) / 100, 2, 15) : DEF_ROOM.d };
+  }
+  /* Drawing plan: the room drawn to scale inside the 600 x 420 box, centred. */
+  function plan(room) {
+    const R = normRoom(room);
+    const s = Math.min((ROOM.x1 - ROOM.x0) / R.w, (ROOM.y1 - ROOM.y0) / R.d);
+    const wpx = R.w * s, hpx = R.d * s;
+    const x0 = ROOM.x0 + ((ROOM.x1 - ROOM.x0) - wpx) / 2, y0 = ROOM.y0 + ((ROOM.y1 - ROOM.y0) - hpx) / 2;
+    return { room: R, s, x0, y0, x1: x0 + wpx, y1: y0 + hpx };
+  }
+  function mx2px(mx, room) { const P = plan(room); return P.x0 + clamp(+mx || 0, 0, P.room.w) * P.s; }
+  function my2px(my, room) { const P = plan(room); return P.y0 + clamp(+my || 0, 0, P.room.d) * P.s; }
+  function px2mx(px, room) { const P = plan(room); return Math.round(clamp(((+px || 0) - P.x0) / P.s, 0, P.room.w) * 100) / 100; }
+  function px2my(py, room) { const P = plan(room); return Math.round(clamp(((+py || 0) - P.y0) / P.s, 0, P.room.d) * 100) / 100; }
+  /* Speaker positions from the walls, in metres, clamped inside the room. */
+  function normSpk(spk, room) {
+    const R = normRoom(room), out = {};
+    for (const s of SPEAKERS) {
+      const d = DEF_SPK[s.id];
+      const src = spk && spk[s.id] && typeof spk[s.id] === 'object' ? spk[s.id] : d;
+      const x = +src.x, y = +src.y;
+      out[s.id] = {
+        x: Math.round(clamp(isFinite(x) ? x : d.x, 0.1, R.w - 0.1) * 100) / 100,
+        y: Math.round(clamp(isFinite(y) ? y : d.y, 0.1, R.d - 0.1) * 100) / 100
+      };
+    }
+    return out;
+  }
   /* Half-width of the widest point of a layout, in room units (keeps the whole layout inside the room). */
   function layoutSpread(t) { return Math.max(...t.points.map(p => Math.abs(p.dx))) + 52; }
+  function layoutYBands(P) {
+    const h = P.y1 - P.y0, m = Math.min(30, h * 0.15), m2 = Math.min(28, h * 0.15);
+    return [P.y0 + m, P.y1 - m2];
+  }
   /* Clamp a layout so that every point stays inside the room. */
-  function normLayout(l) {
-    const t = layoutOf(l && l.type);
-    const sp = layoutSpread(t);
-    const x = +l?.x, y = +l?.y;
+  function normLayout(l, room) {
+    const P = plan(room), t = layoutOf(l && l.type);
+    const sp = Math.min(layoutSpread(t), Math.max(0, (P.x1 - P.x0) / 2));
+    const x = +l?.x, y = +l?.y, [yMin, yMax] = layoutYBands(P);
     return {
       type: t.key,
-      x: isFinite(x) ? clamp(x, ROOM.x0 + sp, ROOM.x1 - sp) : t.x,
-      y: isFinite(y) ? clamp(y, ROOM.y0 + 30, ROOM.y1 - 28) : t.y
+      x: isFinite(x) ? clamp(x, P.x0 + sp, P.x1 - sp) : t.x,
+      y: isFinite(y) ? clamp(y, yMin, Math.max(yMin, yMax)) : t.y
     };
   }
   /* Seat points of a layout: id, name, position in the room drawing and distance from the front wall. */
-  function layoutPoints(layout) {
-    const L = normLayout(layout), t = layoutOf(L.type);
+  function layoutPoints(layout, room) {
+    const P = plan(room), L = normLayout(layout, room), t = layoutOf(L.type);
+    const [yMin, yMax] = layoutYBands(P);
     return t.points.map((p, i) => {
-      const y = clamp(L.y + p.dy, ROOM.y0 + 30, ROOM.y1 - 28);
+      const y = clamp(L.y + p.dy, yMin, Math.max(yMin, yMax));
       return {
         id: t.key + '-' + i, type: t.key, name: p.name, x: L.x + p.dx, y,
-        dist: placeDist(y),
+        dist: placeDist(y, room),
         short: t.points.length > 1 ? (t.key === 'bed' ? 'BED ' + (i === 0 ? 'L' : 'R') : t.key.toUpperCase() + ' ' + (i + 1)) : t.name.toUpperCase()
       };
     });
   }
   function defaultLayout() { const t = LAYOUTS[0]; return { type: t.key, x: t.x, y: t.y }; }
   /* Distance of a point from the front wall (metres), from the y coordinate in the drawing. */
-  function placeDist(y) {
-    const k = (clamp(+y || 0, ROOM.y0, ROOM.y1) - ROOM.y0) / (ROOM.y1 - ROOM.y0);
-    return Math.round(k * ROOM.depthM * 10) / 10;
+  function placeDist(y, room) {
+    const P = plan(room);
+    const k = (clamp(+y || 0, P.y0, P.y1) - P.y0) / (P.y1 - P.y0);
+    return Math.round(k * P.room.d * 10) / 10;
+  }
+  /* Layout position in metres: X from the left wall, D from the front wall. */
+  function layoutMeters(layout, room) {
+    const L = normLayout(layout, room);
+    return { x: px2mx(L.x, room), d: px2my(L.y, room) };
+  }
+  /* Layout placed at exact metres from the walls. */
+  function layoutAtMeters(type, mx, md, room) {
+    const t = layoutOf(type);
+    return normLayout({ type: t.key, x: mx2px(mx, room), y: my2px(md, room) }, room);
   }
   /* Several measured seats of one layout -> one room response.
      The frequency response (dB) is averaged over the measured seats; arrival time is averaged too. */
@@ -175,5 +230,5 @@
     return { cfg, db, hr };
   }
 
-  return { CH, SPEAKERS, CURVES, ROOM, LAYOUTS, layoutOf, normLayout, layoutPoints, defaultLayout, placeDist, combineMeasures, buildPreset, tonePreset, engineSettings };
+  return { CH, SPEAKERS, CURVES, ROOM, DEF_ROOM, DEF_SPK, LAYOUTS, layoutOf, normRoom, normSpk, plan, mx2px, my2px, px2mx, px2my, normLayout, layoutPoints, defaultLayout, placeDist, layoutMeters, layoutAtMeters, combineMeasures, buildPreset, tonePreset, engineSettings };
 });

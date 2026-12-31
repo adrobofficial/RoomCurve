@@ -14,6 +14,25 @@
   const nfmt = (v, d = 1) => (+v || 0).toFixed(d);
   const BASE_GAIN = 0.08;   // sweep level used without automatic levels
 
+  /* ---------- light / dark mode (kept in localStorage rc-theme) ---------- */
+  const rootEl = document.documentElement;
+  let theme = 'light';
+  try { theme = localStorage.getItem('rc-theme') || 'light'; } catch (e) {}
+  if (theme !== 'dark') theme = 'light';
+  function applyTheme(v) {
+    theme = v === 'dark' ? 'dark' : 'light';
+    rootEl.classList.toggle('dark', theme === 'dark');
+    rootEl.style.colorScheme = theme;
+    paintThemeBtn();
+  }
+  function paintThemeBtn() {
+    const b = $('#btnTheme'); if (!b) return;
+    b.textContent = theme === 'dark' ? '☀ Light' : '☾ Dark';
+    b.title = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    b.setAttribute('aria-label', b.title);
+  }
+  applyTheme(theme);
+
   const FTYPES = [
     ['peaking', 'Peak'], ['lowshelf', 'Low shelf'], ['highshelf', 'High shelf'],
     ['highpass', 'High-pass'], ['lowpass', 'Low-pass'], ['notch', 'Notch']
@@ -25,6 +44,7 @@
       vol: 0, mute: false, profile: 'film', upmixMusic: false,
       mic: { deviceId: '', label: '', calName: '', calPts: null },
       curve: 'home', meas: null, preset: null, corrOn: true,
+      room: Core.normRoom(), spk: Core.normSpk(),
       layout: Core.defaultLayout(), point: 'chair-0', levels: null, measures: {}
     };
   }
@@ -50,10 +70,10 @@
   }
 
   const validMeas = m => !!(m && m.ch && Core.CH.every(k => m.ch[k] && Array.isArray(m.ch[k].mag)));
-  const pointList = () => Core.layoutPoints(C.layout);
+  const pointList = () => Core.layoutPoints(C.layout, C.room);
   const activePoint = () => pointList().find(p => p.id === C.point) || pointList()[0];
   const layoutName = () => Core.layoutOf(C.layout.type).name;
-  const placeInfo = (n, total) => ({ type: C.layout.type, name: layoutName(), dist: Core.placeDist(C.layout.y), points: n, total });
+  const placeInfo = (n, total) => ({ type: C.layout.type, name: layoutName(), dist: Core.placeDist(C.layout.y, C.room), points: n, total });
 
   /* Combined room response of all measured seats of the current layout, and the correction from it. */
   function recompute() {
@@ -79,12 +99,15 @@
       mic.calPts = mic.calPts.filter(p => Array.isArray(p) && p.length >= 2 && isFinite(p[0]) && isFinite(p[1])).slice(0, 8000);
       if (!mic.calPts.length) mic.calPts = null;
     }
+    // room size and speaker positions (metres); old files get the default room
+    const room = Core.normRoom(o.room);
+    const spk = Core.normSpk(o.spk, room);
     // layout + measurements (new format: layout/point/measures by seat; old format: places array)
     const measures = {};
     let layout;
     const hasLayout = o.layout && typeof o.layout === 'object' && Core.LAYOUTS.some(l => l.key === o.layout.type);
     if (hasLayout) {
-      layout = Core.normLayout(o.layout);
+      layout = Core.normLayout(o.layout, room);
       if (o.measures && typeof o.measures === 'object') {
         for (const k of Object.keys(o.measures)) if (validMeas(o.measures[k])) measures[k] = o.measures[k];
       }
@@ -92,8 +115,8 @@
       // old version: free places -> one layout (type of the active place), old measurements mapped seat by seat
       const act = o.places.find(p => p && p.id === o.place) || o.places[0];
       const okType = act && Core.LAYOUTS.some(l => l.key === act.type);
-      layout = Core.normLayout({ type: okType ? act.type : 'chair', x: act ? act.x : undefined, y: act ? act.y : undefined });
-      const pts = Core.layoutPoints(layout);
+      layout = Core.normLayout({ type: okType ? act.type : 'chair', x: act ? act.x : undefined, y: act ? act.y : undefined }, room);
+      const pts = Core.layoutPoints(layout, room);
       const olds = o.places.filter(p => p && p.type === layout.type).sort((a, b) => (+a.x || 0) - (+b.x || 0));
       pts.forEach((pt, i) => {
         const op = olds[i];
@@ -103,9 +126,9 @@
       if (!Object.keys(measures).length && validMeas(o.meas)) measures[pts[0].id] = o.meas;
     } else {
       layout = Core.defaultLayout();
-      if (validMeas(o.meas)) measures[Core.layoutPoints(layout)[0].id] = o.meas;
+      if (validMeas(o.meas)) measures[Core.layoutPoints(layout, room)[0].id] = o.meas;
     }
-    const pts = Core.layoutPoints(layout);
+    const pts = Core.layoutPoints(layout, room);
     const point = pts.some(p => p.id === o.point) ? o.point : ((pts.find(p => measures[p.id]) || pts[0]).id);
     let levels = null;
     if (o.levels && typeof o.levels === 'object' && o.levels.ch && typeof o.levels.ch === 'object') {
@@ -117,6 +140,7 @@
       if (Object.keys(ch).length) levels = { date: o.levels.date || new Date().toISOString(), fs: +o.levels.fs || 48000, ch };
     }
     C.setup = setup; C.mic = mic;
+    C.room = room; C.spk = spk;
     C.layout = layout; C.point = point; C.measures = measures; C.levels = levels;
     C.vol = clamp(+o.vol || 0, -40, 0); C.mute = !!o.mute;
     C.profile = o.profile === 'music' ? 'music' : 'film';
@@ -137,13 +161,69 @@
       if (p) toast('Settings saved: ' + String(p).split(/[\\/]/).pop());
     } catch (e) { toast('Export failed.', true); }
   }
+  /* Old RoomCurve preset file (.roomcurve, type "roomcurve-preset"): saved filters and, if the file has them, the measurements.
+     The sound cards and the microphone of this PC stay as they are. */
+  function importOldPreset(o) {
+    if (!o || o.type !== 'roomcurve-preset' || !o.dsp || !Array.isArray(o.dsp.presets)) return { ok: false, msg: 'This file is not a RoomCurve preset.' };
+    if (Number.isFinite(o.v) && o.v > 1) return { ok: false, msg: 'This preset was made with a newer RoomCurve version.' };
+    const list = o.dsp.presets.filter(p => p && typeof p === 'object' && !Array.isArray(p) && typeof p.id === 'string' && p.id);
+    if (!list.length) return { ok: false, msg: 'This preset file has no filters.' };
+    const pick = list.find(p => p.id === o.dsp.cur) || list[0];
+    let pr;
+    try { pr = DSP.normPreset(pick); } catch (e) { return { ok: false, msg: 'The filters in this file cannot be read.' }; }
+    // filter types this interface knows (e.g. old shelf-with-Q types become normal shelves)
+    const TYPES = FTYPES.map(f => f[0]);
+    for (const k of Core.CH) {
+      const c = pr.ch && pr.ch[k]; if (!c) continue;
+      c.peq = (c.peq || []).map(f => {
+        let ty = f.type;
+        if (ty === 'lowshelfq') ty = 'lowshelf'; else if (ty === 'highshelfq') ty = 'highshelf';
+        if (!TYPES.includes(ty)) ty = 'peaking';
+        return Object.assign({}, f, { type: ty });
+      });
+    }
+    const tgt = o.calib && typeof o.calib.target === 'string' ? o.calib.target : '';
+    const curve = Core.CURVES.some(c => c.key === tgt) ? tgt : '';
+    if (curve) C.curve = curve;
+    // measurements inside the file: use the first complete seat and rebuild the correction from it
+    let usedMeas = false;
+    const need = CAL.GRID.length;
+    const okCh = c => c && Array.isArray(c.mag) && c.mag.length === need && c.mag.every(v => typeof v === 'number' && Number.isFinite(v));
+    const pos = o.misure && Array.isArray(o.misure.positions) ? o.misure.positions.find(p => p && p.ch && Core.CH.every(k => okCh(p.ch[k]))) : null;
+    if (pos) {
+      const ch = {};
+      for (const k of Core.CH) {
+        const c = pos.ch[k];
+        ch[k] = { mag: c.mag.map(v => Math.round(v * 100) / 100), arr: isFinite(+c.arr) ? +c.arr : 0, snr: isFinite(+c.snr) ? +c.snr : 0 };
+      }
+      const meas = { date: (o.misure && o.misure.date) || o.date || new Date().toISOString(), fs: +((o.misure && o.misure.fs) || 48000) || 48000, ch };
+      const pt = activePoint();
+      C.measures = {}; C.measures[pt ? pt.id : C.point] = meas;
+      if (pt) C.point = pt.id;
+      C.meas = null;
+      const comb = recompute();
+      if (comb) { C.corrOn = true; usedMeas = true; }
+      else { C.meas = null; C.preset = pr; }
+    }
+    if (!usedMeas) { C.meas = null; C.preset = pr; }
+    const extra = list.length > 1 ? ' (' + list.length + ' saved presets in the file: the active one was used)' : '';
+    return { ok: true, msg: (usedMeas ? 'Preset and measurement loaded' : 'Preset loaded') + extra };
+  }
   async function importCfg() {
     if (measuring || leveling) { toast('Finish or stop the measurement first.'); return; }
     try {
-      const f = await X.openText(['json']);
+      const f = await X.openText(['json', 'roomcurve']);
       if (!f) return;
       let o;
-      try { o = JSON.parse(f.text || ''); } catch (e) { toast('This file is not a valid RoomCurve settings file.', true); return; }
+      try { o = JSON.parse(String(f.text || '').replace(/^\uFEFF/, '')); } catch (e) { toast('This file is not a valid RoomCurve settings file.', true); return; }
+      if (o && o.type === 'roomcurve-preset') {
+        const r = importOldPreset(o);
+        if (!r.ok) { toast(r.msg, true); return; }
+        dirty = false; saveCfg(); pushConfig(); render();
+        if (eng.running) await_restart();
+        toast(r.msg);
+        return;
+      }
       const src = o && o.kind === 'uj-settings' && o.cfg ? o.cfg : o;
       if (!src || typeof src !== 'object' || !(src.setup || src.mic || src.preset || src.meas || src.measures || src.places || src.layout)) {
         toast('This file is not a RoomCurve settings file.', true); return;
@@ -391,8 +471,8 @@
     if (C.layout.type === type) return;
     const t = Core.layoutOf(type);
     if (!Core.LAYOUTS.some(l => l.key === type)) return;
-    C.layout = Core.normLayout({ type: t.key, x: t.x, y: t.y });
-    C.point = Core.layoutPoints(C.layout)[0].id;
+    C.layout = Core.normLayout({ type: t.key, x: t.x, y: t.y }, C.room);
+    C.point = Core.layoutPoints(C.layout, C.room)[0].id;
     C.measures = {};
     C.meas = null; C.preset = null; dirty = false;
     saveCfg(); pushConfig(); render();
@@ -539,6 +619,7 @@
         <div class="card">
           <h3><span class="hnum">02</span>Save and load settings</h3>
           <p class="note">The exported file contains the sound cards, the microphone and the calibration, the target curve, the layout and its seats, the measurements, the levels and the filters. Use it to move everything to another PC or a new installation.</p>
+          <p class="note">You can also load a preset file from older RoomCurve versions (.roomcurve): its filters are used, and its measurement if the file has one. The sound cards and the microphone stay as they are.</p>
           <div class="row"><button class="pri" id="btnExport">Export settings</button>
             <button id="btnImport">Load settings</button></div>
           <p class="note">Loading overwrites the current settings.</p>
@@ -596,19 +677,22 @@
     if (!l) return C.levels ? 'Not heard' : 'Not set';
     return nfmt(l.db) + ' dB';
   }
+  function spkBoxSize(id) { return id === 'SUB' ? [78, 28] : id === 'Ls' || id === 'Rs' ? [44, 78] : [78, 34]; }
+  function speakerBoxAt(id) {
+    const P = Core.plan(C.room), s = (C.spk && C.spk[id]) || Core.DEF_SPK[id];
+    const [bw, bh] = spkBoxSize(id);
+    let cx = Core.mx2px(s.x, C.room), cy = Core.my2px(s.y, C.room);
+    cx = clamp(cx, P.x0 + bw / 2 + 3, Math.max(P.x0 + bw / 2 + 3, P.x1 - bw / 2 - 3));
+    cy = clamp(cy, P.y0 + bh / 2 + 3, Math.max(P.y0 + bh / 2 + 3, P.y1 - bh / 2 - 3));
+    return speakerBox(cx - bw / 2, cy - bh / 2, bw, bh, id);
+  }
   function roomSvg() {
-    const R = Core.ROOM, pts = pointList(), multi = pts.length > 1;
+    const P = Core.plan(C.room), R = P.room, pts = pointList(), multi = pts.length > 1;
+    const f1 = v => v.toFixed(1);
     const grid = [];
-    for (let x = R.x0 + 40; x < R.x1; x += 40) grid.push(`<line class="grid" x1="${x}" y1="${R.y0}" x2="${x}" y2="${R.y1}"></line>`);
-    for (let y = R.y0 + 40; y < R.y1; y += 40) grid.push(`<line class="grid" x1="${R.x0}" y1="${y}" x2="${R.x1}" y2="${y}"></line>`);
-    const spk = [
-      speakerBox(108, 64, 78, 34, 'L'),
-      speakerBox(261, 56, 78, 34, 'C'),
-      speakerBox(414, 64, 78, 34, 'R'),
-      speakerBox(261, 104, 78, 28, 'SUB'),
-      speakerBox(58, 276, 44, 78, 'Ls'),
-      speakerBox(498, 276, 44, 78, 'Rs')
-    ].join('');
+    for (let m = 1; m < R.w - 0.01; m++) { const x = P.x0 + m * P.s; grid.push(`<line class="grid" x1="${f1(x)}" y1="${f1(P.y0)}" x2="${f1(x)}" y2="${f1(P.y1)}"></line>`); }
+    for (let m = 1; m < R.d - 0.01; m++) { const y = P.y0 + m * P.s; grid.push(`<line class="grid" x1="${f1(P.x0)}" y1="${f1(y)}" x2="${f1(P.x1)}" y2="${f1(y)}"></line>`); }
+    const spk = Core.SPEAKERS.map(s => speakerBoxAt(s.id)).join('');
     const w = multi ? 76 : 96, hw = w / 2;
     const marks = pts.map(p => {
       const on = p.id === C.point, done = !!C.measures[p.id];
@@ -618,11 +702,12 @@
         ${done ? `<rect class="tick" x="${hw - 13}" y="-28" width="21" height="21"></rect><text class="tickt" x="${hw - 2.5}" y="-17" text-anchor="middle" dominant-baseline="central">✓</text>` : ''}
       </g>`;
     }).join('');
-    return `<svg id="roomSvg" class="room" viewBox="0 0 ${R.w} ${R.h}" role="img" aria-label="Top view of the room with the speakers and the listening seats">
-      <rect class="room-bg" x="${R.x0}" y="${R.y0}" width="${R.x1 - R.x0}" height="${R.y1 - R.y0}"></rect>
+    return `<svg id="roomSvg" class="room" viewBox="0 0 ${Core.ROOM.w} ${Core.ROOM.h}" role="img" aria-label="Top view of the room with the speakers and the listening seats">
+      <rect class="room-bg" x="${f1(P.x0)}" y="${f1(P.y0)}" width="${f1(P.x1 - P.x0)}" height="${f1(P.y1 - P.y0)}"></rect>
       ${grid.join('')}
-      <text class="wall" x="${R.x0 + 12}" y="${R.y0 + 18}">FRONT WALL · SPEAKERS</text>
-      <text class="wall" x="${R.x0 + 12}" y="${R.y1 - 10}">REAR WALL</text>
+      <text class="wall" x="${f1(P.x0)}" y="${f1(P.y0 - 10)}">FRONT WALL · SPEAKERS</text>
+      <text class="wall" x="${f1(P.x0)}" y="${f1(P.y1 + 15)}">REAR WALL</text>
+      <text class="wall" x="${f1(P.x1)}" y="${f1(P.y1 + 15)}" text-anchor="end">${R.w.toFixed(2)} m × ${R.d.toFixed(2)} m</text>
       ${spk}${marks}
     </svg>`;
   }
@@ -657,6 +742,20 @@
     const sumTxt = measuredN
       ? `Measured ${measuredN} of ${pts.length} seat${pts.length > 1 ? 's' : ''}. The correction is built from ${measuredN > 1 ? 'all ' + measuredN + ' measured seats' : 'the measured seat'}.`
       : '';
+    const RM = C.room;
+    const lm = Core.layoutMeters(C.layout, RM);
+    const seatM = pt ? { x: Core.px2mx(pt.x, RM), y: Core.px2my(pt.y, RM) } : { x: 0, y: 0 };
+    const spkRows = Core.SPEAKERS.map(s => {
+      const pos = (C.spk && C.spk[s.id]) || Core.DEF_SPK[s.id];
+      const dist = Math.hypot(pos.x - seatM.x, pos.y - seatM.y);
+      return `<div class="spitem">
+          <span class="mid">${esc(s.id)}</span>
+          <b class="spname">${esc(s.name)}</b>
+          <div class="unit"><input type="number" data-spk="${s.id}" data-xy="x" min="0.1" max="${nfmt(RM.w - 0.1, 2)}" step="0.05" value="${nfmt(pos.x, 2)}"${busy ? ' disabled' : ''} aria-label="${esc(s.name)}: X from the left wall"><small>m</small></div>
+          <div class="unit"><input type="number" data-spk="${s.id}" data-xy="y" min="0.1" max="${nfmt(RM.d - 0.1, 2)}" step="0.05" value="${nfmt(pos.y, 2)}"${busy ? ' disabled' : ''} aria-label="${esc(s.name)}: Y from the front wall"><small>m</small></div>
+          <span class="spdist" title="Distance from the chosen seat">${nfmt(dist, 2)} m</span>
+        </div>`;
+    }).join('');
     $('#tab-measure').innerHTML = `<div class="wrap1">
       <div class="grid2">
         <div class="card">
@@ -686,15 +785,32 @@
       </div>
       <div class="card">
         <h3><span class="hnum">04</span>Where do you listen? <span class="hl">${esc(L.name)}</span></h3>
+        <div class="roomsize">
+          <label class="fld mini"><span>Room width</span><div class="unit"><input type="number" data-room="w" min="2" max="15" step="0.05" value="${nfmt(RM.w, 2)}"${busy ? ' disabled' : ''} aria-label="Room width in metres"><small>m</small></div></label>
+          <label class="fld mini"><span>Room length</span><div class="unit"><input type="number" data-room="d" min="2" max="15" step="0.05" value="${nfmt(RM.d, 2)}"${busy ? ' disabled' : ''} aria-label="Room length in metres"><small>m</small></div></label>
+          <span class="roomsize-info">${nfmt(RM.w, 2)} m × ${nfmt(RM.d, 2)} m · ${nfmt(RM.w * RM.d, 1)} m² · grid = 1 m</span>
+        </div>
         <div class="roomwrap">
           ${roomSvg()}
           <div class="roominfo">
             <div class="addrow"><span class="addlbl">Layout:</span>${layoutBtns}</div>
-            <p class="note">Choose one layout: its seats stay together${pts.length > 1 ? ' (e.g. left, centre and right on a sofa)' : ''}. Drag any seat in the room plan to move the whole layout: closer to the front wall means a shorter distance. Changing the layout clears its measurements.</p>
+            <div class="posrow">
+              <label class="fld mini"><span>Seat X · from left wall</span><div class="unit"><input type="number" data-lay="x" min="0" max="${nfmt(RM.w, 2)}" step="0.05" value="${nfmt(lm.x, 2)}"${busy ? ' disabled' : ''} aria-label="Seat position from the left wall"><small>m</small></div></label>
+              <label class="fld mini"><span>Seat Y · from front wall</span><div class="unit"><input type="number" data-lay="d" min="0" max="${nfmt(RM.d, 2)}" step="0.05" value="${nfmt(lm.d, 2)}"${busy ? ' disabled' : ''} aria-label="Seat distance from the front wall"><small>m</small></div></label>
+            </div>
+            <p class="note">Choose one layout: its seats stay together${pts.length > 1 ? ' (e.g. left, centre and right on a sofa)' : ''}. Type the place in metres or drag any seat in the room plan to move the whole layout. Changing the layout clears its measurements.</p>
             <div class="legend"><span><i class="lg blk"></i>Speaker (L, C, R, SUB, Ls, Rs)</span><span><i class="lg yl"></i>The chosen seat</span><span><i class="lg tk">✓</i>Already measured</span></div>
             <div class="plist">${plist}</div>
           </div>
         </div>
+        <div class="spkpos">
+          <div class="spkpos-h"><h4>Speaker positions</h4><span class="note">In metres: X from the left wall, Y from the front wall. The last column is the distance to the chosen seat.</span></div>
+          <div class="sptable">
+            <div class="sphead"><span></span><span>Speaker</span><span>X · left wall</span><span>Y · front wall</span><span class="spdist">To seat</span></div>
+            ${spkRows}
+          </div>
+        </div>
+        <p class="note">These numbers set the room plan and the distances. The sound correction is built from the measurements (each speaker's measured level, arrival time and room response), so the room size and the speaker positions do not change the correction by themselves.</p>
       </div>
       <div class="card measurecard">
         <h3><span class="hnum">05</span>Measurement at the chosen seat: <span class="hl">${esc(pt ? pt.name : '—')}</span></h3>
@@ -748,7 +864,7 @@
       const seats = pl.points > 1 ? pl.points + ' of ' + (pl.total || pl.points) + ' seats' : (pl.points === 1 && pl.total > 1 ? '1 of ' + pl.total + ' seats' : 'measured');
       baseTxt = 'Correction based on: ' + esc(pl.name) + ' · ' + seats + ' · ' + nfmt(pl.dist) + ' m';
     } else {
-      baseTxt = C.meas ? 'The correction is built from the selected measurement.' : 'No measurement at this layout yet: the correction is from the last measurement.';
+      baseTxt = C.meas ? 'The correction is built from the selected measurement.' : 'Correction loaded from a preset file (no measurement at this seat yet).';
     }
     const music = C.profile === 'music';
     $('#tab-correct').innerHTML = `<div class="wrap1">
@@ -779,6 +895,7 @@
     </div>`;
   }
   function render() {
+    paintThemeBtn();
     const p = $('#pill'); if (p) p.innerHTML = pillHtml();
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     for (const id of ['setup', 'measure', 'correct']) { const el = document.getElementById('tab-' + id); if (el) el.hidden = id !== tab; }
@@ -795,7 +912,7 @@
     return { x: (ev.clientX - r.left) / r.width * R.w, y: (ev.clientY - r.top) / r.height * R.h };
   }
   function paintMarkers(svg, layout) {
-    for (const p of Core.layoutPoints(layout)) {
+    for (const p of Core.layoutPoints(layout, C.room)) {
       const el = svg.querySelector('[data-pmk="' + p.id + '"]');
       if (el) el.setAttribute('transform', `translate(${Math.round(p.x)},${Math.round(p.y)})`);
     }
@@ -819,7 +936,7 @@
       if (!drag.moved && Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) < 5) return;
       drag.moved = true;
       const pt = svgPoint(drag.svg, e);
-      const nl = Core.normLayout({ type: C.layout.type, x: pt.x - drag.ox, y: pt.y - drag.oy });
+      const nl = Core.normLayout({ type: C.layout.type, x: pt.x - drag.ox, y: pt.y - drag.oy }, C.room);
       drag.lay = { type: nl.type, x: Math.round(nl.x), y: Math.round(nl.y) };
       paintMarkers(drag.svg, drag.lay);
     });
@@ -831,7 +948,7 @@
         C.layout = d.lay;
         if (changed && C.meas) { C.meas.place = placeInfo(C.meas.place.points || 0, pointList().length); }
         saveCfg(); render();
-        toast('Layout: ' + layoutName() + ' · ' + nfmt(Core.placeDist(C.layout.y)) + ' m from the front wall');
+        toast('Layout: ' + layoutName() + ' · ' + nfmt(Core.placeDist(C.layout.y, C.room)) + ' m from the front wall');
       } else {
         selectPoint(d.id);
       }
@@ -858,6 +975,11 @@
       if (t.disabled) return;
       if (t.dataset.layout) { setLayout(t.dataset.layout); return; }
       if (t.dataset.psel) { selectPoint(t.dataset.psel); return; }
+      if (t.id === 'btnTheme') {
+        const nv = theme === 'dark' ? 'light' : 'dark';
+        try { localStorage.setItem('rc-theme', nv); } catch (e) {}
+        applyTheme(nv); return;
+      }
       if (t.id === 'btnExport') { await exportCfg(); return; }
       if (t.id === 'btnImport') { await importCfg(); return; }
       if (t.id === 'btnStart') { await startAudio(); return; }
@@ -899,6 +1021,32 @@
 
     document.addEventListener('change', e => {
       const t = e.target; if (!t || !t.dataset) return;
+      if (t.dataset.room) {
+        const m = Core.layoutMeters(C.layout, C.room);
+        const nr = Object.assign({}, C.room); nr[t.dataset.room] = +t.value;
+        C.room = Core.normRoom(nr);
+        C.spk = Core.normSpk(C.spk, C.room);
+        C.layout = Core.layoutAtMeters(C.layout.type, m.x, m.d, C.room);
+        const pl = pointList();
+        if (!pl.some(p => p.id === C.point)) C.point = pl[0].id;
+        if (C.meas) C.meas.place = placeInfo((C.meas.place && C.meas.place.points) || 0, pl.length);
+        saveCfg(); render(); return;
+      }
+      if (t.dataset.spk && t.dataset.xy) {
+        const cur = Core.normSpk(C.spk, C.room), id = t.dataset.spk;
+        if (!cur[id]) return;
+        cur[id] = { x: cur[id].x, y: cur[id].y };
+        cur[id][t.dataset.xy === 'y' ? 'y' : 'x'] = +t.value;
+        C.spk = Core.normSpk(cur, C.room);
+        saveCfg(); render(); return;
+      }
+      if (t.dataset.lay) {
+        const m = Core.layoutMeters(C.layout, C.room);
+        if (t.dataset.lay === 'x') m.x = +t.value; else m.d = +t.value;
+        C.layout = Core.layoutAtMeters(C.layout.type, m.x, m.d, C.room);
+        if (C.meas) C.meas.place = placeInfo((C.meas.place && C.meas.place.points) || 0, pointList().length);
+        saveCfg(); render(); return;
+      }
       if (t.dataset.setup === 'in' || t.dataset.setup === 'out') {
         const d = eng.devs.find(x => x.id === t.value);
         if (t.dataset.setup === 'in') { C.setup.in = t.value; C.setup.inName = d ? d.name : ''; }
