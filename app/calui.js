@@ -2006,7 +2006,8 @@ function wFil(){const c=C();if(!M||!measured().length)return'<div class="wzempty
   ${!(c.mics[0]&&c.mics[0].pts)&&!(M&&M.src==='REW')?'<p class="wzline bad">Manca il file di calibrazione del microfono.</p>':''}${M&&M.src==='REW'?'<p class="wzline">Misure importate da REW (la calibrazione del microfono è già dentro).</p>':''}</div>${view.room&&selG!=='sub'?roomBox():''}</div>`}
 // «Delicata»: livelli e ritardi lasciati come sono; elenco delle differenze grandi con la scelta di correggerle
 // stato vero dei bassi coordinati di una calibrazione salvata: accesi non vuol dire che lavorano
-function bassState(p){const a=p&&p.bassCoord;if(!p||!p.calib||!a||!a.on||p.noSub||!A.chList().includes(3))return'';
+function bassState(p){const a=p&&(p.calibOrig&&p.calibOrig.bassCoord||p.bassCoord);   // quello con cui è stato salvato: le scelte che si stanno provando non cambiano la scritta del banco
+ if(!p||!p.calib||!a||!a.on||p.noSub||!A.chList().includes(3))return'';
  const w=!!p.artch||(p.bassSup||[]).some(x=>x&&x.ch<8),few=p.calib.bassFew!==undefined?!!p.calib.bassFew:(+p.calib.positions||0)<3;
  const t=!w?(few?'Bassi coordinati: in attesa, servono 3 punti misurati':'Bassi coordinati: spenti dal calcolo, con queste misure non migliorano'):!(p.bm&&p.bm.on)?'Bassi coordinati: attivi solo sul canale LFE dei film (incrocio spento)':'Bassi coordinati: attivi';
  return`<small class="slbass${w?'':' bad'}">${t}</small>`}
@@ -2163,7 +2164,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&seatBig)seatSize(fa
    Se l'ultimo calcolo è stato veloce non si aspetta e non si mostra niente, così mentre si ritocca una curva tutto resta immediato. */
 let calcMs=1e9,calcDate='',calcP=null;
 function calcola(){if(R||busy||!M||!measured().length)return null;const now=()=>performance.now(),nuova=calcDate!==M.date;
- const via=()=>{const t0=now();if(!R)R=compute();calcMs=now()-t0;calcDate=M&&M.date||''};if(!nuova&&calcMs<150){via();return null}
+ const via=()=>{const t0=now();if(!R)R=compute();calcMs=now()-t0;calcDate=M&&M.date||'';if(msg==='Ricalcolo…')msg=''};if(!nuova&&calcMs<150){via();return null}
  const LV=window.RCLavoro;return calcP=calcP||LV.run('Sto calcolando la correzione',async()=>{await LV.passo(nCasse(chOf(M))+' · Punti: '+measured().length+' · può durare qualche secondo');via();if(!R)return;const S=CAL.summary(R),x=[`Voto della stanza: ${S.scoreBefore} → ${S.scoreAfter} (calcolato)`];
   LV.fatto(nuova?{t:'Fatto: correzione calcolata',x:[nCasse(chOf(M))+' · Punti: '+measured().length,...x],then:C().step==='esp'?'':'Ascolta prima e dopo: se ti piace, salva.',ms:9000}:{t:'Fatto: correzione ricalcolata',x,ms:3500,noreg:1})},{muto:1}).finally(()=>{calcP=null})}
 /* se una schermata non riesce a disegnarsi non resta mai vuota: si dice cosa fare e si può sempre tornare indietro */
