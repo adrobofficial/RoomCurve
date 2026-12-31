@@ -10,34 +10,34 @@
 
   const CH = [0, 1, 2, 3, 4, 5];             // 5.1: L R C LFE Ls Rs
   const SPEAKERS = [
-    { k: 0, id: 'L', name: 'Bal első' },
-    { k: 1, id: 'R', name: 'Jobb első' },
-    { k: 2, id: 'C', name: 'Közép' },
-    { k: 3, id: 'SUB', name: 'Mélynyomó (sub)' },
-    { k: 4, id: 'Ls', name: 'Bal hátsó' },
-    { k: 5, id: 'Rs', name: 'Jobb hátsó' }
+    { k: 0, id: 'L', name: 'Front left' },
+    { k: 1, id: 'R', name: 'Front right' },
+    { k: 2, id: 'C', name: 'Centre' },
+    { k: 3, id: 'SUB', name: 'Subwoofer (sub)' },
+    { k: 4, id: 'Ls', name: 'Rear left' },
+    { k: 5, id: 'Rs', name: 'Rear right' }
   ];
   const CURVES = [
-    { key: 'home', name: 'Mozi (otthoni film)', desc: 'Teljes basszus, magas enyhén csökkenő' },
-    { key: 'music', name: 'Zene', desc: 'Basszus +3 dB, magas enyhén csökkenő' },
-    { key: 'harman', name: 'Erős basszus', desc: 'Basszus +6 dB, magas csökkenő' },
-    { key: 'warm', name: 'Meleg', desc: 'Lágy magas, dús basszus' },
-    { key: 'bright', name: 'Fényes', desc: 'Több magas' },
-    { key: 'flat', name: 'Sík', desc: 'Semleges, egyenes vonal' }
+    { key: 'home', name: 'Cinema (home film)', desc: 'Full bass, gently falling highs' },
+    { key: 'music', name: 'Music', desc: 'Bass +3 dB, gently falling highs' },
+    { key: 'harman', name: 'Extra bass', desc: 'Bass +6 dB, falling highs' },
+    { key: 'warm', name: 'Warm', desc: 'Soft highs, rich bass' },
+    { key: 'bright', name: 'Bright', desc: 'More highs' },
+    { key: 'flat', name: 'Flat', desc: 'Neutral, straight line' }
   ];
 
-  /* Mérési helyek a szobában (felülnézet). A hely típusa mondja meg, honnan mérsz: szék, fotel, kanapé stb. */
+  /* Listening places in the room (top view). The place type says where you measure from: chair, armchair, sofa, etc. */
   const ROOM = { w: 600, h: 420, x0: 40, x1: 560, y0: 40, y1: 400, depthM: 4.2 };
   const PLACE_TYPES = [
-    { key: 'chair', name: 'Szék', short: 'SZÉK', x: 300, y: 245 },
-    { key: 'armchair', name: 'Fotel', short: 'FOTEL', x: 300, y: 255 },
-    { key: 'sofa', name: 'Kanapé', short: 'KANAPÉ', x: 300, y: 310 },
-    { key: 'desk', name: 'Irodaasztal', short: 'ASZTAL', x: 300, y: 230 },
-    { key: 'bed', name: 'Ágy', short: 'ÁGY', x: 330, y: 330 },
-    { key: 'stand', name: 'Állva', short: 'ÁLLVA', x: 300, y: 260 }
+    { key: 'chair', name: 'Chair', short: 'CHAIR', x: 300, y: 245 },
+    { key: 'armchair', name: 'Armchair', short: 'ARMCHAIR', x: 300, y: 255 },
+    { key: 'sofa', name: 'Sofa', short: 'SOFA', x: 300, y: 310 },
+    { key: 'desk', name: 'Desk', short: 'DESK', x: 300, y: 230 },
+    { key: 'bed', name: 'Bed', short: 'BED', x: 330, y: 330 },
+    { key: 'stand', name: 'Standing', short: 'STAND', x: 300, y: 260 }
   ];
   function placeType(key) { return PLACE_TYPES.find(t => t.key === key) || PLACE_TYPES[0]; }
-  /* A hely távolsága az elülső faltól (méterben), a rajz y koordinátájából. */
+  /* Distance of the place from the front wall (metres), from the y coordinate in the drawing. */
   function placeDist(y) {
     const k = (clamp(+y || 0, ROOM.y0, ROOM.y1) - ROOM.y0) / (ROOM.y1 - ROOM.y0);
     return Math.round(k * ROOM.depthM * 10) / 10;
@@ -63,7 +63,7 @@
     return (CURVES.some(c => c.key === key) ? key : 'home');
   }
 
-  /* Mérésből szoba-korrekció: minden hangfal kap szintet, késleltetést és automatikus EQ-t. */
+  /* Room correction from the measurement: every speaker gets level, delay and automatic EQ. */
   function buildPreset(meas, curveKey, fs) {
     fs = fs || (meas && meas.fs) || 48000;
     const key = curvePoints(curveKey);
@@ -109,8 +109,8 @@
     return p;
   }
 
-  /* Zene mód: a kész korrekcióra egy enyhe hangszín: +2 dB basszus, +1,5 dB magas. */
-  function tonePreset(preset, profile) {
+  /* Music mode: a light tone on top of the finished correction: +2 dB bass, +1.5 dB highs. With upmix, stereo music is sent to all speakers. */
+  function tonePreset(preset, profile, upmix) {
     const p = JSON.parse(JSON.stringify(preset));
     if (profile === 'music') {
       for (const k of CH) {
@@ -119,11 +119,12 @@
         p.ch[k].peq.push({ on: true, type: 'lowshelf', f: 100, q: 0.7, g: 2, tone: true });
         if (k !== 3) p.ch[k].peq.push({ on: true, type: 'highshelf', f: 3500, q: 0.7, g: 1.5, tone: true });
       }
+      if (upmix) p.upmix = 'auto';
     }
     return p;
   }
 
-  /* Preset -> motor konfiguráció (bemeneti szint, hangerő, mérés átvezetés). */
+  /* Preset -> engine configuration (input level, volume, bypass during measurement). */
   function engineSettings(preset, opt) {
     opt = opt || {};
     const fs = opt.fs || 48000;
@@ -131,7 +132,7 @@
     const on = !!preset && opt.corrOn !== false && !opt.measuring;
     let hr = 0;
     try { if (preset && opt.corrOn !== false) hr = DSP.headroomDb(preset, { layout: '5.1', fs }); } catch (e) { hr = 0; }
-    const p = tonePreset(p0, opt.profile);
+    const p = tonePreset(p0, opt.profile, !!opt.upmixMusic);
     const db = opt.measuring ? 0 : clamp((+opt.vol || 0) - (on ? hr : 0), -60, 0);
     const cfg = DSP.engineConfig(p, {
       layout: '5.1', fs, dspOn: on, vol: db, mute: opt.measuring ? false : !!opt.mute,

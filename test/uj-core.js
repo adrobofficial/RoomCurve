@@ -53,6 +53,12 @@ const film = Core.engineSettings(p0, { profile: 'film', corrOn: true, vol: 0, mu
 ok(mus.cfg.Ch[0].Peq.length === film.cfg.Ch[0].Peq.length + 2, 'zene mód: +2 hangszín szűrő csatornánként');
 ok(mus.cfg.Ch[3].Peq.length === film.cfg.Ch[3].Peq.length + 1, 'zene mód: a sub nem kap magas hangszínt');
 ok(p0.calib && p0.calib.mode === 'peq' && p0.calib.target === 'home', 'preset jelölése: EQ, görbe');
+// zene mód sztereó felmixelése: csak a zene módban, és csak ha kérik
+const musUp = Core.engineSettings(p0, { profile: 'music', corrOn: true, vol: 0, mute: false, fs, upmixMusic: true });
+const filmUp = Core.engineSettings(p0, { profile: 'film', corrOn: true, vol: 0, mute: false, fs, upmixMusic: true });
+ok(mus.cfg.Upmix === 'off' && musUp.cfg.Upmix === 'auto' && filmUp.cfg.Upmix === 'off', 'zene mód sztereó felmixelés: auto upmix csak kérve, filmben soha');
+ok(musUp.cfg.Upmix === 'auto' && musUp.cfg.MatUp && JSON.stringify(musUp.cfg.MatUp[4]) !== JSON.stringify(musUp.cfg.MatPass[4]), 'auto upmix: a felmixelő mátrix különbözik az átvezetőtől');
+ok(p0.upmix === 'off' && Core.buildPreset(meas, 'music', fs).upmix === 'off', 'a mentett preset upmix nélkül készül');
 
 // kikapcsolt hangfal: a motor nem ad rá hangot
 const p2 = JSON.parse(JSON.stringify(p0));
@@ -61,11 +67,11 @@ const m2 = Core.engineSettings(p2, { profile: 'film', corrOn: true, vol: 0, mute
 ok(m2.cfg.Ch[4].Gain === 0, 'kikapcsolt hátsó hangfal: nulla erősítés a motorban');
 
 // mérési helyek: típusok, távolság, alaphely
-ok(Core.PLACE_TYPES.length === 6 && Core.PLACE_TYPES.some(t => t.key === 'chair') && Core.PLACE_TYPES.some(t => t.key === 'sofa'), 'helytípusok: szék, fotel, kanapé, asztal, ágy, állva');
+ok(Core.PLACE_TYPES.length === 6 && Core.PLACE_TYPES.some(t => t.key === 'chair') && Core.PLACE_TYPES.some(t => t.key === 'sofa'), 'helytípusok: szék, fotel, kanapé, asztal, ágy, állva (angol felület)');
 ok(Core.placeType('nincs').key === 'chair', 'ismeretlen helytípus: szék az alap');
 ok(Core.placeDist(Core.ROOM.y0) === 0 && Math.abs(Core.placeDist(Core.ROOM.y1) - Core.ROOM.depthM) < 0.05, 'hely távolsága a rajz y koordinátájából');
 const pA = Core.newPlace('sofa', 1), pB = Core.newPlace('sofa', 2);
-ok(pA.name === 'Kanapé' && pB.name === 'Kanapé 2' && pA.id !== pB.id, 'új hely neve és azonosítója különbözik');
+ok(pA.name === 'Sofa' && pB.name === 'Sofa 2' && pA.id !== pB.id, 'új hely neve és azonosítója különbözik');
 ok(pA.x >= Core.ROOM.x0 && pA.x <= Core.ROOM.x1 && pA.y >= Core.ROOM.y0 && pA.y <= Core.ROOM.y1, 'új hely a szobán belül van');
 ok(Core.defaultPlaces().length === 1 && Core.defaultPlaces()[0].type === 'chair', 'alaphely: szék');
 
