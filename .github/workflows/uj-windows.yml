@@ -1,0 +1,83 @@
+# Telepítő Windowsra az új (uj) felülethez: a main ág minden változásakor a GitHub gépein készül el,
+# és a "Releases" oldalon, a v3.26.0-uj kiadásnál jelenik meg (RoomCurve-UJ-Windows.exe).
+name: Új felület - Windows telepítő
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/**'
+      - 'engine/**'
+      - 'build/**'
+      - 'main.js'
+      - 'preload.js'
+      - 'package.json'
+      - '.github/workflows/uj-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ffmpeg:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: ffmpeg-out
+          key: ffmpeg-ac3-win64-${{ hashFiles('build/ffmpeg-ac3.sh') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq mingw-w64
+          bash build/ffmpeg-ac3.sh ffmpeg-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-ac3-win64
+          path: ffmpeg-out
+
+  build:
+    needs: ffmpeg
+    if: ${{ !cancelled() }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Motore audio
+        run: dotnet publish engine/RoomCurveEngine.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o engine/bin/publish
+      - name: Codificatore AC3 accanto al motore
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-ac3-win64
+          path: engine/bin/publish
+      - run: npm install --no-audit --no-fund
+      - name: Telepítő készítése
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win nsis --publish never
+      - name: Feltétel a Releases oldalra
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = "v$ver-uj"
+          $exe = Get-ChildItem installer -Recurse -Filter '*Setup*.exe' | Select-Object -First 1
+          if (-not $exe) { throw "Nem készült telepítő" }
+          Copy-Item $exe.FullName "RoomCurve-UJ-Windows.exe" -Force
+          $note = "Telepítő Windowsra az új felülethez (Beállítás, Mérés, Korrekció), a main ág legutóbbi állapotából. Nem hivatalos, előzetes kiadás."
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag "RoomCurve-UJ-Windows.exe" --title "RoomCurve $ver - új felület (előzetes)" --notes $note --prerelease --target main
+          } else {
+            gh release upload $tag "RoomCurve-UJ-Windows.exe" --clobber
+          }
