@@ -17,7 +17,8 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 👥 **Facebook group / Gruppo Facebook: [RoomCurve - Free Room Correction](https://www.facebook.com/groups/1474232074906003)**: questions, measurements, news / domande, misure, novità
 ☕ **Support / Sostieni: [ko-fi.com/roomcurve](https://ko-fi.com/roomcurve)**: RoomCurve is free; donations are voluntary / RoomCurve è gratis; le donazioni sono facoltative
 
-> 🆕 **Stable version 3.25.0, for everyone.** RoomCurve updates itself; calibrations and data stay, and saved calibrations sound the same.
+> 🆕 **Stable version 3.26.0, for everyone.** RoomCurve updates itself; calibrations and data stay, and saved calibrations sound the same.
+> - 3.26.0: coordinated bass redone and judged on how speakers and subwoofer really add up (reported by cheekit56), with a fix for flipped speakers (measurements already made: “Recalculate the bass”); more precise pink noise with a subwoofer; calmer level meters; single speaker correction on RoomCurve OS stops at once (Jordan Koehn)
 > - 3.25.0: optional crossover comparison between speakers and subwoofer (cheekit56); iPod output on RoomCurve OS installs from scratch (Jordan Koehn)
 > - 3.24.1: a loud subwoofer is no longer reported as weak (Stefano Barucchi); a speaker wired the wrong way round is reported only when it is clear; coordinated bass compared with and without; more complete report; browser control from iPad and phone much faster
 > - 3.24.0: test impulses always the same distance apart (reported by Mauro Ottonello); two or more subwoofers really work together (measurements already made: “Recalculate the bass” in Save); single speaker correction much clearer; speakers compared two by two, before and after, up to 7.1 with 6 subs; a speaker wired the wrong way round can be flipped
@@ -60,7 +61,7 @@ Every app on the PC (VLC, YouTube, games) plays through RoomCurve and is correct
 >
 > Manual: [English](docs/RoomCurve%20Manual.pdf) · [Italiano](docs/Manuale%20RoomCurve.pdf) · [Changelog](CHANGELOG.md)
 >
-> *Versione stabile 3.25.0 per tutti, si aggiorna da sola e tiene calibrazioni e dati: quelle salvate suonano uguali. Mac: serve macOS 13; con macOS 11 o 12 resta sulla 3.16.21. Chi ha calibrato in WASAPI esclusivo o ASIO prima della 3.16.21 deve rimisurare i punti. Le novità in italiano sono [più sotto](#italiano).*
+> *Versione stabile 3.26.0 per tutti, si aggiorna da sola e tiene calibrazioni e dati: quelle salvate suonano uguali. Mac: serve macOS 13; con macOS 11 o 12 resta sulla 3.16.21. Chi ha calibrato in WASAPI esclusivo o ASIO prima della 3.16.21 deve rimisurare i punti. Le novità in italiano sono [più sotto](#italiano).*
 
 > 🛠️ **In development.** Feedback, measurements and bug reports are very welcome: open an
 > [issue](../../issues/new/choose) for bugs, or a [discussion](../../discussions) for questions and ideas.
@@ -173,6 +174,14 @@ The Linux and macOS packages are also built automatically by GitHub Actions for 
 ---
 
 ## Italiano
+
+**Novità della 3.26.0**
+
+- Bassi coordinati rifatti: RoomCurve sceglie in base a come si sommano davvero casse e subwoofer (segnalazione di cheekit56). Per le misure già fatte premi «Ricalcola i bassi»
+- Corretto l'aiuto ai bassi delle casse girate, che lavorava al contrario
+- Rumore rosa più preciso con il subwoofer; livelli in alto più calmi
+- RoomCurve OS: «Annulla» ferma subito la correzione della singola cassa (Jordan Koehn)
+- Calibrazioni salvate identiche
 
 **Novità della 3.25.0**
 
