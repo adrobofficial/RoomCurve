@@ -11,6 +11,18 @@ your amplifier. **It works completely offline: the program never connects to the
 > one measurement, one save. No manuals to study and no maze of options — install it,
 > measure once, and listen.
 
+> 🔗 **Original repository:** [github.com/orlandinialle12/RoomCurve](https://github.com/orlandinialle12/RoomCurve).
+> This repository is an unofficial rebuild of the interface on top of that project. All
+> credit for the original RoomCurve program, audio engine, measurement maths and manuals
+> goes to its authors (see [Credits and licence](#credits-and-licence)).
+>
+> ⚠️ **Vibe coded — use at your own risk.** This project (the new interface, the build
+> scripts and the changes in this repository) was written almost entirely by AI coding
+> agents ("vibe coding") with light human direction. It comes with **no warranty at all**.
+> **The author takes no responsibility** for any damage or loss caused by using it: broken
+> hardware, damaged speakers or amplifiers, hearing damage, lost data or settings, or any
+> other problem. Check the sound at low volume first and use it at your own risk.
+
 ![Setup page: sound cards, save/load settings, how it works](docs/uj/setup.png)
 
 <p align="center">
