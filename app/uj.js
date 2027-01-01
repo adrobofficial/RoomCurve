@@ -12,6 +12,7 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const nfmt = (v, d = 1) => (+v || 0).toFixed(d);
+  const sgn = (v, d = 1) => { v = +v || 0; return (v > 0 ? '+' : '') + v.toFixed(d); };
   const BASE_GAIN = 0.08;   // sweep level used without automatic levels
 
   /* ---------- light / dark mode (kept in localStorage rc-theme) ---------- */
@@ -44,6 +45,7 @@
       vol: 0, mute: false, profile: 'film', upmixMusic: false,
       mic: { deviceId: '', label: '', calName: '', calPts: null },
       curve: 'home', meas: null, preset: null, corrOn: true,
+      tone: { bass: 0, speech: 0 }, bm: { on: true, gain: 0 },
       room: Core.normRoom(), spk: Core.normSpk(),
       layout: Core.defaultLayout(), point: 'chair-0', levels: null, measures: {}
     };
@@ -147,6 +149,10 @@
     C.upmixMusic = o.upmixMusic === true;
     C.curve = Core.CURVES.some(c => c.key === o.curve) ? o.curve : 'home';
     C.corrOn = o.corrOn !== false;
+    const tn = o.tone && typeof o.tone === 'object' ? o.tone : {};
+    C.tone = { bass: clamp(+tn.bass || 0, -6, 6), speech: clamp(+tn.speech || 0, 0, 9) };
+    const bm = o.bm && typeof o.bm === 'object' ? o.bm : {};
+    C.bm = { on: bm.on !== false, gain: clamp(+bm.gain || 0, -10, 10) };
     const pr = o.preset ? DSP.normPreset(o.preset) : null;
     const comb = recompute();
     if (pr && !comb) C.preset = pr;
@@ -182,6 +188,10 @@
         return Object.assign({}, f, { type: ty });
       });
     }
+    // bass and speech settings of the old program (redirected bass and dialogue boost)
+    if (pr.bm && typeof pr.bm === 'object') C.bm = { on: !!pr.bm.on, gain: clamp(+pr.bm.subGain || 0, -10, 10) };
+    C.tone.speech = clamp(+pr.dialog || 0, 0, 9);
+    pr.dialog = 0;
     const tgt = o.calib && typeof o.calib.target === 'string' ? o.calib.target : '';
     const curve = Core.CURVES.some(c => c.key === tgt) ? tgt : '';
     if (curve) C.curve = curve;
@@ -277,7 +287,7 @@
     clearTimeout(pushT);
     pushT = setTimeout(() => {
       const fs = (eng.status && eng.status.output && eng.status.output.rate) || 48000;
-      const s = Core.engineSettings(C.preset, { profile: C.profile, corrOn: C.corrOn, vol: C.vol, mute: C.mute, fs, measuring: measuring || leveling, upmixMusic: C.upmixMusic });
+      const s = Core.engineSettings(C.preset, { profile: C.profile, corrOn: C.corrOn, vol: C.vol, mute: C.mute, fs, measuring: measuring || leveling, upmixMusic: C.upmixMusic, tone: C.tone, bm: C.bm });
       try {
         X.engine({ cmd: 'config', cfg: s.cfg });
         X.engine({ cmd: 'volume', db: s.db, mute: (measuring || leveling) ? false : !!C.mute });
@@ -630,7 +640,7 @@
         <ol class="how">
           <li><b>Setup</b> (this page): choose the virtual cable as input and the sound card as output, then start the audio.</li>
           <li><b>Measure</b>: microphone and calibration file, target curve, set the levels automatically, choose the layout (chair, armchair, sofa…) and measure seat by seat.</li>
-          <li><b>Correction</b>: the room correction is ready. Per speaker you can change the filters, switch it on or off, set the level and pick the Cinema / Music mode.</li>
+          <li><b>Correction</b>: the room correction is ready. Per speaker you can change the filters, switch it on or off, set the level and pick the Cinema / Music mode. There you can also move the Bass and Speech sliders and switch the redirected bass on or off.</li>
         </ol>
         <p class="note">In Windows sound settings (mmsys.cpl) set CABLE Input to 5.1 and make it the default, so that all program sound goes through the correction.</p>
       </div></div>`;
@@ -885,7 +895,31 @@
         <label class="chk"><input type="checkbox" data-corr="1"${C.corrOn ? ' checked' : ''}> <span>Correction on</span></label>
       </div>
       <div class="card">
-        <h3><span class="hnum">02</span>Filters per speaker</h3>
+        <h3><span class="hnum">02</span>Bass and speech</h3>
+        <div class="tonegrid">
+          <div class="toneblk">
+            <label class="tlab" for="toneBass">Bass <small>low shelf 120 Hz · every speaker</small></label>
+            <div class="volrow"><input type="range" id="toneBass" data-tone="bass" min="-6" max="6" step="0.5" value="${C.tone.bass}" aria-label="Bass">
+              <output id="toneBassOut">${sgn(C.tone.bass)} dB</output></div>
+          </div>
+          <div class="toneblk">
+            <label class="tlab" for="toneSpeech">Speech <small>centre channel + presence 2.5 kHz on the front speakers</small></label>
+            <div class="volrow"><input type="range" id="toneSpeech" data-tone="speech" min="0" max="9" step="0.5" value="${C.tone.speech}" aria-label="Speech">
+              <output id="toneSpeechOut">${sgn(C.tone.speech)} dB</output></div>
+          </div>
+        </div>
+        <p class="note">Bass lifts or lowers the low end on every speaker. Speech makes voices clearer: it raises the centre channel and adds a small boost at 2.5 kHz on the front speakers. Both sit on top of the room correction and are heard at once.</p>
+        <div class="bmrow">
+          <label class="chk"><input type="checkbox" data-bm="on"${C.bm.on ? ' checked' : ''}> <span>Redirected bass · bass from the main speakers goes to the subwoofer</span></label>
+          <div class="volrow">
+            <input type="range" id="bmGain" data-bm="gain" min="-10" max="10" step="0.5" value="${C.bm.gain}"${C.bm.on ? '' : ' disabled'} aria-label="Redirected bass level">
+            <output id="bmGainOut">${sgn(C.bm.gain)} dB</output>
+          </div>
+          <p class="note">On: the bass below 80 Hz is taken from the main speakers and played by the subwoofer. The dB sets the level of that redirected bass: 0 dB is the same level as from the speakers, negative is quieter, positive is louder. Off: the main speakers play full range and the subwoofer gets only the LFE channel.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3><span class="hnum">03</span>Filters per speaker</h3>
         <p class="alert" id="corrPlace">${baseTxt}</p>
         <p class="note">Switch off a speaker you do not want to correct, or change its level, delay, phase and filters. You can also change the filter type. The change is heard at once. Use <b>Save</b> to keep it for the next start.</p>
         <div class="row"><button class="pri" id="btnSave">Save</button><span class="savestate" id="saveState">${dirty ? 'Unsaved changes' : 'Saved'}</span>
@@ -1074,6 +1108,11 @@
         }
         render(); return;
       }
+      if (t.dataset.bm) {
+        if (t.dataset.bm === 'on') { C.bm.on = !!t.checked; saveCfg(); pushConfig(); render(); return; }
+        if (t.dataset.bm === 'gain') C.bm.gain = clamp(+t.value || 0, -10, 10);
+        saveCfg(); pushConfig(); return;
+      }
       if (t.dataset.corr) { C.corrOn = !!t.checked; saveCfg(); pushConfig(); render(); return; }
       if (t.dataset.upmix) { C.upmixMusic = !!t.checked; saveCfg(); pushConfig(); render(); return; }
       if (t.dataset.sp) {
@@ -1103,6 +1142,18 @@
       if (t && t.dataset && t.dataset.vol) {
         C.vol = clamp(+t.value || 0, -40, 0);
         const o = $('#volOut'); if (o) o.textContent = nfmt(C.vol) + ' dB';
+        saveCfg(); pushConfig();
+      }
+      if (t && t.dataset && t.dataset.tone) {
+        const k = t.dataset.tone === 'speech' ? 'speech' : 'bass';
+        C.tone[k] = k === 'speech' ? clamp(+t.value || 0, 0, 9) : clamp(+t.value || 0, -6, 6);
+        const o = $(k === 'speech' ? '#toneSpeechOut' : '#toneBassOut');
+        if (o) o.textContent = sgn(C.tone[k]) + ' dB';
+        saveCfg(); pushConfig();
+      }
+      if (t && t.dataset && t.dataset.bm === 'gain') {
+        C.bm.gain = clamp(+t.value || 0, -10, 10);
+        const o = $('#bmGainOut'); if (o) o.textContent = sgn(C.bm.gain) + ' dB';
         saveCfg(); pushConfig();
       }
     });

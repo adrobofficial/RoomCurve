@@ -198,8 +198,9 @@
     return p;
   }
 
-  /* Music mode: a light tone on top of the finished correction: +2 dB bass, +1.5 dB highs. With upmix, stereo music is sent to all speakers. */
-  function tonePreset(preset, profile, upmix) {
+  /* Music mode: a light tone on top of the finished correction: +2 dB bass, +1.5 dB highs. With upmix, stereo music is sent to all speakers.
+     Bass and speech (tone): bass is a low shelf on every speaker; speech raises the centre channel and adds presence at 2.5 kHz on the front speakers. */
+  function tonePreset(preset, profile, upmix, tone) {
     const p = JSON.parse(JSON.stringify(preset));
     if (profile === 'music') {
       for (const k of CH) {
@@ -209,6 +210,23 @@
         if (k !== 3) p.ch[k].peq.push({ on: true, type: 'highshelf', f: 3500, q: 0.7, g: 1.5, tone: true });
       }
       if (upmix) p.upmix = 'auto';
+    }
+    const T = tone && typeof tone === 'object' ? tone : {};
+    const bass = clamp(+T.bass || 0, -6, 6), speech = clamp(+T.speech || 0, 0, 9);
+    if (bass) {
+      for (const k of CH) {
+        if (!p.ch[k]) continue;
+        p.ch[k].peq = p.ch[k].peq || [];
+        p.ch[k].peq.push({ on: true, type: 'lowshelf', f: 120, q: 0.7, g: bass, tone: true });
+      }
+    }
+    if (speech) {
+      p.dialog = (+p.dialog || 0) + speech;
+      for (const k of [0, 1, 2]) {
+        if (!p.ch[k]) continue;
+        p.ch[k].peq = p.ch[k].peq || [];
+        p.ch[k].peq.push({ on: true, type: 'peaking', f: 2500, q: 0.9, g: speech * (k === 2 ? 0.5 : 0.6) });
+      }
     }
     return p;
   }
@@ -221,7 +239,13 @@
     const on = !!preset && opt.corrOn !== false && !opt.measuring;
     let hr = 0;
     try { if (preset && opt.corrOn !== false) hr = DSP.headroomDb(preset, { layout: '5.1', fs }); } catch (e) { hr = 0; }
-    const p = tonePreset(p0, opt.profile, !!opt.upmixMusic);
+    const p = tonePreset(p0, opt.profile, !!opt.upmixMusic, opt.tone);
+    // redirected bass: on/off and level (dB) for the bass sent from the main channels to the subwoofer
+    if (opt.bm && typeof opt.bm === 'object') {
+      if (!p.bm) p.bm = {};
+      if (opt.bm.on != null) p.bm.on = !!opt.bm.on;
+      p.bm.subGain = clamp(+opt.bm.gain || 0, -10, 10);
+    }
     const db = opt.measuring ? 0 : clamp((+opt.vol || 0) - (on ? hr : 0), -60, 0);
     const cfg = DSP.engineConfig(p, {
       layout: '5.1', fs, dspOn: on, vol: db, mute: opt.measuring ? false : !!opt.mute,

@@ -184,6 +184,14 @@ button[hidden] { display: none; }
 .volrow input[type="range"] { flex: 1; -webkit-appearance: none; appearance: none; height: 12px; background: var(--ink); border: 2.5px solid var(--ink); accent-color: var(--yellow); }
 .volrow input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; background: var(--yellow); border: 3px solid var(--ink); cursor: pointer; box-shadow: 2px 2px 0 var(--ink); }
 .volrow output { min-width: 84px; text-align: right; font: 900 15px var(--disp); font-variant-numeric: tabular-nums; }
+.tonegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px; }
+.tlab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font: 900 13px/1.1 var(--disp); text-transform: uppercase; letter-spacing: .4px; }
+.tlab small { font: 600 12px var(--ui); text-transform: none; letter-spacing: 0; color: var(--mute); }
+.toneblk .volrow { margin-top: 10px; }
+.bmrow { margin-top: 18px; padding-top: 14px; border-top: 2px dashed var(--ink); }
+.bmrow .volrow { margin-top: 10px; margin-left: 31px; }
+.bmrow .volrow input[type="range"]:disabled { opacity: .4; cursor: default; }
+.bmrow .volrow output { color: var(--mute); }
 .spklist { display: flex; flex-direction: column; gap: 18px; }
 .spk.off { opacity: .6; }
 .spkh { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 15px; }
@@ -274,6 +282,10 @@ html.dark .unit small { background: #0A0A0A; color: var(--yellow); }
 
 @media (max-width: 900px) {
   .grid2, .roomwrap { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .tonegrid { grid-template-columns: 1fr; }
+  .bmrow .volrow { margin-left: 0; }
 }
 @media (max-width: 720px) {
   .top { padding: 12px; }
